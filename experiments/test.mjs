@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
 const lib=vm.createContext({Math,Number,Array,Map,Set,Object,JSON,Date});
-for (const name of ['surface','ink','daylight','ticket','shards','trip','vector','beacon','pulse','hearth','sprig','glade','grid','mosaic','loft','leap','reach','cases','replay']) {
+for (const name of ['surface','ink','daylight','ticket','shards','trip','vector','beacon','pulse','hearth','sprig','glade','grid','mosaic','loft','leap','reach','album','ledger','bell','dune','relay','coil','rain','postcard','cases','replay']) {
   vm.runInContext(readFileSync(new URL(name+'.js',import.meta.url),'utf8'),lib,{filename:name+'.js'});
 }
 const {daylight,ticket,shards,trip,vector,beacon,pulse,replay,jumpToMoment}=lib;
@@ -1481,5 +1481,872 @@ test('回潮引路 · 触屏按住右，等起跳提示后再按第二指可过�
     v.up({id:1});v.up({id:2});
     assert.ok(s.grounded&&s.x>3620);assert.equal(s.falls,0);
     assert.match(s.cue,/点亮岸边潮灯/);
+  }
+});
+
+
+test('唱片从半张可见的来源展开，取消下拉、选曲和返回均保持原滚动位置',()=>{
+  for(const width of [1280,390]){
+    const v=lib.album(),s=v.state;
+    v.resize(width);
+    const p=(x,y)=>({id:1,x,y});
+    v.down(p(120,414));v.move(p(120,324));v.up(p(120,324));
+    assert.equal(s.scroll,90);
+    tap(v,289,150);run(v,30);
+    assert.equal(s.album,1);assert.equal(s.mode,'detail');
+    v.down(p(180,240));v.move(p(180,325));
+    assert.equal(s.mode,'drag');assert.ok(s.dy>80);
+    v.up(p(180,325));run(v,25);
+    assert.equal(s.mode,'detail');assert.equal(s.dy,0);
+    const compact=width<660;
+    tap(v,109,compact?363:386);tap(v,264,compact?363:386);
+    tap(v,145,compact?492:522);
+    assert.deepEqual([...s.favorites],[1]);assert.deepEqual([...s.queue],[1]);
+    assert.equal(s.current,1);assert.equal(s.track,1);
+    v.down(p(185,221));v.move(p(185,432));v.up(p(185,432));run(v,25);
+    assert.equal(s.mode,'grid');assert.equal(s.focus,1);assert.equal(s.scroll,90);
+    assert.equal(s.current,1);assert.equal(s.track,1);
+  }
+});
+test('唱片先滚详情再返回，中断开合能反向接手，切换尺寸和底栏不改变来源',()=>{
+  const v=lib.album(),s=v.state,p=y=>({x:150,y,id:1});
+  tap(v,100,190);run(v,4);
+  assert.ok(s.open>0&&s.open<1);
+  v.key('Escape');run(v,3);
+  const position=s.open;
+  tap(v,105,192);
+  assert.equal(s.open,position);run(v,25);assert.equal(s.mode,'detail');
+  v.down(p(550));v.move(p(461));v.up(p(461));
+  assert.equal(s.offsets[0],89);
+  v.down(p(225));v.move(p(287));assert.equal(s.offsets[0],27);
+  assert.equal(s.mode,'detail');v.move(p(315));assert.equal(s.mode,'drag');
+  v.up(p(315),true);run(v,26);
+  assert.equal(s.mode,'detail');assert.equal(s.dy,0);
+  v.down(p(220));v.move(p(452));v.move(p(235));v.up(p(235));run(v,26);
+  assert.equal(s.mode,'detail');
+  v.down(p(200));v.move(p(446));v.blur();run(v,26);
+  assert.equal(s.mode,'detail');
+  tap(v,341,751);assert.equal(s.track,1);assert.equal(s.current,2);
+  v.resize(390);tap(v,29,46);run(v,30);
+  assert.equal(s.mode,'grid');assert.equal(s.focus,0);
+  tap(v,286,180);run(v,26);
+  assert.equal(s.album,1);assert.equal(s.offsets[1],0);
+  assert.deepEqual([...s.recent],[1,0]);
+});
+test('唱片搜索、收藏与队列各自可回退，减少动态时无需等待过渡',()=>{
+  const v=lib.album(undefined,true),s=v.state;
+  v.key('/');for(const ch of 'iris')v.key(ch);
+  assert.deepEqual([...s.items],[5]);v.key('Enter');
+  assert.equal(s.album,5);assert.equal(s.mode,'detail');
+  v.key('f');v.key('q');v.key('7');
+  assert.equal(s.track,6);assert.equal(s.current,5);
+  tap(v,125,806);assert.equal(s.tab,1);
+  assert.deepEqual([...s.items],[5]);
+  tap(v,100,180);v.key('f');v.key('Escape');
+  assert.equal(s.items.length,0);
+  tap(v,195,806);assert.deepEqual([...s.items],[5]);
+  tap(v,53,806);v.key('1');v.key('q');v.key('ArrowRight');
+  assert.equal(s.current,0);assert.equal(s.track,0);
+  v.key('Escape');assert.equal(s.mode,'grid');
+  tap(v,348,806);assert.equal(s.query,'iris');
+  assert.deepEqual([...s.items],[5]);
+});
+test('唱片演示依次经过六个不同槽位，返回原网格，双端结果一致',()=>{
+  for(const width of [1280,390]){
+    const v=lib.album(),s=v.state,seen=[];
+    v.resize(width);
+    for(let i=0;i<800;i++){
+      const end=v.replay(i);v.tick(1/60);
+      if([64,187,361,500,620,740].includes(i)){
+        assert.equal(s.mode,'detail');seen.push(s.album);
+      }
+      if(i===799)assert.equal(end,true);
+    }
+    assert.deepEqual(seen,[0,1,2,3,4,5]);
+    assert.equal(s.mode,'grid');assert.equal(s.scroll,0);
+    assert.deepEqual([...s.recent],[5,4,3,2,1,0]);
+  }
+});
+
+test('唱片长拖后每帧向原位靠近，横向拖动不裁掉封面，松手不跳帧',()=>{
+  const v=lib.album(),p=(x,y)=>({id:1,x,y});
+  for(const [x,y,from,to,goal] of [
+    [102,185,p(201,170),p(183,404),[14,110]],
+    [290,199,p(201,170),p(183,404),[202,110]],
+    [267,317,p(56,300),p(270,321),[202,200]]
+  ]){
+    if(y===317){
+      v.down(p(254,625));v.move(p(254,265));v.up(p(254,265));
+    }
+    tap(v,x,y);run(v,30);
+    v.down(from);
+    for(let i=1;i<=30;i++){
+      v.move(p(from.x+(to.x-from.x)*i/30,from.y+(to.y-from.y)*i/30));
+      run(v,1);assert.ok(v.cover.x>=0&&v.cover.x+v.cover.size<=v.w);
+    }
+    run(v,6);let prior=v.cover;v.up(to);
+    assert.deepEqual(v.cover,prior);
+    for(let i=0;i<24&&v.cover;i++){
+      run(v,1);const next=v.cover;
+      if(!next)break;
+      assert.ok(Math.abs(next.x-goal[0])<=Math.abs(prior.x-goal[0])+1e-6);
+      assert.ok(Math.abs(next.y-goal[1])<=Math.abs(prior.y-goal[1])+1e-6);
+      assert.ok(next.x>=0&&next.x+next.size<=v.w);
+      prior=next;
+    }
+    assert.ok(Math.hypot(prior.x-goal[0],prior.y-goal[1])<.2);
+    assert.equal(v.state.mode,'grid');
+  }
+});
+test('唱片曲目标记与整张收藏独立，搜索结果指出命中的曲目，署名副行可选',()=>{
+  const v=lib.album(),s=v.state;
+  tap(v,290,198);run(v,25);tap(v,109,386);tap(v,290,752);
+  assert.deepEqual([...s.favorites],[1]);assert.deepEqual([...s.bookmarks[2]],[0]);
+  tap(v,150,654);assert.equal(s.current,1);assert.equal(s.track,3);
+  tap(v,125,805);run(v,25);assert.deepEqual([...s.items],[1,2]);
+  v.key('/');for(const ch of 'blue')v.key(ch);
+  assert.deepEqual([...s.items],[2,3,8,11]);
+  assert.deepEqual(Array.from(s.items,id=>s.matches[id]),[1,2,1,4]);
+  tap(v,283,425);run(v,25);
+  assert.equal(s.album,11);
+  v.key('Escape');run(v,25);assert.equal(s.query,'blue');
+  tap(v,360,127);for(const ch of 'north window')v.key(ch);
+  v.key('Enter');run(v,25);assert.equal(s.album,11);assert.ok(s.offsets[11]>0);
+});
+
+test('方格小账从空本手建顾客，按分记账，超收和取消不入账，最近一笔可确认撤销，重开恢复',()=>{
+  const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const v=lib.ledger(store),s=v.state,type=t=>{for(const k of t)v.key(k);};
+  v.key('Enter');assert.ok(s.error);assert.equal(data.size,0);
+  type('书林');v.key('Enter');assert.equal(s.page,'list');
+  tap(v,720,330);type('阿禾');v.key('Enter');
+  assert.equal(s.page,'detail');assert.equal(s.balance,0);
+  tap(v,848,294);assert.equal(s.modal,'');
+  tap(v,620,291);type('32.41');v.key('Tab');type('开学文具');
+  const press={id:1,x:730,y:501};
+  v.down(press);v.up(press,true);assert.equal(s.total,0);
+  tap(v,730,501);v.key('Enter',true);assert.equal(s.total,3241);
+  tap(v,848,294);type('32.42');assert.match(s.error,/32\.41/);
+  v.key('Tab');type('留作练习');v.key('Enter');
+  assert.match(s.error,/32\.41/);assert.equal(s.amount,'32.42');assert.equal(s.note,'留作练习');
+  assert.equal(s.people[0].entries.length,1);assert.equal(lib.ledger(store).state.total,3241);
+  v.key('Escape');assert.equal(s.modal,'');assert.equal(s.balance,3241);
+  v.key('p');type('4.239');v.key('Enter');assert.ok(s.error);
+  v.key('a',false,{ctrlKey:true});type('4.23');v.key('Enter');
+  assert.equal(s.total,2818);assert.equal(s.people[0].entries.length,2);
+  const reopened=lib.ledger(store);tap(reopened,720,396);
+  assert.equal(reopened.state.balance,2818);
+  assert.equal(reopened.state.people[0].entries[0].note,'开学文具');
+  tap(reopened,660,513);assert.equal(reopened.state.entry,1);
+  tap(reopened,720,513);assert.equal(reopened.state.modal,'undo');
+  tap(reopened,856,446);assert.equal(reopened.state.total,3241);
+  reopened.key('p');for(const k of '32.41')reopened.key(k);
+  reopened.key('Enter');assert.equal(lib.ledger(store).state.total,0);
+});
+
+test('方格小账宽窄三种布局均可从演示接手，名单能滚动、筛选并保留阅读位置',()=>{
+  for(const width of [390,760,1280]){
+    const v=lib.ledger(null,width===390),s=v.state;v.resize(width);
+    for(let f=0;f<=1170;f++){
+      v.replay(f);v.tick(1/60);
+      if(f===247)assert.equal(s.total,152000);
+      if(f===476){assert.equal(s.amount,'85');assert.equal(s.note,'水彩颜料');assert.equal(s.balance,62000);}
+      if(f===643||f===707){assert.match(s.error,/705\.00/);assert.equal(s.total,160500);}
+      if(f===765){assert.equal(s.error,'');assert.equal(s.amount,'200');assert.equal(s.total,160500);}
+      if(f===850){assert.equal(s.balance,50500);assert.equal(s.people[0].entries.at(-1).delta,-20000);}
+      if(f===971)assert.equal(s.slip,true);
+    }
+    assert.equal(s.page,'list');assert.equal(s.mode,'sample');assert.equal(s.total,140500);
+    const x=v.w/2;
+    v.key('End');assert.equal(s.listScroll,0);
+    tap(v,x,v.h-151);assert.equal(s.selected,3);assert.equal(s.balance,22000);
+    v.key('Escape');tap(v,x,v.h-44);v.key('晓');v.key('青');v.key('Enter');v.key('Escape');
+    assert.equal(s.people.length,5);
+    v.down({x,y:600,id:1});v.move({x,y:450,id:1});v.up({x,y:450,id:1});
+    const pos=s.listScroll;assert.ok(pos>0);assert.equal(s.page,'list');
+    tap(v,x,v.h-151);assert.equal(s.selected,4);assert.equal(s.balance,0);
+    v.key('Escape');assert.equal(s.listScroll,pos);
+    tap(v,x,302);v.key('周');v.key('Enter');
+    assert.equal(s.balance,35000);assert.equal(s.total,140500);
+    v.key('Escape');assert.equal(s.query,'周');v.key('Escape');assert.equal(s.query,'');
+  }
+});
+
+test('方格小账隔离临时演示、坏存档和存储失败，练习仍可继续',()=>{
+  let writes=0;
+  for(const store of [
+    {getItem(){throw Error();},setItem(){writes++;}},
+    {getItem:()=>JSON.stringify({shop:'旧账',people:[{name:'甲',entries:[{delta:-1,note:'',at:10}]}]}),setItem(){writes++;}},
+    {getItem:()=>null,setItem(){throw Error();}}
+  ]){
+    const v=lib.ledger(store);v.key('家');v.key('Enter');
+    assert.equal(v.state.mode,'memory');assert.match(v.describe(),/未保存/);
+    tap(v,730,400);assert.equal(v.state.total,152000);
+    const temp=lib.ledger(null);assert.equal(temp.state.total,0);assert.equal(temp.state.mode,'sample');
+  }
+  assert.equal(writes,0);
+});
+
+test('雪夜铃屋 · 双尺寸转动发条，敲铃只点亮一次，背面不能盲点，静音可通关',()=>{
+  for(const width of [1280,390]){
+    const v=lib.bell();v.resize(width);
+    const s=v.state,narrow=width<660;
+    const slide=(x,X,y)=>{
+      v.down({x,y,id:6});
+      v.move({x:X,y,id:6});run(v,7);v.up({x:X,y,id:6});
+    };
+    const [x,y]=v.control().key;
+    v.down({x,y,id:1});v.up({x,y,id:1},true);
+    assert.equal(s.teeth,0);
+    slide(x,x+(narrow?103:153),y);run(v,110);
+    assert.equal(s.mode,'seek');assert.equal(s.view,1);
+    tap(v,...v.control().bells[0]);run(v,20);tap(v,...v.control().bells[0]);
+    assert.equal(s.rung,1);assert.equal(s.strikes,2);
+    tap(v,...v.control().sound);
+    assert.equal(s.muted,true);
+    slide(narrow?307:870,narrow?115:404,302);
+    tap(v,...v.control().bells[0]);assert.equal(s.strikes,2);
+    tap(v,...v.control().bells[1]);assert.equal(s.rung,3);
+    slide(narrow?50:240,narrow?369:1014,302);
+    tap(v,...v.control().bells[2]);assert.equal(s.rung,7);
+    assert.equal(s.mode,'won');run(v,175);assert.equal(s.view,2);
+    run(v,460);assert.equal(s.view,0);assert.equal(s.power,0);
+    tap(v,...v.control().reset);run(v,60);
+    assert.equal(s.mode,'wind');assert.equal(s.rung,0);assert.equal(s.muted,true);
+  }
+});
+
+test('雪夜铃屋 · 短上弦自然停下，长上弦耗尽后保留已点亮的铃，可从原方向续弦',()=>{
+  const v=lib.bell(null,true),s=v.state;
+  const phase=s.flight;
+  v.key('Enter');v.key('Enter',true);assert.equal(s.teeth,1);
+  run(v,901);assert.equal(s.teeth,0);assert.ok(s.flight<phase);
+  const rest=s.flight;run(v,100);assert.equal(s.flight,rest);
+  for(let n=0;n<3;n++)v.key('Enter');
+  run(v,44);v.key('Enter');assert.equal(s.rung,1);
+  for(let j=0;j<5;j++)v.key('ArrowRight');
+  const angle=s.turn;
+  v.blur();run(v,2701);assert.equal(s.mode,'wind');
+  assert.equal(s.rung,1);assert.equal(s.power,0);assert.equal(s.turn,angle);
+  for(let n=0;n<3;n++)v.key('Enter');
+  run(v,60);v.key('Enter');assert.equal(s.rung,3);
+  assert.equal(s.audio,'ready');v.key('r');assert.equal(s.rung,0);
+});
+
+test('雪夜铃屋 · 回放使用相同输入，关键机位可接手，未挂接音频也能完成',()=>{
+  for(const width of [390,1280])for(const reduced of [false,true]){
+    const v=lib.bell(null,reduced);v.resize(width);
+    for(let i=0;i<=3330;i++){
+      const end=v.replay(i);v.tick(1/60);
+      if(i===744)assert.equal(v.state.rung,1);
+      if(i===1272)assert.equal(v.state.rung,3);
+      if(i===1680)assert.equal(v.state.view,3);
+      if(i===2328)assert.equal(v.state.view,1);
+      if(i===2748)assert.equal(v.state.view,2);
+      if(i===3228){assert.equal(v.state.view,0);assert.equal(v.state.mode,'won');}
+      if(i===3330)assert.equal(end,true);
+    }
+    assert.equal(v.state.audio,'ready');assert.equal(v.state.strikes,3);
+    v.key('Enter');assert.equal(v.state.mode,'wind');
+  }
+});
+
+test('雪夜铃屋 · 单指拖满三格，第二指不接管，取消和失焦均退回原弦位',()=>{
+  for(const width of [390,1280]){
+    const v=lib.bell();v.resize(width);
+    const s=v.state;
+    for(const cancel of [true,false]){
+      const [x,y]=v.control().key,from={x,y,id:7},end={x:x+(width<660?103:153),y,id:7};
+      const {teeth,power}=s;
+      assert.equal(v.down(from),true);
+      assert.equal(v.down({...from,id:8}),false);
+      assert.equal(v.move({...end,id:8}),false);
+      assert.equal(v.up({...end,id:8}),false);
+      assert.equal(s.teeth,teeth);
+      v.move(end);assert.equal(s.teeth,3);assert.equal(s.mode,'wind');
+      if(cancel)v.up(end,true);else v.blur();
+      assert.equal(s.teeth,teeth);assert.equal(s.power,power);assert.equal(s.mode,'wind');
+      tap(v,...v.control().key);assert.equal(s.teeth,teeth+1);
+    }
+  }
+});
+
+test('雪夜铃屋 · 提示两条找铃路径，保留最后一枚的名字，仰看树顶时能直接重玩',()=>{
+  for(const width of [390,1280]){
+    const v=lib.bell();v.resize(width);
+    tap(v,...v.control().sound);
+    for(let i=0;i<=2748;i++){
+      v.replay(i);v.tick(1/60);
+      if(i===850)assert.match(v.describe(),/左滑找木屋.*右滑找雪人/);
+      if(i===2396){
+        assert.equal(v.state.rung,7);
+        assert.match(v.describe(),/雪人的铃响了.*三铃点亮/);
+      }
+    }
+    assert.equal(v.state.view,2);assert.match(v.describe(),/再玩一次/);
+    const [x,y]=v.control().reset;
+    assert.equal(x,134);assert.equal(y,width<660?43:677);
+    tap(v,x,y);run(v,120);
+    assert.equal(v.state.mode,'wind');assert.equal(v.state.view,0);
+    assert.equal(v.state.muted,true);assert.equal(v.state.rung,0);
+  }
+});
+
+test('赤砂守望的双卡独立命中，空地、取消、余额不足都不扣款，回收按已投入结算',()=>{
+  const v=lib.dune(),s=v.state;
+  tap(v,391,352);tap(v,90,630);
+  assert.equal(s.selected,-1);assert.equal(s.gold,175);
+  tap(v,391,352);
+  v.down({x:332,y:447,id:1});v.up({x:332,y:447,id:1},true);
+  assert.equal(s.gold,175);
+  tap(v,332,447);tap(v,391,352);tap(v,332,447);
+  assert.equal(s.pads[1].level,2);assert.equal(s.gold,15);
+  tap(v,391,352);tap(v,332,447);
+  assert.equal(s.gold,15);assert.equal(s.pads[1].level,2);assert.match(s.note,/还差/);
+  tap(v,450,447);assert.equal(s.gold,127);assert.equal(s.pads[1].level,0);
+  tap(v,534,293);tap(v,593,175);assert.equal(s.gold,27);assert.equal(s.pads[2].type,1);
+});
+
+test('赤砂守望空防先逐只漏怪，失守重开会清空战场，孤塔也会败',()=>{
+  const v=lib.dune(),s=v.state;
+  run(v,1329);assert.equal(s.hp,6);
+  run(v,1);assert.equal(s.hp,5);assert.equal(s.leaked,1);
+  run(v,230);assert.equal(s.mode,'lost');assert.equal(s.leaked,6);assert.equal(s.stars,0);
+  tap(v,640,472);
+  assert.equal(s.hp,6);assert.equal(s.gold,175);assert.equal(s.foes.length+s.shots.length,0);
+  tap(v,391,352);tap(v,332,447);run(v,1800);
+  assert.equal(s.mode,'lost');assert.ok(s.killed>0);
+});
+
+test('赤砂守望拖出光羽可取消，释放后实际命中，暂停和失焦冻结战场与冷却',()=>{
+  const v=lib.dune(),s=v.state;v.resize(390);
+  tap(v,237,38);run(v,100);
+  const a={id:1,x:358,y:766},b={id:1,x:230,y:211};
+  v.down(a);v.move(b);v.up(b,true);
+  assert.equal(s.aim,null);assert.equal(s.cooldown,0);
+  v.down(a);v.move(b);v.up(b);run(v,24);
+  assert.ok(s.killed>=1);assert.equal(s.casts,1);assert.ok(s.cooldown>9);
+  tap(v,358,766);assert.equal(s.aim,null);
+  tap(v,397,38);const snap=JSON.stringify(s);
+  run(v,80);assert.equal(JSON.stringify(s),snap);
+  tap(v,397,38);run(v,10);v.blur();
+  assert.equal(s.mode,'paused');assert.notEqual(JSON.stringify(s),snap);
+  v.key(' ');run(v,600);assert.equal(s.cooldown,0);
+});
+
+test('赤砂守望不依赖演示，窄屏仅按战场与底部菜单也能守住三波',()=>{
+  const v=lib.dune(),s=v.state;v.resize(390);
+  const build=(x,y,right=false)=>{tap(v,x,y);tap(v,right?253:90,766);};
+  build(222,270);build(267,349,true);tap(v,237,38);
+  run(v,838);assert.equal(s.wave,2);build(267,349);
+  run(v,604);build(177,490);
+  run(v,891);assert.equal(s.wave,3);build(222,270);build(222,270);
+  run(v,639);build(177,490);
+  run(v,1100);assert.equal(s.mode,'won');assert.equal(s.stars,3);assert.equal(s.killed,38);
+  tap(v,216,519);assert.equal(s.mode,'play');assert.ok(s.pads.every(a=>a.level===0));
+});
+
+test('赤砂守望的演示可在宽窄布局和减少动态下命中同一波次、升级、瞄准、终局与重试',()=>{
+  for(const [width,reduced] of [[1280,false],[390,true]]){
+    const v=lib.dune(null,reduced),s=v.state;v.resize(width);
+    for(let i=0;i<=2430;i++){
+      const end=v.replay(i);v.tick(1/60);
+      if(i===785){assert.equal(s.mode,'paused');assert.equal(s.selected,2);}
+      if(i===1090)assert.ok(s.aim);
+      if(i===1148){assert.equal(s.casts,1);assert.equal(s.killed,21);}
+      if(i===1698){assert.equal(s.selected,1);assert.ok(s.foes.some(e=>e.kind===3));}
+      if(i===2330){assert.equal(s.mode,'won');assert.equal(s.stars,3);assert.equal(s.casts,2);}
+      if(i===2430){assert.ok(end);assert.equal(s.mode,'play');assert.equal(s.gold,175);assert.equal(s.casts,0);}
+    }
+  }
+});
+
+test('赤砂守望七个塔位的两种一级武器都够得到路线，五号塔菜单不遮六号台',()=>{
+  for(let n=1;n<=7;n++)for(const type of ['q','w']){
+    const v=lib.dune(),s=v.state;
+    v.key(String(n));
+    if(n===5){
+      const p=v.stage(s.pads[5]);
+      for(const b of v.controls())assert.ok(Math.abs(b.x-p.x)>b.w/2+30||Math.abs(b.y-p.y)>b.h/2+30);
+    }
+    v.key(type);v.key('Enter');
+    for(let i=0;i<900&&!s.shots.length;i++)v.tick(1/60);
+    assert.ok(s.shots.length,'塔位 '+n+' 的 '+type+' 已经射击');
+    const station=s.pads[n-1],target=s.shots[0].target;
+    assert.ok(Math.hypot(target.x-station.x,target.y-station.y)<=(type==='q'?192:170));
+  }
+});
+
+test('赤砂守望只改第二次光羽的落点，保持末塔触点、时刻与开销相同，胜负翻转',()=>{
+  for(const width of [1280,390]){
+    const mobile=width<660,v=lib.dune(),s=v.state;
+    v.resize(width);
+    let initial;
+    for(const miss of [false,true]){
+      for(let f=0;f<=2064;f++){v.replay(f);v.tick(1/60);}
+      v.up({id:1});
+      const snapshot=JSON.stringify([s,v.camera]);
+      if(miss)assert.equal(snapshot,initial);
+      else initial=snapshot;
+      assert.equal(s.casts,1);assert.ok(s.aim);
+      const target=v.stage(s.aim);
+      const [x,y]=miss?(mobile?[373,224]:[64,478]):[target.x,target.y];
+      tap(v,x,y); // 2065. The impact point is the only input that changes.
+      run(v,30);
+      assert.equal(s.lastStrike.hits,miss?0:1);assert.equal(s.lastStrike.bossDamage,miss?0:135);
+      assert.match(v.describe(),miss?/光羽落空/:/光羽命中蝎王/);
+      tap(v,...(mobile?[125,616]:[885,444])); // 2095
+      run(v,40);assert.equal(s.selected,6);
+      tap(v,...(mobile?[90,766]:[826,566])); // 2135
+      assert.equal(s.gold,70);assert.equal(s.casts,2);
+      assert.equal(s.pads.map(a=>a.level).join(''),'0320201');
+      run(v,202);
+      assert.equal(s.stars,miss?0:3);assert.equal(s.killed,miss?37:38);
+      if(miss){
+        assert.equal(s.mode,'lost');assert.match(v.describe(),/蝎王突破，扣 6 生命/);
+        assert.equal(s.lastBreach.before,6);assert.equal(s.lastBreach.after,0);
+      }else{
+        assert.equal(s.mode,'won');assert.equal(s.hp,6);
+        tap(v,v.w/2,v.h/2+112);assert.equal(s.mode,'play');
+      }
+    }
+  }
+});
+
+test('赤砂守望 2064 帧接手，Enter 使用现有准星，7 和 Q 可补建末塔',()=>{
+  const v=lib.dune(),s=v.state;
+  for(let f=0;f<=2064;f++){v.replay(f);v.tick(1/60);}
+  v.up({id:1});
+  const aim={...s.aim};
+  assert.ok(v.key('Enter'));assert.equal(s.dive.x,aim.x);assert.equal(s.dive.y,aim.y);
+  run(v,30);v.key('7');run(v,40);v.key('q');run(v,202);
+  assert.equal(s.mode,'won');assert.equal(s.stars,3);
+});
+
+test('零点中继的双端实操覆盖现场写入、取消覆盖、重建后读回、通关与重试',()=>{
+  for(const narrow of [false,true]){
+    const data=new Map([['unrelated','stay']]);
+    const store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+    const open=()=>{const v=lib.relay(store,narrow);v.resize(narrow?390:1280);return v;};
+    let v=open();
+    const station=()=>{tap(v,narrow?332:1154,v.h-47);run(v,340);assert.equal(v.state.mode,'slots');};
+    const goal=()=>{tap(v,narrow?101:130,v.h-47);run(v,240);};
+    const slot=i=>tap(v,narrow?174:411,narrow?287+i*94:223+i*105);
+    const yes=()=>tap(v,narrow?112:470,v.h/2+99);
+    const load=i=>{
+      station();tap(v,narrow?309:730,narrow?199:133);slot(i);yes();run(v,180);
+      assert.equal(v.state.mode,'walk');
+    };
+    const storage='studies:relay:slots';
+    station();slot(3);assert.equal(data.size,1);
+    yes();assert.equal(v.state.mode,'writing');run(v,180);
+    const old=data.get(storage);
+    assert.ok(old);assert.equal(data.size,2);
+    assert.match(v.state.note,/已写入本机/);
+    goal();assert.equal(v.state.core,true);
+    goal();assert.equal(v.state.gate,1);
+    station();slot(3);assert.equal(v.state.accept,false);
+    tap(v,narrow?312:812,v.h/2+99);
+    assert.equal(v.state.mode,'slots');assert.equal(data.get(storage),old);
+    slot(1);yes();run(v,180);
+    v=open();load(1);
+    assert.deepEqual([v.state.x,v.state.face,v.state.core,v.state.power,v.state.gate],[744,-1,true,true,1]);
+    load(3);
+    assert.deepEqual([v.state.x,v.state.face,v.state.core,v.state.power,v.state.gate],[636,1,false,false,0]);
+    load(1);goal();assert.equal(v.state.mode,'won');
+    tap(v,v.w/2,v.h-102);
+    assert.deepEqual([v.state.x,v.state.core,v.state.gate],[445,false,0]);
+    assert.ok(v.state.slots[1]?.power);assert.equal(data.get('unrelated'),'stay');
+  }
+});
+
+test('零点中继只读迁移旧版进度，写入失败、读回损坏和无存储均不冒充成功',()=>{
+  const legacy=JSON.stringify({v:1,step:'gate',seconds:95});
+  let raw=legacy,full=true;
+  const store={getItem:()=>raw,setItem:(k,b)=>{if(full)throw Error('quota');raw=b;}};
+  const v=lib.relay(store);
+  const station=()=>{tap(v,1154,673);run(v,315);assert.equal(v.state.mode,'slots');};
+  station();v.key('ArrowRight');v.key('2');
+  assert.match(v.state.error,/空槽位/);
+  v.key('1');v.key('ArrowLeft');v.key('Enter');run(v,180);
+  assert.deepEqual([v.state.x,v.state.core,v.state.power],[942,true,true]);
+  assert.ok(v.state.elapsed>=95);assert.equal(raw,legacy);
+  station();v.key('2');v.key('Enter');run(v,55);
+  assert.equal(v.state.mode,'slots');assert.match(v.state.error,/写入失败/);assert.equal(raw,legacy);
+  full=false;v.key('2');v.key('Enter');run(v,180);
+  const updated=JSON.parse(raw);
+  assert.equal(updated.v,2);assert.equal(updated.slots[0].x,942);assert.equal(updated.slots[1].x,744);
+  station();v.key('ArrowRight');v.key('1');v.key('ArrowLeft');v.key('Enter');
+  raw='{bad';run(v,55);
+  assert.equal(v.state.mode,'slots');assert.match(v.state.blocked,/存档格式异常/);
+  assert.equal(v.state.x,744);assert.equal(raw,'{bad');
+  const denied=lib.relay(undefined);
+  tap(denied,1154,673);run(denied,250);denied.key('1');
+  assert.equal(denied.state.mode,'slots');assert.match(denied.state.blocked,/无法访问/);
+  tap(denied,514,642);run(denied,50);assert.equal(denied.state.mode,'walk');
+});
+
+test('零点中继的演示存档隔离，失焦停步，提前取消写入可重选',()=>{
+  for(const width of [390,1280]){
+    const v=lib.relay(null);v.resize(width);
+    for(let f=0;f<=2260;f++){
+      v.replay(f);v.tick(1/60);
+      if(f===317)assert.deepEqual([v.state.mode,v.state.slot],['slots',3]);
+      if(f===413)assert.match(v.describe(),/演示暂存/);
+      if(f===1100)assert.equal(v.state.accept,false);
+      if(f===1600)assert.equal(v.state.core,false);
+      if(f===1940)assert.equal(v.state.power,true);
+    }
+    assert.equal(v.state.mode,'won');
+    v.key('r');v.key('ArrowRight');run(v,11);v.blur();
+    const x=v.state.x;run(v,90);assert.equal(v.state.x,x);
+    tap(v,v.w-100,v.h-47);run(v,270);
+    v.key('1');v.key('Enter');v.key('Escape');run(v,50);
+    assert.equal(v.state.mode,'slots');assert.equal(v.state.slots[0],null);
+    assert.equal(lib.relay(null).state.slots[3],null);
+  }
+});
+
+test('零点中继快捷进站保留短转场，读档焦点避开空槽，取消保留已选摘要',()=>{
+  const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const v=lib.relay(store);
+  tap(v,1154,673);run(v,270);v.key('4');v.key('Enter');run(v,180);
+  const loaded=lib.relay(store);
+  tap(loaded,1154,673);run(loaded,61);
+  loaded.key('Enter');run(loaded,6);assert.equal(loaded.state.mode,'link');
+  run(loaded,16);assert.equal(loaded.state.mode,'slots');
+  loaded.key('ArrowRight');assert.equal(loaded.state.slot,3);
+  loaded.hover({x:471,y:223});loaded.key('ArrowDown');assert.equal(loaded.state.slot,3);
+  tap(loaded,471,223);assert.match(loaded.state.error,/空槽位/);
+  assert.equal(loaded.state.slot,3);loaded.key('Enter');assert.match(loaded.describe(),/终端左侧，未取晶芯/);
+  assert.equal(loaded.state.accept,false);
+  loaded.key('Enter');assert.equal(loaded.state.mode,'slots');assert.equal(loaded.state.slot,3);
+});
+
+test('绒尾攀架 · 同一起点，书沿外、侧面和抓稳后的取消都能重新伸爪',()=>{
+  const v=lib.coil(),s=v.state;
+  const point=(x,y)=>({id:1,x,y});
+  tap(v,841,422);run(v,70);
+  assert.equal(s.level,0);assert.equal(s.misses,1);
+  tap(v,675,555);run(v,200);
+  const x=s.x,heel=s.paw[2].x;
+  for(const p of [point(721,411),point(772,465)]){
+    v.down(p);run(v,36);
+    assert.equal(s.aim.hit,false);assert.equal(s.paw[2].x,heel);
+    v.up(p);run(v,65);assert.equal(s.mode,'idle');assert.equal(s.level,0);
+    assert.equal(s.x,x);
+  }
+  assert.equal(s.misses,3);
+  const inside=point(772,411);
+  v.down(inside);run(v,36);assert.equal(s.mode,'grip');
+  v.up(inside,true);run(v,70);assert.equal(s.mode,'idle');
+  v.down(inside);run(v,30);v.blur();run(v,70);assert.equal(s.level,0);
+  v.down(inside);run(v,30);v.up(inside);run(v,11);
+  assert.equal(s.mode,'vault');v.key('Escape');run(v,40);
+  assert.equal(s.level,0);assert.equal(s.x,x);assert.equal(s.mode,'idle');
+  tap(v,772,411);run(v,80);assert.equal(s.level,1);
+});
+
+test('绒尾攀架 · 先锁住后脚，再交给前爪承重，翻身落稳后才收到线团',()=>{
+  for(const width of [1280,390])for(const reduced of [false,true]){
+    const v=lib.coil(null,reduced),s=v.state;
+    v.resize(width);
+    const step=f=>{v.replay(f);v.tick(1/60);};
+    for(let i=0;i<120;i++)step(i);
+    const rear=s.paw.slice(2).map(p=>p.x);
+    assert.equal(s.mode,'reach');
+    for(let i=120;i<=162;i++){
+      step(i);
+      assert.equal(s.paw[2].x,rear[0]);assert.equal(s.paw[3].x,rear[1]);
+      assert.equal(s.paw[2].y,186);assert.equal(s.paw[3].y,186);
+    }
+    assert.equal(s.mode,'grip');assert.equal(s.spools,0);
+    const front=s.paw.slice(0,2).map(p=>p.x);
+    for(let i=163;i<190;i++){
+      step(i);
+      assert.equal(s.paw[0].x,front[0]);assert.equal(s.paw[1].x,front[1]);
+      assert.equal(s.paw[0].y,141);assert.equal(s.paw[1].y,141);
+      assert.equal(s.level,0);
+      if(i===182)assert.ok(s.hip.y<s.chest.y);
+    }
+    step(190);assert.equal(s.level,1);assert.equal(s.spools,1);assert.equal(s.dir,-1);
+    for(let i=191;i<=601;i++)step(i);
+    assert.equal(s.mode,'won');assert.equal(s.spools,2);assert.equal(s.misses,1);
+  }
+});
+
+test('绒尾攀架 · 宽窄屏坐标拖动、中途换指保护、撤回再通关和重新开局',()=>{
+  for(const small of [false,true]){
+    const v=lib.coil(),s=v.state;
+    v.resize(small?390:1280);
+    const runTo=(x,y)=>{tap(v,x,y);run(v,200);};
+    const drag=(x,y,a,b)=>{
+      v.down({id:7,x,y});
+      for(let t=1;t<=25;t++){
+        v.move({id:7,x:x+(a-x)*t/25,y:y+(b-y)*t/25-54*Math.sin(t/25*Math.PI)});
+        run(v,1);
+      }
+      run(v,20);assert.equal(s.mode,'grip');
+      v.down({id:4,x:1,y:1});v.up({id:4,x:1,y:1});
+      assert.equal(s.mode,'grip');
+      v.up({id:7,x:a,y:b});run(v,115);
+    };
+    runTo(...(small?[246,555]:[675,555]));
+    drag(...(small?[169,525,284,452]:[612,513,772,411]));
+    assert.equal(s.level,1);
+    runTo(...(small?[239,554]:[709,555]));
+    drag(...(small?[169,522,308,426]:[613,510,802,379]));
+    assert.equal(s.level,2);
+    drag(...(small?[261,523,149,429]:[697,512,544,382]));
+    assert.equal(s.mode,'won');
+    v.key('z');assert.equal(s.level,2);assert.equal(s.undos,1);
+    v.key('ArrowUp');run(v,100);assert.equal(s.mode,'won');
+    tap(v,v.w/2,v.h-(small?86:78));assert.equal(s.level,0);assert.equal(s.spools,0);
+  }
+});
+
+test('绒尾攀架 · 同一书沿两个有效落点分别承重，翻身不吸回固定格',()=>{
+  const land=x=>{
+    const v=lib.coil(),s=v.state;
+    tap(v,675,555);run(v,120);
+    const p={id:1,x,y:411};
+    v.down({id:1,x:612,y:513});run(v,3);
+    v.move({id:1,x:738,y:254});run(v,20);
+    v.move(p);run(v,20);assert.equal(s.mode,'grip');
+    const pivot=s.hold.x;
+    v.up(p);run(v,11);
+    assert.ok(s.paw[2].y-s.hip.y>4);
+    run(v,50);
+    assert.equal(s.level,1);assert.equal(s.landing.x,pivot);
+    assert.equal(s.x,pivot+6);
+    return s.x;
+  };
+  assert.ok(land(812)-land(752)>17);
+});
+
+test('绒尾攀架 · 吊板承重后回正，退一步、打断松爪回落和重开有不同结果',()=>{
+  const v=lib.coil(),s=v.state;
+  for(let f=0;f<=515;f++){v.replay(f);v.tick(1/60);}
+  assert.equal(s.mode,'won');assert.ok(s.bed.tilt>.04);
+  run(v,90);assert.ok(Math.abs(s.bed.tilt)<.001);
+  tap(v,1174,48);run(v,47);
+  assert.match(v.describe(),/退一步，回到线柜/);
+  v.key('ArrowUp');run(v,22);
+  assert.equal(s.mode,'vault');tap(v,545,382);run(v,6);
+  assert.equal(s.mode,'fall');assert.match(v.describe(),/松爪/);
+  run(v,37);assert.equal(s.level,2);assert.equal(s.spools,2);
+  assert.match(v.describe(),/松爪后自动回到线柜/);
+  assert.equal(s.undos,1);assert.equal(s.misses,1);
+  tap(v,1232,48);run(v,25);assert.match(v.describe(),/已重开/);
+  assert.equal(s.level,0);assert.equal(s.spools,0);
+});
+
+test('雨巷灯市 · 宽窄屏靠近再点灯，提前放灯保留已有灯火，放灯后可逐步收回',()=>{
+  for(const width of [1280,390]){
+    const v=lib.rain(null),s=v.state;
+    v.resize(width);
+    const action=()=>tap(v,...v.controls().action);
+    const fixture=i=>tap(v,...v.controls().lamps[i]);
+    assert.equal(s.near,0);
+    fixture(0);assert.deepEqual([...s.lit],[true,false,false]);
+    fixture(3);assert.ok(s.walk.length);run(v,105);assert.equal(s.near,3);
+    action();assert.match(s.note,/伞铺、后巷/);assert.equal(s.launched,false);
+    assert.deepEqual([...s.lit],[true,false,false]);
+    for(const [i,n] of [[1,90],[2,120],[3,174]]){
+      action();run(v,n);
+      assert.equal(s.near,i);assert.equal(s.walk.length,0);
+      if(i<3)assert.equal(s.lit[i],false);
+      action();
+      if(i<3)assert.equal(s.lit[i],true);
+    }
+    assert.ok(s.launched);
+    tap(v,...v.controls().undo);
+    assert.equal(s.launched,false);assert.ok(s.lit.every(Boolean));
+    v.key('z');assert.deepEqual([...s.lit],[true,true,false]);
+    v.key('e');assert.match(s.note,/后巷/);
+    v.key('r');assert.ok(s.lit.every(x=>!x));assert.equal(s.near,0);
+  }
+});
+
+test('雨巷灯市 · 隔果箱虽近也不能点，绕到可见面再点，走到棚后遮挡反转',()=>{
+  for(const width of [1280,390]){
+    const v=lib.rain(null),s=v.state;v.resize(width);
+    tap(v,...v.stage(117,-17));run(v,90);
+    assert.ok(Math.hypot(s.u-33,s.v+63)<106);
+    assert.equal(s.near,-1);v.key('e');assert.equal(s.lit[0],false);
+    tap(v,...v.stage(45,-25));run(v,65);
+    assert.equal(s.near,0);v.key(' ');assert.equal(s.lit[0],true);
+    v.key('r');
+    let cover=0;
+    for(const [u,q] of [[-72,-143],[-30,-334],[155,-345],[371,-279],[367,-20],[204,41],[15,32]]){
+      const [x,y]=v.stage(u,q);assert.ok(x>0&&x<v.w&&y>0&&y<v.h);
+      tap(v,x,y);
+      for(let f=0;f<120;f++){
+        v.tick(1/60);
+        assert.ok(s.u<=-17||s.u>=265||s.v<=-306||s.v>=-82);
+        cover=Math.max(cover,s.cover);
+      }
+      assert.ok(Math.hypot(s.u-u,s.v-q)<.01);
+    }
+    assert.equal(cover,1);assert.equal(s.cover,0);assert.equal(s.near,0);
+  }
+});
+
+test('雨巷灯市 · 寻路能切换方向，失焦、取消拖动或按 Esc 不会补走或误点',()=>{
+  const v=lib.rain(null),s=v.state;
+  v.resize(390);
+  v.key('e');v.key('Enter');run(v,12);
+  assert.ok(s.walk.length);const u=s.u;
+  v.key('ArrowRight');run(v,8);v.release('ArrowRight');
+  assert.ok(s.u>u);assert.equal(s.walk.length,0);
+  v.down({id:9,x:210,y:610});v.move({id:9,x:94,y:610});run(v,14);
+  assert.ok(s.u<u);v.blur();
+  const stopped=[s.u,s.v];
+  v.up({id:9,x:94,y:610});run(v,45);assert.deepEqual([s.u,s.v],stopped);
+  v.key('Enter');run(v,5);v.key('Escape');assert.equal(s.walk.length,0);
+  v.key('r');v.down({x:215,y:746,id:4});v.up({x:215,y:746,id:4},true);
+  assert.equal(s.lit[0],false);assert.equal(s.walk.length,0);
+});
+
+test('雨巷灯市 · 演示由同一组输入完成，雷光不改变点灯结果，减少动态时保持无闪',()=>{
+  for(const reduce of [false,true]){
+    const v=lib.rain(null,reduce),s=v.state;
+    v.resize(reduce?390:1280);
+    let frame=0,finished=false;
+    for(;frame<=1060&&!finished;frame++){
+      finished=v.replay(frame);v.tick(1/60);
+      if(frame===345)assert.equal(s.flash,0);
+      if(frame===362)assert.equal(s.flash,reduce?0:1);
+      if(frame===396)assert.ok(s.flash<.05);
+      if(frame===450)assert.equal(s.near,1);
+      if(frame===650)assert.equal(s.near,2);
+      if(frame===755)assert.ok(s.cover>.95);
+      if(frame===920){assert.equal(s.near,3);assert.equal(s.launched,false);}
+    }
+    assert.ok(finished&&s.launched&&s.lit.every(Boolean));
+    v.key('Enter');assert.equal(s.launched,false);assert.equal(s.near,0);
+  }
+});
+
+test('雨巷灯市 · 未齐灯时池边先报数量再查地点，灯齐后才可放荷灯',()=>{
+  for(const width of [1280,390]){
+    const v=lib.rain(null);v.resize(width);
+    for(let n=0;n<3;n++){
+      v.key('r');
+      if(n>0)v.key('e');
+      if(n===2){
+        v.key('enter');run(v,140);v.key('e');run(v,90);
+      }
+      tap(v,...v.controls().lamps[3]);run(v,15);
+      assert.match(v.describe(),/走向石池/);
+      tap(v,...v.controls().action);run(v,150);
+      assert.equal(v.state.near,3);
+      assert.ok(v.describe().includes('还缺 '+(3-n)+' 盏灯'));
+      assert.match(v.describe(),/查看灯位/);
+      assert.doesNotMatch(v.describe(),/放荷灯/);
+      v.key('e');
+      assert.ok(v.describe().includes('还差'+['茶棚、伞铺、后巷','伞铺、后巷','后巷'][n]+'灯'));
+      assert.equal(v.state.lit.filter(Boolean).length,n);
+      assert.equal(v.state.launched,false);
+    }
+    v.key('enter');run(v,210);
+    assert.equal(v.state.near,2);assert.equal(v.state.cover,0);
+    v.key('e');v.key('enter');run(v,210);
+    assert.match(v.describe(),/放荷灯/);
+    v.key('e');assert.ok(v.state.launched);
+  }
+});
+
+test('风把信送到：逐字时只补全文，悬停、划过另一行、失焦和取消都不代选',()=>{
+  for(const mobile of [false,true]){
+    const v=lib.postcard(),s=v.state,x=mobile?215:640,y=mobile?385:332,z=mobile?464:405;
+    if(mobile)v.resize(390);
+    tap(v,x,mobile?479:407);run(v,36);
+    assert.equal(s.step,1);const partial=s.visible;assert.ok(partial>0);
+    tap(v,x,mobile?658:590);assert.equal(s.step,1);assert.ok(s.visible>partial);
+    tap(v,x,mobile?658:590);run(v,120);assert.equal(s.step,2);
+    tap(v,mobile?95:493,mobile?297:281);assert.equal(s.step,3);
+    tap(v,x,z);assert.equal(s.step,3);assert.equal(s.branch,-1);
+    v.hover({x,y:z});assert.equal(s.choice,1);
+    v.key('ArrowUp');assert.equal(s.choice,0);assert.equal(s.branch,-1);
+    const p={id:1,x,y},q={id:1,x,y:z};
+    v.down(p);v.move(q);v.up(q);v.down(p);v.up(p,true);v.down(p);v.blur();v.up(p);
+    v.key('Enter',true);assert.equal(s.step,3);assert.equal(s.branch,-1);
+    tap(v,x,z);run(v,125);assert.equal(s.step,4);assert.equal(s.branch,1);
+    tap(v,x,y);tap(v,x,z);assert.equal(s.step,4);
+    tap(v,mobile?361:947,z);run(v,123);assert.equal(s.step,5);
+    v.key('Enter');run(v,130);assert.equal(s.step,6);
+    tap(v,50,154);assert.equal(s.step,6);
+    tap(v,mobile?145:525,mobile?382:342);run(v,10);
+    v.key('Enter');assert.equal(s.step,7);assert.match(v.describe(),/小飞机/);
+    v.key('r');assert.equal(s.step,3);assert.equal(s.branch,-1);
+  }
+});
+
+test('风把信送到：刷新分别续读值班簿与船票，回看信物正反面不改变存档',()=>{
+  for(const mobile of [true,false]){
+    const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+    const open=()=>{const v=lib.postcard(store,true);if(mobile)v.resize(390);return v;};
+    let v=open();
+    const next=()=>v.key('Enter'),card=()=>tap(v,mobile?215:905,mobile?436:286);
+    next();next();next();v.key('1');next();next();
+    tap(v,mobile?309:1120,mobile?252:227);assert.equal(v.state.step,7);assert.match(v.describe(),/暗号/);
+    next();next();assert.equal(v.state.step,9);assert.equal(v.state.branch,0);
+    v=open();next();assert.equal(v.state.step,9);assert.match(v.describe(),/值班簿/);
+    tap(v,mobile?186:308,mobile?748:650);assert.equal(v.state.step,3);
+    v.key('2');next();next();next();next();next();
+    v=open();next();assert.equal(v.state.step,9);assert.equal(v.state.branch,1);
+    card();assert.match(v.describe(),/每年八月十七日/);next();
+    assert.deepEqual([...v.state.records],[9,11]);
+    v=open();v.key('l');v.key('1');assert.equal(v.state.step,9);assert.equal(v.state.branch,0);
+    card();assert.match(v.describe(),/空格/);
+    const snapshot=JSON.stringify([...data]);v.key('l');
+    tap(v,mobile?183:733,mobile?429:402);assert.equal(v.state.preview,1);
+    assert.match(v.describe(),/归岛船票/);assert.equal(v.state.back,true);
+    tap(v,mobile?215:640,mobile?323:285);assert.equal(v.state.back,false);
+    v.key('Escape');v.key('Escape');assert.equal(v.state.book,false);
+    assert.equal(JSON.stringify([...data]),snapshot);assert.equal(v.state.step,10);assert.equal(v.state.branch,0);
+    next();assert.deepEqual([...v.state.records],[11,11]);
+    v.key('l');v.key('2');assert.equal(v.state.step,4);
+    assert.deepEqual([...v.state.bookmarks],[11,4]);assert.deepEqual([...v.state.records],[11,11]);
+  }
+});
+
+test('风把信送到：宽窄、减少动态和无图环境都能从演示任一段接手',()=>{
+  for(const width of [390,1280])for(const reduced of [true,false]){
+    const v=lib.postcard(null,reduced);v.resize(width);
+    for(let i=0;i<=2220;i++){
+      const end=v.replay(i);v.tick(1/60);
+      if(i===760){assert.equal(v.state.choice,1);assert.equal(v.state.branch,-1);}
+      if(i===1190)assert.equal(v.state.step,5);
+      if(i===1453)assert.equal(v.state.step,6);
+      if(i===2069)assert.equal(v.state.step,10);
+      if(i===2220)assert.ok(end);
+    }
+    assert.equal(v.state.step,11);assert.deepEqual([...v.state.records],[0,11]);
+    v.key('Enter');v.key('1');assert.equal(v.state.branch,0);
+  }
+});
+
+test('风把信送到：信物翻面可折返，投递簿保留同样的翻动且不写书签',()=>{
+  for(const mobile of [false,true])for(const route of [0,1]){
+    const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,x)=>data.set(k,x)};
+    const v=lib.postcard(store),s=v.state;if(mobile)v.resize(390);
+    const card=()=>tap(v,mobile?215:905,mobile?436:286);
+    const flip=()=>tap(v,mobile?215:640,mobile?323:285);
+    for(let i=0;i<9;i++){v.key(i===3?String(route+1):'Enter');run(v,130);}
+    assert.equal(s.step,9);assert.equal(s.branch,route);assert.equal(s.turn,0);
+    card();run(v,18);assert.ok(s.turn>0&&s.turn<1);
+    run(v,112);assert.equal(s.turn,1);card();run(v,14);
+    const fold=s.turn;assert.ok(fold>0&&fold<1);
+    card();run(v,8);assert.ok(s.turn>fold&&s.turn<1);run(v,118);
+    const before=JSON.stringify([...data]);v.key('l');
+    tap(v,mobile?183:733,(mobile?291:280)+route*(mobile?138:122));
+    assert.equal(s.preview,route);assert.equal(s.reviewTurn,1);
+    flip();run(v,16);assert.ok(s.reviewTurn>0&&s.reviewTurn<1);
+    run(v,48);assert.equal(s.reviewTurn,0);assert.equal(s.turn,1);
+    flip();run(v,12);assert.ok(s.reviewTurn>0&&s.reviewTurn<1);
+    v.key('Escape');v.key('Escape');assert.equal(s.step,10);
+    assert.equal(s.turn,1);assert.equal(JSON.stringify([...data]),before);
   }
 });

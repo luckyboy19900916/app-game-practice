@@ -8,12 +8,14 @@
 
 ## 从参考到实操
 
-[15 项链接可行性试验](experiments/README.md)覆盖 8 个 App 和 7 个游戏原型。展厅支持按开发方向筛选，从头试或从 114 个动作中选一个接手。原型单列，未计入 54 件作品和 X 站外达标数。
+[23 项链接可行性试验](experiments/README.md)覆盖 10 个 App 和 13 个游戏原型。[20 个二级分类](docs/PRACTICE.md#本仓实践覆盖)都有可对照 X 原片的实践。可在展厅按开发任务筛选，从头试或从 191 个动作中选一个接手。原型单列，未计入 54 件作品和 X 站外达标数。
 
-[最新四项的同屏评估](experiments/README.md#interaction-review)记录了画面、运动和操作分别还差在哪里。建议先试[落地前一刻](experiments/index.html?solo#leap)。按 `2` 试试提前 140 毫秒按跳，保持按键时机不变，把下道的缓冲从 100 拖到 160 毫秒，观察哪一道能摘到星。也可对照[上批四项](experiments/README.md#visual-review)的空间选房、角色陪伴、解结和赛车。
+先看[八项原片与实操评估](experiments/README.md#direction-review)。想看操作是否真能改变结果，可以在[赤砂守望](experiments/index.html?mark=18.42#dune)对着蝎王和空地各试一次。想看移动端细节，可以在[巡音唱片](experiments/index.html?mark=6#album)短拖回弹、长拖返回，核对底栏选曲和原网格的位置。也可对照[多点触控、照明、跳跃与探索](experiments/README.md#interaction-review)和[选房、陪伴、解结与赛车](experiments/README.md#visual-review)。
 
 | 开发方向 | 从哪个动作接手 | 这次解决了什么 |
 | --- | --- | --- |
+| App · 页面与导航 | [巡音唱片](experiments/README.md#album) · [6 秒拖动中途再接手](experiments/index.html?mark=6#album) | 下拉回弹、侧拖返回、按原位置找回曲目，书签和整张专辑分开标 |
+| App · 完整产品流程 | [方格小账](experiments/README.md#ledger) · [26.8 秒纠正超收](experiments/index.html?mark=26.8#ledger) | 收 900 时就地改成 200，单户与全本同步，刷新后可查可撤销 |
 | App · UI 视觉设计 | [四隅日常](experiments/README.md#mosaic) · [9.67 秒回落](experiments/index.html?mark=9.67#mosaic) | 水量、波面和达成提示同步。两指可以同时改水位、翻图鉴，文件夹锁后不再露出预览 |
 | App · 情绪与氛围 | [炉边夜读](experiments/README.md#loft) · [14 秒书桌](experiments/index.html?mark=14#loft) | 点书页开始定时，换到阁楼再暂停。回到客厅时灯光和计时都延续 |
 | App · 数据与信息展示 | [会议室时间轴](experiments/README.md#day) · [24.3 秒换房](experiments/index.html?mark=24.3#day) | 预约冲突后保留填单内容。跨刻度的短预约也能从热力图查到 |
@@ -22,6 +24,12 @@
 | App · 创意交互 | [星印工坊](experiments/README.md#vector) · [37 秒减去前景](experiments/index.html?mark=37#vector) | 两层联合后减去星形。下载并复开 SVG、PNG 检查透明孔 |
 | App · 系统与设备能力 | [庭院灯语](experiments/README.md#hearth) · [24.5 秒选房](experiments/index.html?mark=24.5#hearth) | 拖动剖开的住宅，核对绿色选区、房签和设备面板，再试全关与撤销 |
 | App · AI 与角色陪伴 | [芽芽远足](experiments/README.md#sprig) · [62.1 秒腾空](experiments/index.html?mark=62.1#sprig) | 换装跨场景保留，改变跳跃时机能影响收星。角色由本地状态驱动 |
+| 游戏 · 音效与音乐 | [雪夜铃屋](experiments/README.md#bell) · [12.4 秒绕到屋前](experiments/index.html?mark=12.4#bell) | 上弦、旋转、三铃点亮、重复敲击和静音后仍有视觉反馈 |
+| 游戏 · 游戏 UI | [赤砂守望](experiments/README.md#dune) · [18.42 秒只改一次落点](experiments/index.html?mark=18.42#dune) | 从相同波次接手，比较光羽命中和落空的两局结果 |
+| 游戏 · 游戏工程 | [零点中继](experiments/README.md#relay) · [5.3 秒选 04 号槽位](experiments/index.html?mark=5.3#relay) | 开闸后取消覆盖 04，另存到 02，重载可回到两种场景状态 |
+| 游戏 · 角色与动画 | [绒尾攀架](experiments/README.md#coil) · [2.7 秒前爪承重](experiments/index.html?mark=2.7#coil) | 同一书沿抓空或搭稳，翻身中打断会跌回，反向攀到绒窝 |
+| 游戏 · 场景与世界 | [雨巷灯市](experiments/README.md#rain) · [6.05 秒雷光照亮屋顶](experiments/index.html?mark=6.05#rain) | 按距离与遮挡判定点灯，少灯会提示，折返后可撤回再放 |
+| 游戏 · 互动叙事与绘本 | [风把信送到](experiments/README.md#postcard) · [12.5 秒改选回答](experiments/index.html?mark=12.5#postcard) | 同一封信产生两条故事，回看信物不覆盖另一条路线 |
 | 游戏 · 操作与手感 | [落地前一刻](experiments/README.md#leap) · [6 秒缓存](experiments/index.html?mark=6#leap) | 让两道收到同一次按跳。在下道把缓冲改成 0、100 和 160 毫秒，比较落地结果 |
 | 游戏 · 镜头与运镜 | [回潮引路](experiments/README.md#reach) · [16.2 秒取火](experiments/index.html?mark=16.2#reach) | 带火折返，走近才落桥。断口不跳会落水，保留已经点亮的桥灯 |
 | 游戏 · 核心玩法 | [引灯深林](experiments/README.md#glade) · [2.4 秒解网](experiments/index.html?mark=2.4#glade) | 先解任一端，另一端仍挂住丝网。双结解开才放行，撤回可重试 |

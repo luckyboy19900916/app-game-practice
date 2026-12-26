@@ -39,6 +39,11 @@ export function buildLocal(local){
       if(sha(join(local,touch))===capture.touch)extras.push(touch);
       else console.warn('触屏录屏版本不同，跳过链接 '+touch);
     }
+    const duel=title+'-只改一处落点.mp4';
+    if(capture.duel&&existsSync(join(local,duel))){
+      if(sha(join(local,duel))===capture.duel)extras.push(duel);
+      else console.warn('落点对照版本不同，跳过链接 '+duel);
+    }
     const config={...link,key,portrait:!!item.portrait,extras,clip,original:files[key],post:item.post,
       description:item.method,assessment:item.assessment,summary:capture.summary,pairs:capture.pairs,marks:item.marks.map(([time])=>time)};
     const first=title+'-初版实操.mp4';

@@ -10,6 +10,35 @@
 
 本仓只记录实际测到的动作。模拟触控、逻辑测试、画面对照和真机试玩分开看。站外达标只依据同一 X 案例的操作记录。关联的 agent-skills 提供复用方法，链接不代表调用或验收通过。
 
+## 本仓实践覆盖
+
+本仓实测覆盖 20 / 20 个二级分类。可对照 X 原片接手操作的原型覆盖 20 个分类。点击方向看对应作品，点击原型看实测动作与差距。
+
+「作品复评」只统计实际评过该项能力的作品，可跨方向。原型只归到原帖的主分类。两列分开统计，空白方向仍可能有其他相关作品或站外参考。
+
+| 一级分类 | 二级分类 | 作品复评 | 本仓原型 | 可接手动作 | 原型评估 |
+| --- | --- | ---: | ---: | ---: | --- |
+| App 开发 | [UI 视觉设计](X-BY-USE.md#ui-视觉设计) | 1 | 1 | 9 | [四隅日常](../experiments/README.md#mosaic) |
+| App 开发 | [页面与导航](X-BY-USE.md#页面与导航) | 0 | 2 | 19 | [沿途叫车](../experiments/README.md#trip) · [巡音唱片](../experiments/README.md#album) |
+| App 开发 | [交互动效](X-BY-USE.md#交互动效) | 5 | 1 | 6 | [晚风到岸](../experiments/README.md#ticket) |
+| App 开发 | [创意交互](X-BY-USE.md#创意交互) | 7 | 1 | 8 | [星印工坊](../experiments/README.md#vector) |
+| App 开发 | [情绪与氛围](X-BY-USE.md#情绪与氛围) | 7 | 1 | 8 | [炉边夜读](../experiments/README.md#loft) |
+| App 开发 | [AI 与角色陪伴](X-BY-USE.md#ai-与角色陪伴) | 2 | 1 | 10 | [芽芽远足](../experiments/README.md#sprig) |
+| App 开发 | [数据与信息展示](X-BY-USE.md#数据与信息展示) | 1 | 1 | 6 | [会议室时间轴](../experiments/README.md#day) |
+| App 开发 | [系统与设备能力](X-BY-USE.md#系统与设备能力) | 1 | 1 | 9 | [庭院灯语](../experiments/README.md#hearth) |
+| App 开发 | [完整产品流程](X-BY-USE.md#完整产品流程) | 1 | 1 | 10 | [方格小账](../experiments/README.md#ledger) |
+| 游戏开发 | [核心玩法](X-BY-USE.md#核心玩法) | 10 | 3 | 20 | [琉璃潮汐](../experiments/README.md#game) · [引灯深林](../experiments/README.md#glade) · [熄灯入弯](../experiments/README.md#grid) |
+| 游戏开发 | [操作与手感](X-BY-USE.md#操作与手感) | 10 | 1 | 8 | [落地前一刻](../experiments/README.md#leap) |
+| 游戏开发 | [角色与动画](X-BY-USE.md#角色与动画) | 7 | 1 | 8 | [绒尾攀架](../experiments/README.md#coil) |
+| 游戏开发 | [场景与世界](X-BY-USE.md#场景与世界) | 9 | 1 | 8 | [雨巷灯市](../experiments/README.md#rain) |
+| 游戏开发 | [光影与特效](X-BY-USE.md#光影与特效) | 4 | 1 | 6 | [余波街区](../experiments/README.md#pulse) |
+| 游戏开发 | [镜头与运镜](X-BY-USE.md#镜头与运镜) | 5 | 1 | 10 | [回潮引路](../experiments/README.md#reach) |
+| 游戏开发 | [关卡与成长](X-BY-USE.md#关卡与成长) | 1 | 1 | 6 | [折光灯港](../experiments/README.md#beacon) |
+| 游戏开发 | [游戏 UI](X-BY-USE.md#游戏-ui) | 1 | 1 | 12 | [赤砂守望](../experiments/README.md#dune) |
+| 游戏开发 | [互动叙事与绘本](X-BY-USE.md#互动叙事与绘本) | 39 | 1 | 8 | [风把信送到](../experiments/README.md#postcard) |
+| 游戏开发 | [音效与音乐](X-BY-USE.md#音效与音乐) | 0 | 1 | 10 | [雪夜铃屋](../experiments/README.md#bell) |
+| 游戏开发 | [游戏工程](X-BY-USE.md#游戏工程) | 1 | 1 | 10 | [零点中继](../experiments/README.md#relay) |
+
 ## 从 X 参考到本仓试验
 
 以下原型单独实测，不计入上方作品数量和站外达标数。用本地展厅打开对应方向，或从[试验页](../experiments/index.html)选择时间点接手。
@@ -31,6 +60,14 @@
 | App 开发 · 情绪与氛围 | [炉边夜读](../experiments/README.md#loft) | [X](https://x.com/davit__yan/status/2133989492792983679) · [14 秒接手](../experiments/index.html?mark=14#loft) | [几何投影、物体拾取与分区光照](../experiments/loft.js) · [app-design-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/app-design-pipeline/SKILL.md) · [game-audio-soundscape](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-audio-soundscape/SKILL.md) | 同屏评估　81 → 92 / 100　画面 41/45 · 运动 23/25 · 交互 28/30。桌面与触屏模拟点书选 10 秒，暂停后换到二层，回厅熄灯后恢复。切走、失焦、熄火、到时均关闭炉声。停看原片后接手不扣阅读时间。 | 复测不同设备的拖动顺滑度及真实扬声器下的环境声。 |
 | 游戏开发 · 操作与手感 | [落地前一刻](../experiments/README.md#leap) | [X](https://x.com/DanielZambrini/status/2133641863370559870) · [6 秒接手](../experiments/index.html?mark=6#leap) | [固定毫秒步进、两道共用输入与实测时机回放](../experiments/leap.js) · [game-feel-juice-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-feel-juice-opt/SKILL.md) · [sprite-animation-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/sprite-animation-pipeline/SKILL.md) | 同屏评估　91 → 95 / 100　画面 43/45 · 运动 23/25 · 交互 29/30。同一次提前 70 ms 的实测输入，清零缓冲会错过，恢复后又能摘星。提前 140 ms 时，100 ms 缓冲过期，改为 160 ms 后下道摘星。 | 在触控真机测量从按下到显示的延时，检查低帧率下的输入采样。 |
 | 游戏开发 · 镜头与运镜 | [回潮引路](../experiments/README.md#reach) | [X](https://x.com/thomas_guilcher/status/2123191800701870122) · [16.2 秒接手](../experiments/index.html?mark=16.2#reach) | [独立视差绘景、方向前瞻、机关与检查点](../experiments/reach.js) · [game-art-2d-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-art-2d-pipeline/SKILL.md) · [game-release-playtest](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-release-playtest/SKILL.md) | 同屏评估　80 → 93 / 100　画面 41/45 · 运动 23/25 · 交互 29/30。开闸、取火、折返点灯。漏跳后回到桥头，第二次跳过断口。触屏模拟按住向右落水，回档后没有自行前行。松开再按，同时用第二个触点跳过。 | 在实体手机上验证断口预警能否留够反应时间，检查缩小后的脚底与岩石边界。 |
+| App 开发 · 页面与导航 | [巡音唱片](../experiments/README.md#album) | [X](https://x.com/1998design/status/1952065168135082069) · [6 秒接手](../experiments/index.html?mark=6#album) | [共享封面、手势中断、底栏分层与滚动定位](../experiments/album.js) · [app-design-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/app-design-pipeline/SKILL.md) · [screen-motion-qa](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/screen-motion-qa/SKILL.md) | 同屏评估　87 → 93 / 100　画面 42/45 · 运动 22/25 · 交互 29/30。依次展开六张封面。短拖回弹，侧拖归位。检索 blue 后进入、选曲和返回，四个结果仍在。 | 对照真机侧滑返回与触屏快速反向拖动。 |
+| App 开发 · 完整产品流程 | [方格小账](../experiments/README.md#ledger) | [X](https://x.com/santizapatadev/status/2134072033814388851) · [26.8 秒接手](../experiments/index.html?mark=26.8#ledger) | [方格纸分栏、按分记账、表单校验与离线恢复](../experiments/ledger.js) · [app-design-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/app-design-pipeline/SKILL.md) · [product-loop](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/product-loop/SKILL.md) | 同屏评估　88 → 93 / 100　画面 42/45 · 运动 22/25 · 交互 29/30。桌面完成超额纠正与刷新复查，触屏模拟完成另建顾客、精确到分的入账、撤销和重开。 | 检查系统输入法弹出时金额与提示的可见性，验证多窗口同时编辑。 |
+| 游戏开发 · 音效与音乐 | [雪夜铃屋](../experiments/README.md#bell) | [X](https://x.com/devloperhs/status/2134358495701143691) · [12.4 秒接手](../experiments/index.html?mark=12.4#bell) | [透视投影、深度遮挡、玻璃反光与 Web Audio 合成](../experiments/bell.js) · [game-audio-soundscape](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-audio-soundscape/SKILL.md) · [atmospheric-micro-experience](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/atmospheric-micro-experience/SKILL.md) | 同屏评估　78 → 91 / 100　画面 41/45 · 运动 22/25 · 交互 28/30。转动鼓座，从不同方位寻找三枚铃，敲击后亮灯。静音时仍可通过光效判断命中。 | 对照真机敲击位置与出声时刻，检查外放和蓝牙设备的尾音。 |
+| 游戏开发 · 游戏 UI | [赤砂守望](../experiments/README.md#dune) | [X](https://x.com/artificialgent/status/2131159677245517849) · [18.42 秒接手](../experiments/index.html?mark=18.42#dune) | [地图和触控坐标映射、波次模拟与射程反馈](../experiments/dune.js) · [game-mechanics-balance-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-mechanics-balance-opt/SKILL.md) · [game-feel-juice-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-feel-juice-opt/SKILL.md) · [game-release-playtest](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-release-playtest/SKILL.md) | 同屏评估　82 → 88 / 100　画面 38/45 · 运动 22/25 · 交互 28/30。同样的塔和开销，只改一次技能落点。命中蝎王获三星，落空则被突破，生命从 6 降至 0。 | 检查窄屏提示线跨越泉眼时的可读性，让密集敌群的短血条错开。 |
+| 游戏开发 · 游戏工程 | [零点中继](../experiments/README.md#relay) | [X](https://x.com/IRONY_the_game/status/2132554396475203629) · [5.3 秒接手](../experiments/index.html?mark=5.3#relay) | [横向透视跟随、终端转场、分槽存储与版本转换](../experiments/relay.js) · [game-release-playtest](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-release-playtest/SKILL.md) · [web-game-perf-mobile-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/web-game-perf-mobile-opt/SKILL.md) | 同屏评估　81 → 90 / 100　画面 39/45 · 运动 22/25 · 交互 29/30。桌面和触屏模拟均写入两槽、取消覆盖，刷新读回后乘梯通关。 | 对照实际升级安装前后的存档保留情况，验证小屏快捷操作。 |
+| 游戏开发 · 角色与动画 | [绒尾攀架](../experiments/README.md#coil) | [X](https://x.com/Jung_Que/status/2128350428756922674) · [2.7 秒接手](../experiments/index.html?mark=2.7#coil) | [双支点约束、分段脊背与拖尾、接触判断和跟随镜头](../experiments/coil.js) · [sprite-animation-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/sprite-animation-pipeline/SKILL.md) · [game-feel-juice-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-feel-juice-opt/SKILL.md) | 同屏评估　90 → 91 / 100　画面 41/45 · 运动 22/25 · 交互 28/30。同一台面，拖到侧面会收回，够到上沿才可换撑。取两卷金线后反向回窝。 | 逐帧对照换撑时后脚轨迹与尾尖的延迟，增加急停后的衔接姿态。 |
+| 游戏开发 · 场景与世界 | [雨巷灯市](../experiments/README.md#rain) | [X](https://x.com/Howaboua/status/2134753528682066344) · [6.05 秒接手](../experiments/index.html?mark=6.05#rain) | [斜俯视投影、障碍寻路、雨丝光池与分层遮挡](../experiments/rain.js) · [game-art-2d-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-art-2d-pipeline/SKILL.md) · [atmospheric-micro-experience](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/atmospheric-micro-experience/SKILL.md) · [web-game-perf-mobile-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/web-game-perf-mobile-opt/SKILL.md) | 同屏评估　86 → 88 / 100　画面 39/45 · 运动 21/25 · 交互 28/30。先去石池会提示缺少的灯。沿街点亮茶棚、伞铺、后巷后再回石池，才能放灯。 | 在深色与高亮屏幕上检查地砖、棚影和湿面的明度过渡。 |
+| 游戏开发 · 互动叙事与绘本 | [风把信送到](../experiments/README.md#postcard) | [X](https://x.com/cryptowluha/status/2128612954425942030) · [12.5 秒接手](../experiments/index.html?mark=12.5#postcard) | [逐字对白与逐笔批注、分层像素场景、分支书签与只读回看](../experiments/postcard.js) · [interactive-picture-book](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/interactive-picture-book/SKILL.md) · [sprite-animation-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/sprite-animation-pipeline/SKILL.md) | 同屏评估　83 → 90 / 100　画面 41/45 · 运动 20/25 · 交互 29/30。选下行送出纸飞机，翻面获得归岛船票。换个回答可点亮灯塔，两个结局各自保存在投递簿。 | 对照人物近景时的表情和退场距离，扩充上肢姿势与道具交接。 |
 
 ## 实践样板
 

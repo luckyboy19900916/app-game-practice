@@ -9,7 +9,12 @@ const video=document.querySelector('video');
 const canvas=el('canvas');
 let current, preview, removeCanvas, objectURL;
 const scenes={day:daylight,ticket:(_,reduce)=>ticket(reduce),game:(_,reduce)=>shards(reduce),
-  trip,vector,beacon,pulse,hearth,sprig,glade,grid,mosaic,loft,leap,reach};
+  trip,vector,beacon,pulse,hearth,sprig,glade,grid,mosaic,loft,leap,reach,album,ledger,bell,dune,relay,coil,rain,postcard};
+const artwork={
+  reach:['art/glen.webp','art/fjord.webp','art/tide.webp'],
+  album:['art/covers-a.webp','art/covers-b.webp'],
+  postcard:['art/letter-day.webp','art/letter-dusk.webp','art/letter-postwoman.webp']
+};
 const handoff={
   day:'已定位到示例日程，预约仅本次有效。点「复位」可返回个人日程。',
   ticket:'按住船票可从当前姿态接手拖动，或按空格继续。',
@@ -25,7 +30,15 @@ const handoff={
   mosaic:'点各格继续操作，＋加水，左右键切换藏品，Z 可撤销。',
   loft:'拖动或按空格继续，点实物调亮度，T 定时，Z 撤销灯光。',
   leap:'点赛道或按空格接手，拖动下道缓冲重跑。Enter 复测，R 重置。',
-  reach:'方向键或点地面继续，E 操作，空格跳跃，R 回到检查点。'
+  reach:'方向键或点地面继续，E 操作，空格跳跃，R 回到检查点。',
+  album:'点唱片、短拖回弹、长拖退出。只记录选曲，没有播放音频。',
+  ledger:'此处为临时账本。按 Enter 确认或 Esc 返回。点「重开账本」读回本机记录。',
+  bell:'点发条或铃铛，拖动旋转，M 切换静音。回放不自动播放声音。',
+  dune:'点石台、建塔或升级。点光羽再点落点，空格暂停，F 切换倍速，Z 切镜头。',
+  relay:'这里使用临时槽位，不改本机记录。点「重新进站」回到可持久保存的模式。',
+  coil:'拖动前爪或用方向键，松开翻越，Z 回到上一层。',
+  rain:'点地面或灯移动，靠近后按 E 操作，Z 撤销。',
+  postcard:'点回答或物件，L 打开投递簿。当前接手用临时记录，回到封面可继续原先的书签。'
 };
 for(const category of ['App 开发','游戏开发']){
   const group=document.createElement('div'),title=document.createElement('span'),menu=document.createElement('optgroup');
@@ -46,10 +59,10 @@ function run(auto=false, moment=-1) {
   removeCanvas?.();
   preview=auto;
   el('replay').textContent=auto?'自己试':'看演示';
-  el('reset').textContent=current==='day'?'复位':current==='beacon'?'读档':'重置';
+  el('reset').textContent=({day:'复位',beacon:'读档',ledger:'重开账本',relay:'重新进站',postcard:'回到封面'})[current]||'重置';
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let store;
   const sample=moment>=0;
+  let store=auto||sample?null:undefined;
   if(localReviews[current]){
     const mark=sample&&prototypes[current].marks[moment][0];
     const originalMark=mark===requestedMark;
@@ -65,15 +78,17 @@ function run(auto=false, moment=-1) {
   if(!auto&&!sample) {
     try {store=window.localStorage;} catch { /* private browsing, keep in memory */ }
   }
-  // Load the three distant views only on first entry. A paused handoff needs one paint after decoding.
-  if(current==='reach'&&!window.reachArt){
-    window.reachArt=['art/glen.webp','art/fjord.webp','art/tide.webp'].map(src=>{
+  // An image may decode after the preview has frozen at a handoff.
+  const files=artwork[current],art=current+'Art';
+  if(files&&!window[art]){
+    window[art]=files.map(src=>{
       const image=new Image();
       image.src=src;
       return image;
     });
-    Promise.allSettled(window.reachArt.map(image=>image.decode())).then(()=>{
-      if(current==='reach')window.dispatchEvent(new Event('resize'));
+    const scene=current;
+    Promise.allSettled(window[art].map(image=>image.decode())).then(()=>{
+      if(current===scene)window.dispatchEvent(new Event('resize'));
     });
   }
   const view=scenes[current](store,reduce&&!(sample&&current==='ticket'));
@@ -85,11 +100,16 @@ function run(auto=false, moment=-1) {
     if(current!=='day') {
       let frozen=true;
       const {tick,down,key,blur}=view;
+      // Do not move the saved target when a mouse crosses the stage on the way to a control.
+      if(current==='dune'&&view.state.aim){
+        const {hover}=view;
+        view.hover=p=>!frozen&&hover(p);
+      }
       view.tick=dt=>!frozen && tick(dt);
       view.down=p=>{frozen=false;down(p);};
       view.blur=()=>{if(!frozen)blur();};
       view.key=(k,repeat,e)=>{
-        if(frozen && k===' '&&!['beacon','sprig','glade','leap','reach'].includes(current)&&(current!=='grid'||view.state.mode!=='go')){frozen=false;return true;}
+        if(frozen && k===' '&&!['beacon','sprig','glade','leap','reach','album','ledger','bell','dune','relay','coil','rain','postcard'].includes(current)&&(current!=='grid'||view.state.mode!=='go')){frozen=false;return true;}
         const handled=key(k,repeat,e);
         if(handled)frozen=false;
         return handled;

@@ -79,6 +79,14 @@ for (const [slug, r] of trials) {
   assert(read('experiments/README.md').includes('id="' + slug + '"'), slug + ' 评估记录锚点失效');
   byPost.set(r.id, `[本仓试验 · ${r.heading}](../experiments/README.md#${slug})`);
 }
+const sections = Object.entries(topics);
+const coverage = new Map(sections.map(([key, [track, name]]) => [key, {
+  direction: `[${name}](X-BY-USE.md#${name.toLowerCase().replaceAll(' ', '-')})`,
+  track: tracks[track],
+  localReviews: reviewed.filter(s => reviews[s].areas.includes(key)),
+  prototypes: trials.filter(([, r]) => posts[r.id][2] === key)
+}]));
+const directions = [...coverage.values()];
 const practice = [
   '# 本仓实践与评估', '',
   '[Demo 总表](DEMO-LIST.md) · [按开发方向查找](X-BY-USE.md) · [X 站外验证与待补](GAPS.md) · [作品验收条件](PLAN.md#目标)', '',
@@ -86,6 +94,16 @@ const practice = [
   `[实践样板](#实践样板)与[下架作品复评](#下架作品复评)基于 ${version(reviewCommit)}，其中 ${samples.filter(s => archived.includes(s)).length} 件同时属于两组。[逐项实践](#逐项实践)补充其余 ${caseStudies.length} 件，基于 ${version(caseCommit)}。`, '',
   '先看想复用的做法，再按记录复跑。结果包含误触、重试、停点和画面差距。作品能走到结尾，仍需另查画面、手感和真机表现。', '',
   '本仓只记录实际测到的动作。模拟触控、逻辑测试、画面对照和真机试玩分开看。站外达标只依据同一 X 案例的操作记录。关联的 agent-skills 提供复用方法，链接不代表调用或验收通过。', '',
+  '## 本仓实践覆盖', '',
+  `本仓实测覆盖 ${directions.filter(d => d.localReviews.length || d.prototypes.length).length} / ${sections.length} 个二级分类。可对照 X 原片接手操作的原型覆盖 ${directions.filter(d => d.prototypes.length).length} 个分类。点击方向看对应作品，点击原型看实测动作与差距。`, '',
+  '「作品复评」只统计实际评过该项能力的作品，可跨方向。原型只归到原帖的主分类。两列分开统计，空白方向仍可能有其他相关作品或站外参考。', '',
+  '| 一级分类 | 二级分类 | 作品复评 | 本仓原型 | 可接手动作 | 原型评估 |',
+  '| --- | --- | ---: | ---: | ---: | --- |',
+  ...directions.map(({track, direction, localReviews, prototypes}) => {
+    const count = prototypes.reduce((n, [, r]) => n + r.marks.length, 0);
+    const links = prototypes.map(([key, r]) => `[${r.heading}](../experiments/README.md#${key})`);
+    return `| ${track} | ${direction} | ${localReviews.length} | ${prototypes.length} | ${count} | ${links.join(' · ') || '—'} |`;
+  }), '',
   '## 从 X 参考到本仓试验', '',
   '以下原型单独实测，不计入上方作品数量和站外达标数。用本地展厅打开对应方向，或从[试验页](../experiments/index.html)选择时间点接手。', '',
   '| 方向 | 原型与评估 | 原片对照 | 实现与技能 | 已验证 | 改进方向 |', '| --- | --- | --- | --- | --- | --- |',
@@ -157,7 +175,6 @@ for (const slug of archived) {
 }
 writeFileSync('docs/PRACTICE.md', practice.join('\n'));
 
-const sections = Object.entries(topics);
 const pending = sections.filter(([, t]) => !t[6]);
 const remaining = ['P0', 'P1', 'P2'].map(p => p + ' ' + pending.filter(([, t]) => t[3] === p).length + ' 项').join('、');
 const latest = '[本轮实测与补录](X-AI-CASES.md#2026-12-26-在线实测与补录)';
@@ -183,8 +200,7 @@ for (const [track, label] of Object.entries(tracks)) {
     const refs = cases.filter(([, p]) => p[2] === key);
     const videos = clips.filter(c => c.sources.some(id => posts[id][2] === key));
     const count = demos.filter(s => works[s][1] === '展厅').length;
-    const direction = `[${name}](X-BY-USE.md#${name.toLowerCase().replaceAll(' ', '-')})`;
-    const localReviews = reviewed.filter(s => reviews[s].areas.includes(key));
+    const { direction, localReviews, prototypes: localTrials } = coverage.get(key);
     if (proof) {
       assert(posts[proof]?.[2] === key && posts[proof][6], '缺同方向实测记录 ' + key);
       const links = `[${posts[proof][1]}](${posts[proof][5]}) · [原帖](${url(proof)})`;
@@ -197,8 +213,8 @@ for (const [track, label] of Object.entries(tracks)) {
     if (localReviews.length) {
       index.push('**本仓实践**　' + localReviews.map(s => practiceLink(s) + '（' + reviews[s].method + '）').join(' · '), '');
     }
-    for (const [, r] of trials) {
-      if (posts[r.id][2] === key) index.push(`${byPost.get(r.id)}　${r.use} [${r.moment} 秒对照](../experiments/${r.compare}) · [源码](../experiments/${r.source})`, '');
+    for (const [, r] of localTrials) {
+      index.push(`${byPost.get(r.id)}　${r.use} [${r.moment} 秒对照](../experiments/${r.compare}) · [源码](../experiments/${r.source})`, '');
     }
     for (const state of ['展厅', '已下架', '仅源码']) {
       const matches = demos.filter(s => works[s][1] === state);

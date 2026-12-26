@@ -83,6 +83,11 @@ function mount(canvas, scene) {
     scene.down(point(e));
     paint();
   });
+  // Touch can synthesize a mousedown after pointerup has focused a text field.
+  // Keep the focus chosen by the scene so the first character reaches that field.
+  listen(canvas, 'mousedown', e => {
+    if (document.activeElement?.tagName === 'INPUT') e.preventDefault();
+  });
   // Deliver every sample, but draw the latest pose once per display frame.
   listen(canvas, 'pointermove', e => {
     if (canvas.hasPointerCapture(e.pointerId)) { scene.move(point(e)); moved = true; }

@@ -86,6 +86,7 @@ footer{margin:14px 0 0}small{color:#71756d}
 </div>
 <div class="tools">
  <button id="toggle" disabled>▶　同时播放</button><button id="anchor">回到对照帧</button><button id="slow">1×</button>
+ <button id="listen" aria-pressed="false" hidden>听实操音效</button>
  <button id="zoom" hidden>显示完整原片</button>
  <select id="region" aria-label="同步放大两侧画面" hidden></select>
  <button id="revision" aria-pressed="false" hidden>与初版比</button>
@@ -159,7 +160,12 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
   async function toggle(){
     if(playing){pause();return;}
     if(delta()>=Number($('time').max)-.08)seek(0);
+    // The light peaks just after the strike. Play its onset when starting on that frame.
+    if(key==='bell'&&!films[1].muted&&Math.abs(delta())<.015)seek(Math.max(-.8,Number($('time').min)));
     playing=true;$('toggle').textContent='Ⅱ　同时暂停';
+    // A long-GOP source can take longer than the recording to seek to its cue.
+    await Promise.all(films.filter(v=>v.seeking).map(v=>new Promise(done=>v.addEventListener('seeked',done,{once:true}))));
+    if(!playing)return;
     try{await Promise.all(films.map(v=>v.play()));tick()}catch{pause()}
   }
   // Keep earlier office feedback attached to the same URL and chapter names.
@@ -246,10 +252,13 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
       const ratio=films[1].videoWidth/films[1].videoHeight;
       pair.style.setProperty('--ratio',ratio);
       // A shared crop preserves alignment when wiping or swapping the left take.
-      if(key==='mosaic'||key==='leap'){
-        const views=key==='mosaic'?
-          [['烘焙指标',0,0,.5,.5],['注水卡',.5,0,.5,.5],['文件夹',0,.5,.5,.5],['蛋图鉴',.5,.5,.5,.5]]:
-          [['两条跑道',0,.18,1,.53],['按跳参数',0,.695,1,.305]];
+      const views={
+        mosaic:[['烘焙指标',0,0,.5,.5],['注水卡',.5,0,.5,.5],['文件夹',0,.5,.5,.5],['蛋图鉴',.5,.5,.5,.5]],
+        leap:[['两条跑道',0,.18,1,.53],['按跳参数',0,.695,1,.305]],
+        album:[['封面与标题',0,0,1,.56],['曲目与底栏',0,.50,1,.5],['固定底栏',0,.80,1,.20]],
+        ledger:[['账本主栏',.32,0,.38,1],['记账与收款',.32,.14,.38,.72]]
+      }[key];
+      if(views){
         views.unshift(['完整画面',0,0,1,1]);
         const region=$('region');
         region.hidden=false;
@@ -283,6 +292,16 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
       btn.toggleAttribute('data-note',!!notes[i].trim());
       btn.onclick=()=>choose(i);$('segments').appendChild(btn);buttons.push(btn);
     });
+    if(key==='bell'){
+      $('listen').hidden=false;
+      $('listen').onclick=()=>{
+        const record=films[1];
+        record.muted=!record.muted;
+        $('listen').setAttribute('aria-pressed',String(!record.muted));
+        $('listen').textContent=record.muted?'听实操音效':'实操静音';
+        if(!record.muted&&!playing)toggle();
+      };
+    }
     $('notes').disabled=$('toggle').disabled=false;
     $('toggle').onclick=toggle;films.forEach(v=>{v.onclick=toggle});
     function openSegment(){
