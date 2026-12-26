@@ -22,6 +22,8 @@
 
 [本仓试验 · 四隅日常](../experiments/README.md#mosaic)　同屏观察四组组件，在注水时翻卡，水满后撤回，再换一张封面。 [9.67 秒对照](../experiments/index.html?mark=9.67#mosaic) · [源码](../experiments/mosaic.js)
 
+[本仓试验 · 暮色样式台](../experiments/README.md#tokens)　在夜景工作台里改主色和圆角，实际拖动滑杆，再把同一状态放到浅色与深色界面核对。 [21.3 秒对照](../experiments/index.html?mark=21.3#tokens) · [源码](../experiments/tokens.js)
+
 **展厅**　[星期六去野餐](../demos/picnic-list/README.md)
 
 **已下架**　[折页观察站](../demos/folio-observatory/README.md)
@@ -35,7 +37,7 @@
 | [柔和渐变配色组图 · @guanmo_ai](https://x.com/guanmo_ai/status/2135919388473913687) | — | 美术资产 | — |
 | [8K 审美背景合集 · @Classisco123](https://x.com/Classisco123/status/2134798917271437531) | — | 美术资产 | — |
 | [九个界面审美辅助工具 · @Dionisselamii](https://x.com/Dionisselamii/status/2134793397177123312) | — | 美术资产 · 技术实现 · AI 制作流程 | `P0-week-ui-Dionisselamii-2134793397177123312-2134793246735740928.mp4` |
-| [Nitro UI Kit 主题切换 · 未注明模型 · @NekenaRayane](https://x.com/NekenaRayane/status/2132554970406723970) | [站外操作实测](https://nitro-ui-kit.dev) · 2026-12-21 切换深浅主题，恢复跟随系统 | 技术实现 · 工程质量 | `P0-trial-ui-NekenaRayane-2132554970406723970-2132554871488323585.mp4` |
+| [Nitro UI Kit 主题切换 · 未注明模型 · @NekenaRayane](https://x.com/NekenaRayane/status/2132554970406723970) | [本仓试验 · 暮色样式台](../experiments/README.md#tokens) · [站外操作实测](https://nitro-ui-kit.dev) · 2026-12-21 切换深浅主题，恢复跟随系统 | 技术实现 · 工程质量 | `P0-trial-ui-NekenaRayane-2132554970406723970-2132554871488323585.mp4` |
 | [SwiftUI 同屏深浅色预览 · @tobi462](https://x.com/tobi462/status/1514746690146021383) | — | 美术资产 · 技术实现 · 工程质量 | `P0-ui-tobi462-1514746690146021383-1514745189730258946.mp4` |
 | [Xcode 环境覆盖与原生界面检查 · @twostraws](https://x.com/twostraws/status/1334190845398974464) | — | 技术实现 · 工程质量 | `P0-ui-twostraws-1334190845398974464-1334127527737126913.mp4` |
 | [动态字号滑杆与标签重排 · @SwapnanilDhol](https://x.com/SwapnanilDhol/status/1434072129524277251) | — | 美术资产 · 工程质量 | `P0-ui-SwapnanilDhol-1434072129524277251-1434071670872940551.mp4` |
@@ -223,6 +225,8 @@
 
 [本仓试验 · 会议室时间轴](../experiments/README.md#day)　用时间轴选房，遇到冲突后直接改订隔壁。 [24.3 秒对照](../experiments/index.html?mark=24.3#day) · [源码](../experiments/daylight.js)
 
+[本仓试验 · 折线实验室](../experiments/README.md#trace)　拖动实验游标，看吞吐阶梯只在并入后升高。选一条退回记录，比较它和前一个版本。 [47.5 秒对照](../experiments/index.html?mark=47.5#trace) · [源码](../experiments/trace.js)
+
 **展厅**　[星期六去野餐](../demos/picnic-list/README.md)
 
 | X 参考 | 相关作品 | 共用标签 | 本机视频 |
@@ -230,7 +234,7 @@
 | [会议室占用时间轴 · Opus 5.6 · @leoglisteningx](https://x.com/leoglisteningx/status/2136326944614727907) | [本仓试验 · 会议室时间轴](../experiments/README.md#day) · [站外入口待验证](https://app.teable.ai/t/tplFUnI3my3t081at6h) | 动画制作 · 技术实现 · AI 制作流程 | `P1-week-data-leoglisteningx-2136326944614727907-2136325576311152640.mp4` |
 | [Basr 现场工单与分组看板 · @basrofficial](https://x.com/basrofficial/status/2136045444233154764) | [站外操作实测](https://basr.app/dashboard?demo=1) · 2026-12-26 从待处理工单进入项目会话 | 技术实现 | `P1-week-data-basrofficial-2136045444233154764-2136045383037992960.mp4` |
 | [Kobira 现金流报表与明细 · @only1phantom_](https://x.com/only1phantom_/status/2134343770099298498) | [站外操作实测](https://kobira.vercel.app) · 2026-12-26 自定义范围、柱状图下钻、空时段 | 技术实现 · 工程质量 | `P1-week-data-only1phantom_-2134343770099298498-2134343097081282560.mp4` |
-| [Arc 基准数据下钻 · Neon 与 Opus 用于实验 · @gauravisnotme](https://x.com/gauravisnotme/status/2130748996767699362) | [站外操作实测](https://gauravjain14.github.io/inference-autoresearch/) · 2026-12-21 筛选、图表切换、下钻明细 | AI 制作流程 · 技术实现 | `P1-trial-data-gauravisnotme-2130748996767699362-2130748970943361024.mp4` |
+| [Arc 基准数据下钻 · Neon 与 Opus 用于实验 · @gauravisnotme](https://x.com/gauravisnotme/status/2130748996767699362) | [本仓试验 · 折线实验室](../experiments/README.md#trace) · [站外操作实测](https://gauravjain14.github.io/inference-autoresearch/) · 2026-12-21 筛选、图表切换、下钻明细 | AI 制作流程 · 技术实现 | `P1-trial-data-gauravisnotme-2130748996767699362-2130748970943361024.mp4` |
 | [多伦多步行绕路地图 · Gemini Helium · @mwjoffe](https://x.com/mwjoffe/status/2134348302170616318) | — | AI 制作流程 · 技术实现 | `P1-data-mwjoffe-2134348302170616318-2134347495899607040.mp4` |
 | [Gaia DR4 本地泡空间图 · Gemini Helium · @khavas](https://x.com/khavas/status/2134491388515635494) | — | 美术资产 · AI 制作流程 · 技术实现 | `P1-data-khavas-2134491388515635494-2134490802684637184.mp4` |
 | [进度卡片交互 · @guanmo_ai](https://x.com/guanmo_ai/status/2130566869258010817) | — | 动画制作 · 技术实现 | `fluid-interface-2130566869258010817.mp4` |
@@ -243,13 +247,15 @@
 
 [本仓试验 · 庭院灯语](../experiments/README.md#hearth)　从院外转一圈，切开屋顶找到客厅。选中后改变视角，试着操作灯和风扇，再去楼上。 [24.5 秒对照](../experiments/index.html?mark=24.5#hearth) · [源码](../experiments/hearth.js)
 
+[本仓试验 · 一瞥识字](../experiments/README.md#glance)　在浏览器锁屏预览滑到一个生词，点开逐层看拼音、释义和例句。用一次分拣决定它何时再出现。 [5.25 秒对照](../experiments/index.html?mark=5.25#glance) · [源码](../experiments/glance.js)
+
 **展厅**　[摇一摇](../demos/snow-globe/README.md)
 
 | X 参考 | 相关作品 | 共用标签 | 本机视频 |
 | --- | --- | --- | --- |
 | [TaskPilot 通知与任务入口 · @ps_commits](https://x.com/ps_commits/status/2134278543979008189) | [站外操作实测](https://taskpilot-ivory.vercel.app) · 2026-12-26 拒绝通知权限后从站内提醒打开任务 | 技术实现 · 工程质量 | `P2-week-device-ps_commits-2134278543979008189-2134278490115690496.mp4` |
 | [三维住宅平面图接入 HomeKit · Opus 5.5 · @philfreo](https://x.com/philfreo/status/2133066072471351784) | [本仓试验 · 庭院灯语](../experiments/README.md#hearth) | 美术资产 · AI 制作流程 · 技术实现 | `P2-review-device-philfreo-2133066072471351784-2133064133000011776.mp4` |
-| [HanziPeek 锁屏查词 · 未注明模型 · @graceglabs](https://x.com/graceglabs/status/2134212505207795926) | — | 技术实现 | `P2-device-graceglabs-2134212505207795926-2134212475742724096.mp4` |
+| [HanziPeek 锁屏查词 · 未注明模型 · @graceglabs](https://x.com/graceglabs/status/2134212505207795926) | [本仓试验 · 一瞥识字](../experiments/README.md#glance) | 技术实现 | `P2-device-graceglabs-2134212505207795926-2134212475742724096.mp4` |
 | [Aivi 睡眠组件与实时活动 · 未注明模型 · @getaivi](https://x.com/getaivi/status/2134661595879907331) | — | 技术实现 | `P2-device-getaivi-2134661595879907331-2134661579018784769.mp4` |
 | [AirTap 双屏壁纸设置 · Fable 5.2 与 Astra 6.3 操作对照 · @onAirTap](https://x.com/onAirTap/status/2133611591086096822) | — | AI 制作流程 · 技术实现 · 工程质量 | `P2-device-onAirTap-2133611591086096822-2133611566264180736.mp4` |
 | [跨腕端辅助交互 · @Muse](https://x.com/Muse/status/2119919277692383330) | — | 技术实现 | — |
@@ -262,6 +268,8 @@
 
 [本仓试验 · 方格小账](../experiments/README.md#ledger)　给练习账本补一笔欠款，故意多收，再取消或改正。关闭后重新打开核对。 [26.8 秒对照](../experiments/index.html?mark=26.8#ledger) · [源码](../experiments/ledger.js)
 
+[本仓试验 · 顺延日程](../experiments/README.md#agenda)　会议多开半小时，工作会排到哪里？改变时长和优先级，录入一个实际任务，核对预排与保存后的日程。 [6.8 秒对照](../experiments/index.html?mark=6.8#agenda) · [源码](../experiments/agenda.js)
+
 **展厅**　[唱片小镇](../demos/record-town/README.md)
 
 | X 参考 | 相关作品 | 共用标签 | 本机视频 |
@@ -269,7 +277,7 @@
 | [Cuaderno del fiado 离线赊账簿 · @santizapatadev](https://x.com/santizapatadev/status/2134072033814388851) | [本仓试验 · 方格小账](../experiments/README.md#ledger) · [站外操作实测](https://cuaderno-del-fiado.vercel.app) · 2026-12-26 离线记账、联网刷新、两种返回路径对照 | 技术实现 · 工程质量 | `P2-week-flow-santizapatadev-2134072033814388851-2134071987341242368.mp4` |
 | [Bone2D 访客编辑与保存入口 · 未注明模型 · @liuliangsir](https://x.com/liuliangsir/status/2130003840040898798) | [站外入口待验证](https://bone2d.cloud/demo) | 技术实现 · 工程质量 | `P2-review-flow-liuliangsir-2130003840040898798-2130003686646824960.mp4` |
 | [Stripe 订阅报告与取消 · Opus 5.5 与 GPT-6.2 Sol · @EnvolDev](https://x.com/EnvolDev/status/2132614109124599902) | — | AI 制作流程 · 技术实现 · 工程质量 | `P2-flow-EnvolDev-2132614109124599902-2132506016533426176.mp4` |
-| [Focuster 日历接入与首条任务 · Astra 6.3 重做，Opus 5.5 参与前版 · @hexsprite](https://x.com/hexsprite/status/2133201227987259823) | — | AI 制作流程 · 动画制作 | `P2-flow-hexsprite-2133201227987259823-2133065244356329472.mp4` |
+| [Focuster 日历接入与首条任务 · Astra 6.3 重做，Opus 5.5 参与前版 · @hexsprite](https://x.com/hexsprite/status/2133201227987259823) | [本仓试验 · 顺延日程](../experiments/README.md#agenda) | AI 制作流程 · 动画制作 | `P2-flow-hexsprite-2133201227987259823-2133065244356329472.mp4` |
 | [Expo 登录校验与个人资料 · 未注明模型 · @PythoSalaf](https://x.com/PythoSalaf/status/2124621167063634104) | — | 动画制作 · 技术实现 · 工程质量 | `P2-flow-PythoSalaf-2124621167063634104-2124620658529165312.mp4` |
 | [现代 Web 技能指导 · @don_tech1](https://x.com/don_tech1/status/2121060480714469728) | — | 工程质量 · 技术实现 | — |
 | [手机指令分派开发代理 · @showheyohtaki](https://x.com/showheyohtaki/status/2117086292022309161) | — | 工程质量 · 技术实现 · AI 制作流程 | — |
@@ -551,13 +559,15 @@
 
 [本仓试验 · 折光灯港](../experiments/README.md#beacon)　转镜引光，逐关点亮灯塔，再回到航图挑战最少步数。 [17.88 秒对照](../experiments/index.html?mark=17.88#beacon) · [源码](../experiments/beacon.js)
 
+[本仓试验 · 回声渡站](../experiments/README.md#echo)　同一个人能同时压住三个机关吗？把前两轮的走法留在码头，和过去的自己一起接通栈桥。 [15.9 秒对照](../experiments/index.html?mark=15.9#echo) · [源码](../experiments/echo.js)
+
 **展厅**　[五桶蜂蜜](../demos/honey-path/README.md)
 
 **已下架**　[苔桥守望](../demos/mossbridge-watch/README.md)
 
 | X 参考 | 相关作品 | 共用标签 | 本机视频 |
 | --- | --- | --- | --- |
-| [10 Seconds to Live 时间循环解谜 · 作者称 AI 制作，未注明版本 · @0x_mott](https://x.com/0x_mott/status/2118017334598124009) | [站外操作实测](https://10-seconds-to-live-kennethprintings-5733.vercel.app/) · 2026-12-21 首关移动、回溯并生成回声 | AI 制作流程 · 技术实现 | `P1-trial-level-0x_mott-2118017334598124009-2118016487327662080.mp4` |
+| [10 Seconds to Live 时间循环解谜 · 作者称 AI 制作，未注明版本 · @0x_mott](https://x.com/0x_mott/status/2118017334598124009) | [本仓试验 · 回声渡站](../experiments/README.md#echo) · [站外操作实测](https://10-seconds-to-live-kennethprintings-5733.vercel.app/) · 2026-12-21 首关移动、回溯并生成回声 | AI 制作流程 · 技术实现 | `P1-trial-level-0x_mott-2118017334598124009-2118016487327662080.mp4` |
 | [Dockside at Dawn 码头谜题扩关 · Gemini Helium · @chongdashu](https://x.com/chongdashu/status/2134692979327787337) | [本仓试验 · 折光灯港](../experiments/README.md#beacon) | 美术资产 · AI 制作流程 · 技术实现 | `P1-level-chongdashu-2134692979327787337-2134692512107520000.mp4` |
 | [俯视地牢房间推进 · Gemini Helium · @MAsizhi](https://x.com/MAsizhi/status/2134568477331701889) | — | 美术资产 · AI 制作流程 · 技术实现 | `P1-level-MAsizhi-2134568477331701889-2134567316910473216.mp4` |
 | [羊群风暴事件 · @artem_sini39436](https://x.com/artem_sini39436/status/2133647301402898731) | — | 技术实现 | `artem_sini39436-2133647301402898731-2133646465629118465.mp4` |
@@ -569,6 +579,8 @@
 **本仓实践**　[苔桥守望](practices/mossbridge-watch.md)（模拟触控与穷举）
 
 [本仓试验 · 赤砂守望](../experiments/README.md#dune)　选塔、比较射程和价格，暂停时调整部署，发动光羽守住泉眼。 [18.42 秒对照](../experiments/index.html?mark=18.42#dune) · [源码](../experiments/dune.js)
+
+[本仓试验 · 风盐行囊](../experiments/README.md#satchel)　拾取两枚盐印，把风印和晶印换位。看底栏图标、数字键和冷却是否始终对应同一物品。 [11.5 秒对照](../experiments/index.html?mark=11.5#satchel) · [源码](../experiments/satchel.js)
 
 **展厅**　[星光游戏厅](../demos/neon-arcade/README.md)
 
@@ -582,7 +594,7 @@
 | [塔防建造、升级与结算 · Opus 5.5 · @artificialgent](https://x.com/artificialgent/status/2131159677245517849) | [本仓试验 · 赤砂守望](../experiments/README.md#dune) | 美术资产 · AI 制作流程 · 技术实现 | `P2-hud-artificialgent-2131159677245517849-2131159518243336192.mp4` |
 | [四款 Claude 塔防布局对照 · 含 Opus 5.5 和 Fable 5.2 · @Web3Sadiia](https://x.com/Web3Sadiia/status/2134270157358825792) | — | 美术资产 · AI 制作流程 | `P2-hud-Web3Sadiia-2134270157358825792-2134270134873374720.mp4` |
 | [塔防与生存游戏的状态栏 · Fable 5.2 与 Astra 6.3 · @AdamHoltererer](https://x.com/AdamHoltererer/status/2132161766297640992) | — | 美术资产 · AI 制作流程 | `P2-hud-AdamHoltererer-2132161766297640992-2132161719682125824.mp4` |
-| [法术背包拖放排序 · 未注明模型 · @StormIsleProduc](https://x.com/StormIsleProduc/status/2126239667955851311) | — | 技术实现 | `P2-hud-StormIsleProduc-2126239667955851311-2126239639807905792.mp4` |
+| [法术背包拖放排序 · 未注明模型 · @StormIsleProduc](https://x.com/StormIsleProduc/status/2126239667955851311) | [本仓试验 · 风盐行囊](../experiments/README.md#satchel) | 技术实现 | `P2-hud-StormIsleProduc-2126239667955851311-2126239639807905792.mp4` |
 
 ### 互动叙事与绘本
 
@@ -616,6 +628,8 @@
 
 [本仓试验 · 雪夜铃屋](../experiments/README.md#bell)　给雪景球上弦，转动雪地，循着亮点敲到三处铃铛。 [12.4 秒对照](../experiments/index.html?mark=12.4#bell) · [源码](../experiments/bell.js)
 
+[本仓试验 · 榉木琴房](../experiments/README.md#actionkeys)　从两个斜角和正上方观察琴键、连杆和毡槌。按住一个键切换视角，再检验两指分开松开。 [8.2 秒对照](../experiments/index.html?mark=8.2#actionkeys) · [源码](../experiments/actionkeys.js)
+
 **展厅**　[水琴](../demos/water-koto/README.md) · [唱片小镇](../demos/record-town/README.md) · [月亮船](../demos/moon-boat/README.md) · [嘘，小王子睡着了](../demos/hush-castle/README.md) · [转一转，江南](../demos/paper-fan/README.md) · [鸟妈妈回家](../demos/beech-nest/README.md) · [一串会唱歌的果子](../demos/singing-fruit/README.md) · [风中像素林](../demos/wind-pixel-forest/README.md) · [候潮 · 岬角观察室](../demos/tide-headland/README.md)
 
 **仅源码**　[汀岸晚班车 · C 研究版](../demos/leafstorm-tram/README.md)
@@ -624,7 +638,7 @@
 | --- | --- | --- | --- |
 | [Brain Riot with OIIA 节奏演奏 · 未注明模型 · @CChang9909](https://x.com/CChang9909/status/2134563546742878481) | [站外操作实测](https://brain-riot-with-oiia.crystal323.chatgpt.site/) · 2026-12-21 按键推进至第 5 个音符 | 动画制作 · 声音设计 · 技术实现 | `P1-trial-sound-CChang9909-2134563546742878481-2134563441268674560.mp4` |
 | [圣诞雪景球音乐盒 · Gemini Helium · @devloperhs](https://x.com/devloperhs/status/2134358495701143691) | [本仓试验 · 雪夜铃屋](../experiments/README.md#bell) | 声音设计 · 动画制作 · AI 制作流程 · 技术实现 | `P1-sound-devloperhs-2134358495701143691-2134358349567401984.mp4` |
-| [OpenPiano 钢琴演奏 · Opus 5.5 · @juanbeniteza](https://x.com/juanbeniteza/status/2133568659427590447) | — | 声音设计 · AI 制作流程 | `P1-sound-juanbeniteza-2133568659427590447-2133568616209530880.mp4` |
+| [OpenPiano 钢琴演奏 · Opus 5.5 · @juanbeniteza](https://x.com/juanbeniteza/status/2133568659427590447) | [本仓试验 · 榉木琴房](../experiments/README.md#actionkeys) | 声音设计 · AI 制作流程 | `P1-sound-juanbeniteza-2133568659427590447-2133568616209530880.mp4` |
 | [加油站配乐短片 · @84Aleha](https://x.com/84Aleha/status/2133982672468783225) | — | 声音设计 | `84Aleha-2133982672468783225-2133621694900137984.mp4`<br>`84Aleha-2133982672468783225-2133982622355222528.mp4` |
 
 ### 游戏工程
@@ -635,6 +649,8 @@
 
 [本仓试验 · 零点中继](../experiments/README.md#relay)　进站存档，取晶芯并开门，保存另一槽，重开后读回不同进度。 [5.3 秒对照](../experiments/index.html?mark=5.3#relay) · [源码](../experiments/relay.js)
 
+[本仓试验 · 双港调度](../experiments/README.md#isles)　两条线争同一座直桥。选择等候、撤回或花 60 修灯塔线，看车尾到站后哪一方收到了货款。 [7.3 秒对照](../experiments/index.html?mark=7.3#isles) · [源码](../experiments/isles.js)
+
 **已下架**　[原初点云匣](../demos/coastal-cairn-splat/README.md)
 
 暂无上架 Demo。
@@ -642,7 +658,7 @@
 | X 参考 | 相关作品 | 共用标签 | 本机视频 |
 | --- | --- | --- | --- |
 | [二十个游戏开发参考站 · @theozguratillay](https://x.com/theozguratillay/status/2134227253055684950) | — | 技术实现 · 美术资产 | — |
-| [多人地图部署与在线对局 · Astra 6.3 · @ctnicholasdev](https://x.com/ctnicholasdev/status/2133212898059301289) | [站外入口待验证](https://lblcks.io/FdRosUC) | AI 制作流程 · 技术实现 | `P2-review-engine-ctnicholasdev-2133212898059301289-2133212874155945984.mp4` |
+| [多人地图部署与在线对局 · Astra 6.3 · @ctnicholasdev](https://x.com/ctnicholasdev/status/2133212898059301289) | [本仓试验 · 双港调度](../experiments/README.md#isles) · [站外入口待验证](https://lblcks.io/FdRosUC) | AI 制作流程 · 技术实现 | `P2-review-engine-ctnicholasdev-2133212898059301289-2133212874155945984.mp4` |
 | [HELIOS STATION 浏览器实景运行 · Gemini Helium · @ai_for_success](https://x.com/ai_for_success/status/2133966732952043903) | — | AI 制作流程 · 技术实现 · 工程质量 | `P2-engine-ai_for_success-2133966732952043903-2133966560012500998.mp4` |
 | [Ridge of Fate 从轨道到地面 · Opus 5.5 与 Astra 6.3 · @Korivash](https://x.com/Korivash/status/2133067365868827095) | — | AI 制作流程 · 技术实现 | `P2-engine-Korivash-2133067365868827095-2133067163850158080.mp4` |
 | [THE IRONY 场景内存档终端 · 未注明模型 · @IRONY_the_game](https://x.com/IRONY_the_game/status/2132554396475203629) | [本仓试验 · 零点中继](../experiments/README.md#relay) | 美术资产 · 技术实现 | `P2-engine-IRONY_the_game-2132554396475203629-2132554118556426240.mp4` |

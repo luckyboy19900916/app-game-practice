@@ -12,32 +12,32 @@
 
 ## 本仓实践覆盖
 
-本仓实测覆盖 20 / 20 个二级分类。可对照 X 原片接手操作的原型覆盖 20 个分类。点击方向看对应作品，点击原型看实测动作与差距。
+本仓实测覆盖 20 / 20 个二级分类。可对照 X 原片接手操作的原型覆盖 20 个分类。其中 10 个分类有多项原型可比较，10 个分类各有一项。点击方向看对应作品，点击原型看实测动作与差距。
 
 「作品复评」只统计实际评过该项能力的作品，可跨方向。原型只归到原帖的主分类。两列分开统计，空白方向仍可能有其他相关作品或站外参考。
 
 | 一级分类 | 二级分类 | 作品复评 | 本仓原型 | 可接手动作 | 原型评估 |
 | --- | --- | ---: | ---: | ---: | --- |
-| App 开发 | [UI 视觉设计](X-BY-USE.md#ui-视觉设计) | 1 | 1 | 9 | [四隅日常](../experiments/README.md#mosaic) |
+| App 开发 | [UI 视觉设计](X-BY-USE.md#ui-视觉设计) | 1 | 2 | 19 | [四隅日常](../experiments/README.md#mosaic) · [暮色样式台](../experiments/README.md#tokens) |
 | App 开发 | [页面与导航](X-BY-USE.md#页面与导航) | 0 | 2 | 19 | [沿途叫车](../experiments/README.md#trip) · [巡音唱片](../experiments/README.md#album) |
 | App 开发 | [交互动效](X-BY-USE.md#交互动效) | 5 | 1 | 6 | [晚风到岸](../experiments/README.md#ticket) |
 | App 开发 | [创意交互](X-BY-USE.md#创意交互) | 7 | 1 | 8 | [星印工坊](../experiments/README.md#vector) |
 | App 开发 | [情绪与氛围](X-BY-USE.md#情绪与氛围) | 7 | 1 | 8 | [炉边夜读](../experiments/README.md#loft) |
 | App 开发 | [AI 与角色陪伴](X-BY-USE.md#ai-与角色陪伴) | 2 | 1 | 10 | [芽芽远足](../experiments/README.md#sprig) |
-| App 开发 | [数据与信息展示](X-BY-USE.md#数据与信息展示) | 1 | 1 | 6 | [会议室时间轴](../experiments/README.md#day) |
-| App 开发 | [系统与设备能力](X-BY-USE.md#系统与设备能力) | 1 | 1 | 9 | [庭院灯语](../experiments/README.md#hearth) |
-| App 开发 | [完整产品流程](X-BY-USE.md#完整产品流程) | 1 | 1 | 10 | [方格小账](../experiments/README.md#ledger) |
+| App 开发 | [数据与信息展示](X-BY-USE.md#数据与信息展示) | 1 | 2 | 18 | [会议室时间轴](../experiments/README.md#day) · [折线实验室](../experiments/README.md#trace) |
+| App 开发 | [系统与设备能力](X-BY-USE.md#系统与设备能力) | 1 | 2 | 17 | [庭院灯语](../experiments/README.md#hearth) · [一瞥识字](../experiments/README.md#glance) |
+| App 开发 | [完整产品流程](X-BY-USE.md#完整产品流程) | 1 | 2 | 20 | [方格小账](../experiments/README.md#ledger) · [顺延日程](../experiments/README.md#agenda) |
 | 游戏开发 | [核心玩法](X-BY-USE.md#核心玩法) | 10 | 3 | 20 | [琉璃潮汐](../experiments/README.md#game) · [引灯深林](../experiments/README.md#glade) · [熄灯入弯](../experiments/README.md#grid) |
 | 游戏开发 | [操作与手感](X-BY-USE.md#操作与手感) | 10 | 1 | 8 | [落地前一刻](../experiments/README.md#leap) |
 | 游戏开发 | [角色与动画](X-BY-USE.md#角色与动画) | 7 | 1 | 8 | [绒尾攀架](../experiments/README.md#coil) |
 | 游戏开发 | [场景与世界](X-BY-USE.md#场景与世界) | 9 | 1 | 8 | [雨巷灯市](../experiments/README.md#rain) |
 | 游戏开发 | [光影与特效](X-BY-USE.md#光影与特效) | 4 | 1 | 6 | [余波街区](../experiments/README.md#pulse) |
 | 游戏开发 | [镜头与运镜](X-BY-USE.md#镜头与运镜) | 5 | 1 | 10 | [回潮引路](../experiments/README.md#reach) |
-| 游戏开发 | [关卡与成长](X-BY-USE.md#关卡与成长) | 1 | 1 | 6 | [折光灯港](../experiments/README.md#beacon) |
-| 游戏开发 | [游戏 UI](X-BY-USE.md#游戏-ui) | 1 | 1 | 12 | [赤砂守望](../experiments/README.md#dune) |
+| 游戏开发 | [关卡与成长](X-BY-USE.md#关卡与成长) | 1 | 2 | 16 | [折光灯港](../experiments/README.md#beacon) · [回声渡站](../experiments/README.md#echo) |
+| 游戏开发 | [游戏 UI](X-BY-USE.md#游戏-ui) | 1 | 2 | 20 | [赤砂守望](../experiments/README.md#dune) · [风盐行囊](../experiments/README.md#satchel) |
 | 游戏开发 | [互动叙事与绘本](X-BY-USE.md#互动叙事与绘本) | 39 | 1 | 8 | [风把信送到](../experiments/README.md#postcard) |
-| 游戏开发 | [音效与音乐](X-BY-USE.md#音效与音乐) | 0 | 1 | 10 | [雪夜铃屋](../experiments/README.md#bell) |
-| 游戏开发 | [游戏工程](X-BY-USE.md#游戏工程) | 1 | 1 | 10 | [零点中继](../experiments/README.md#relay) |
+| 游戏开发 | [音效与音乐](X-BY-USE.md#音效与音乐) | 0 | 2 | 19 | [雪夜铃屋](../experiments/README.md#bell) · [榉木琴房](../experiments/README.md#actionkeys) |
+| 游戏开发 | [游戏工程](X-BY-USE.md#游戏工程) | 1 | 2 | 18 | [零点中继](../experiments/README.md#relay) · [双港调度](../experiments/README.md#isles) |
 
 ## 从 X 参考到本仓试验
 
@@ -68,6 +68,14 @@
 | 游戏开发 · 角色与动画 | [绒尾攀架](../experiments/README.md#coil) | [X](https://x.com/Jung_Que/status/2128350428756922674) · [2.7 秒接手](../experiments/index.html?mark=2.7#coil) | [双支点约束、分段脊背与拖尾、接触判断和跟随镜头](../experiments/coil.js) · [sprite-animation-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/sprite-animation-pipeline/SKILL.md) · [game-feel-juice-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-feel-juice-opt/SKILL.md) | 同屏评估　90 → 91 / 100　画面 41/45 · 运动 22/25 · 交互 28/30。同一台面，拖到侧面会收回，够到上沿才可换撑。取两卷金线后反向回窝。 | 逐帧对照换撑时后脚轨迹与尾尖的延迟，增加急停后的衔接姿态。 |
 | 游戏开发 · 场景与世界 | [雨巷灯市](../experiments/README.md#rain) | [X](https://x.com/Howaboua/status/2134753528682066344) · [6.05 秒接手](../experiments/index.html?mark=6.05#rain) | [斜俯视投影、障碍寻路、雨丝光池与分层遮挡](../experiments/rain.js) · [game-art-2d-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-art-2d-pipeline/SKILL.md) · [atmospheric-micro-experience](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/atmospheric-micro-experience/SKILL.md) · [web-game-perf-mobile-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/web-game-perf-mobile-opt/SKILL.md) | 同屏评估　86 → 88 / 100　画面 39/45 · 运动 21/25 · 交互 28/30。先去石池会提示缺少的灯。沿街点亮茶棚、伞铺、后巷后再回石池，才能放灯。 | 在深色与高亮屏幕上检查地砖、棚影和湿面的明度过渡。 |
 | 游戏开发 · 互动叙事与绘本 | [风把信送到](../experiments/README.md#postcard) | [X](https://x.com/cryptowluha/status/2128612954425942030) · [12.5 秒接手](../experiments/index.html?mark=12.5#postcard) | [逐字对白与逐笔批注、分层像素场景、分支书签与只读回看](../experiments/postcard.js) · [interactive-picture-book](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/interactive-picture-book/SKILL.md) · [sprite-animation-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/sprite-animation-pipeline/SKILL.md) | 同屏评估　83 → 90 / 100　画面 41/45 · 运动 20/25 · 交互 29/30。选下行送出纸飞机，翻面获得归岛船票。换个回答可点亮灯塔，两个结局各自保存在投递簿。 | 对照人物近景时的表情和退场距离，扩充上肢姿势与道具交接。 |
+| App 开发 · UI 视觉设计 | [暮色样式台](../experiments/README.md#tokens) | [X](https://x.com/NekenaRayane/status/2132554970406723970) · [21.3 秒接手](../experiments/index.html?mark=21.3#tokens) | [颜色、间距与动效共用一组样式变量，组件状态与样式历史分开保存](../experiments/tokens.js) · [app-design-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/app-design-pipeline/SKILL.md) · [screen-motion-qa](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/screen-motion-qa/SKILL.md) | 同屏评估　87 → 89 / 100　画面 39/45 · 运动 22/25 · 交互 28/30。桌面试过禁用、重选、撤销、下载与异页载入。模拟触屏完成选色、调节间距、明暗对照和检查导出项。 | 把解析后的实际色值放在描边变量旁，固定大字号切换时的选项位置。 |
+| App 开发 · 系统与设备能力 | [一瞥识字](../experiments/README.md#glance) | [X](https://x.com/graceglabs/status/2134212505207795926) · [5.25 秒接手](../experiments/index.html?mark=5.25#glance) | [预览、放大卡和练习页共用词条编号，记录每个词揭到哪一步](../experiments/glance.js) · [app-design-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/app-design-pipeline/SKILL.md) · [product-loop](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/product-loop/SKILL.md) | 同屏评估　91 → 92 / 100　画面 40/45 · 运动 24/25 · 交互 28/30。桌面和模拟触屏核对屏内与外卡、提前分拣、撤回与重载。键盘完成六词、撤回最后一词、重开。 | 增加窄屏词卡主次对比，保留提前分拣时的点字提示和撤销入口。 |
+| App 开发 · 数据与信息展示 | [折线实验室](../experiments/README.md#trace) | [X](https://x.com/gauravisnotme/status/2130748996767699362) · [47.5 秒接手](../experiments/index.html?mark=47.5#trace) | [同一组实验驱动时间游标、图表与列表，按记录编号保留选择](../experiments/trace.js) · [product-loop](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/product-loop/SKILL.md) · [screen-motion-qa](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/screen-motion-qa/SKILL.md) | 同屏评估　87 → 92 / 100　画面 42/45 · 运动 21/25 · 交互 29/30。桌面和模拟触屏都验证了 T09 对 T08、T10 对 T09、空筛选恢复。触屏按住 T02，移到 T04 再松手打开。 | 放慢推断原因的揭晓。为窄屏三个并入节点补可展开的短名。 |
+| App 开发 · 完整产品流程 | [顺延日程](../experiments/README.md#agenda) | [X](https://x.com/hexsprite/status/2133201227987259823) · [6.8 秒接手](../experiments/index.html?mark=6.8#agenda) | [先合并忙时，再按优先级逐项填入最早的连续空档，试排与提交共用算法](../experiments/agenda.js) · [app-design-pipeline](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/app-design-pipeline/SKILL.md) · [product-loop](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/product-loop/SKILL.md) | 同屏评估　90 → 91 / 100　画面 42/45 · 运动 21/25 · 交互 28/30。桌面实测输入、编辑、重载与撤销。模拟触屏修改工时，拦住超时任务，改短后能提交。 | 让卡片从待办行移入时间轴，区分正在排程和没有空档，验证软键盘遮挡。 |
+| 游戏开发 · 音效与音乐 | [榉木琴房](../experiments/README.md#actionkeys) | [X](https://x.com/juanbeniteza/status/2133568659427590447) · [8.2 秒接手](../experiments/index.html?mark=8.2#actionkeys) | [88 键、连杆和铰接指架共用空间投影，按接触点记录按压和制音](../experiments/actionkeys.js) · [game-audio-soundscape](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-audio-soundscape/SKILL.md) · [game-feel-juice-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-feel-juice-opt/SKILL.md) | 同屏评估　79 → 87 / 100　画面 39/45 · 运动 20/25 · 交互 28/30。桌面实测按住换角、滑键、静音、错按后重试。模拟触屏双指分别松键，三个校验阶段通过。 | 改进快速跨区时指架的预备姿势，细化白键表面的磨损和局部反光。 |
+| 游戏开发 · 游戏 UI | [风盐行囊](../experiments/README.md#satchel) | [X](https://x.com/StormIsleProduc/status/2126239667955851311) · [11.5 秒接手](../experiments/index.html?mark=11.5#satchel) | [行囊前四格直接作为快捷栏，施放冷却跟随物品编号](../experiments/satchel.js) · [game-mechanics-balance-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-mechanics-balance-opt/SKILL.md) · [game-feel-juice-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-feel-juice-opt/SKILL.md) | 同屏评估　90 → 89 / 100　画面 39/45 · 运动 21/25 · 交互 29/30。桌面与模拟触屏都试过交换、移空格、丢到窗口外、冷却跟随和送信。桌面重试保留排序并二次送达。 | 行囊打开时保留目标方向，拾取前加长角色向物品靠近的距离。 |
+| 游戏开发 · 关卡与成长 | [回声渡站](../experiments/README.md#echo) | [X](https://x.com/0x_mott/status/2118017334598124009) · [15.9 秒接手](../experiments/index.html?mark=15.9#echo) | [以固定时间步记录脚步，按同一时刻重新计算影子、巡检艇和桥的位置](../experiments/echo.js) · [game-mechanics-balance-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-mechanics-balance-opt/SKILL.md) · [game-release-playtest](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-release-playtest/SKILL.md) | 同屏评估　88 → 92 / 100　画面 41/45 · 运动 23/25 · 交互 28/30。两套布局都通过三站，第三站在船道被截住后回看并重新登船，旧的两条回声保留。 | 靠近桥面时调整视角，减少头部与巡检艇在投影上的假碰撞。 |
+| 游戏开发 · 游戏工程 | [双港调度](../experiments/README.md#isles) | [X](https://x.com/ctnicholasdev/status/2133212898059301289) · [7.3 秒接手](../experiments/index.html?mark=7.3#isles) | [轨段按列车占用，双标签通过同源频道共享调度，镜头分开控制](../experiments/isles.js) · [game-release-playtest](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-release-playtest/SKILL.md) · [web-game-perf-mobile-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/web-game-perf-mobile-opt/SKILL.md) | 同屏评估　89 → 86 / 100　画面 37/45 · 运动 22/25 · 交互 27/30。竖屏重开先保留一局，再确认清空。两个同源标签同时确认修桥只收一次钱，刷新重连后仍能结算和拒绝重开。 | 给车站和对向车留出视野，延长卸货停顿。在刷新一端也提示重新入席。 |
 
 ## 实践样板
 

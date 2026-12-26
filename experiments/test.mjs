@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
 const lib=vm.createContext({Math,Number,Array,Map,Set,Object,JSON,Date});
-for (const name of ['surface','ink','daylight','ticket','shards','trip','vector','beacon','pulse','hearth','sprig','glade','grid','mosaic','loft','leap','reach','album','ledger','bell','dune','relay','coil','rain','postcard','cases','replay']) {
+for (const name of ['surface','ink','daylight','ticket','shards','trip','vector','beacon','pulse','hearth','sprig','glade','grid','mosaic','loft','leap','reach','album','ledger','bell','dune','relay','coil','rain','postcard','tokens','glance','trace','agenda','actionkeys','satchel','echo','isles','cases','replay']) {
   vm.runInContext(readFileSync(new URL(name+'.js',import.meta.url),'utf8'),lib,{filename:name+'.js'});
 }
 const {daylight,ticket,shards,trip,vector,beacon,pulse,replay,jumpToMoment}=lib;
@@ -2348,5 +2348,995 @@ test('风把信送到：信物翻面可折返，投递簿保留同样的翻动�
     flip();run(v,12);assert.ok(s.reviewTurn>0&&s.reviewTurn<1);
     v.key('Escape');v.key('Escape');assert.equal(s.step,10);
     assert.equal(s.turn,1);assert.equal(JSON.stringify([...data]),before);
+  }
+});
+
+test('暮色样式台两种布局的六个组件可直接操作，浅深对照共用状态',()=>{
+  for(const mobile of [false,true]){
+    const v=lib.tokens(),s=v.state;
+    v.resize(mobile?390:1280);
+    for(const [x,y] of mobile?[[105,519],[295,559],[149,660],[315,660],[125,781],[367,781]]:
+      [[750,321],[917,361],[1128,341],[770,518],[937,518],[1141,518]])tap(v,x,y);
+    assert.deepEqual([s.likes,s.tag,s.segment,...s.checks,s.radio,s.slider],[1,4,2,true,true,1,100]);
+    v.key('d');run(v,30);assert.equal(s.mode,'dark');
+    v.key('p');assert.equal(s.mode,'pair');
+    const [day,night]=v.buttons().filter(b=>b.id==='slider');
+    tap(v,night.track[0],night.y);assert.equal(s.slider,0);
+    tap(v,day.x,day.y);assert.equal(s.slider,50);
+    v.down({id:1,x:night.x,y:night.y});v.move({id:1,x:night.x+500,y:night.y});
+    assert.equal(s.slider,100);
+    v.blur();assert.equal(s.slider,50);
+    v.key('1');v.key('Enter');run(v,40);
+    tap(v,mobile?298:1095,mobile?714:498);
+    tap(v,mobile?200:1020,mobile?440:224);assert.equal(s.likes,1);
+    tap(v,mobile?164:1007,mobile?714:498);
+    tap(v,mobile?200:1020,mobile?440:224);assert.equal(s.likes,2);
+    v.key('Escape');assert.equal(s.page,'studio');assert.equal(s.slider,50);
+  }
+});
+
+test('暮色样式台拖色只撤销一次，非法色值保留输入，CSS 与样式共用参数',()=>{
+  const v=lib.tokens(null,true),s=v.state;
+  const scrub=cancel=>{
+    v.down({id:1,x:230,y:318});v.move({id:1,x:347,y:318});
+    assert.equal(s.theme.primary,'#FF5B0A');
+    v.move({id:1,x:465,y:318});v.up({id:1,x:465,y:318},cancel);
+  };
+  scrub(true);assert.equal(s.undo,0);assert.equal(s.theme.primary,'#1C1C1E');
+  scrub(false);assert.equal(s.undo,1);assert.equal(s.theme.primary,'#0976F6');
+  v.key('z');assert.equal(s.theme.primary,'#1C1C1E');
+  v.key('y');assert.equal(s.theme.primary,'#0976F6');
+  tap(v,494,278);v.key('Delete');for(const k of '12X')v.key(k);v.key('Enter');
+  assert.equal(s.draft,'12X');assert.match(s.error,/六位/);assert.match(v.css(),/--primary: #0976F6/);
+  v.key('Delete');for(const k of '#fff9ee')v.key(k);v.key('Enter');
+  assert.equal(s.editing,false);assert.equal(s.theme.primary,'#FFF9EE');assert.equal(s.error,'');
+  tap(v,112,433);tap(v,530,433);tap(v,243,549);tap(v,546,549);
+  const css=v.css();
+  for(const rule of ['--on-primary: #000000','--font: 18px','--radius: 999px','--gap: 12px','--press: 300ms','[data-dusk="dark"]','[data-dusk="light"]'])assert.ok(css.includes(rule),rule);
+  tap(v,770,518);tap(v,425,231);assert.equal(s.theme.font,12);assert.equal(s.checks[1],true);
+  tap(v,315,231);assert.equal(v.css(),css);
+  v.key('e');v.key('Enter');assert.equal(s.saved,0);assert.match(s.note,/浏览器/);
+});
+
+test('暮色样式台的回放逐步试用，拖动中途可接手，结束时只展示待导出的 CSS',()=>{
+  for(const width of [390,1280]){
+    const v=lib.tokens(null),s=v.state;v.resize(width);
+    for(let f=0;f<=1220;f++){
+      assert.equal(v.replay(f),f===1220);v.tick(1/60);
+      if(f===214)assert.deepEqual([s.page,s.theme.outline,s.likes],['detail',true,1]);
+      if(f===245)assert.equal(s.theme.primary,'#FA3930');
+      if(f===335)assert.deepEqual([s.theme.primary,s.theme.outline],['#0976F6',false]);
+      if(f===440)assert.equal(s.page,'list');
+      if(f===572)assert.deepEqual([...s.checks,s.radio,s.slider],[true,true,1,55]);
+      if(f===690)assert.deepEqual([s.theme.primary,s.theme.radius,s.slider],['#FF5B0A',999,68]);
+      if(f===822)assert.deepEqual([...s.checks,s.radio,s.segment,s.slider],[true,false,0,0,30]);
+      if(f===1009)assert.deepEqual([s.mode,s.slider],['pair',74]);
+    }
+    assert.equal(s.page,'export');assert.equal(s.saved,0);assert.match(v.css(),/--primary: #FF5B0A/);
+    const u=lib.tokens(null);u.resize(width);
+    for(let f=0;f<=690;f++){u.replay(f);u.tick(1/60);}
+    u.up({id:1});const b=u.buttons().find(b=>b.id==='slider');tap(u,b.track[0],b.y);
+    assert.equal(u.state.slider,0);assert.equal(u.state.theme.radius,999);
+  }
+});
+
+
+test('暮色样式台恢复可用时同步撤掉禁用提示，按钮和滑杆随即响应',()=>{
+  for(const width of [390,1280]){
+    const v=lib.tokens(),s=v.state;
+    const item=id=>v.buttons().find(b=>b.id===id);
+    const click=id=>{const b=item(id);tap(v,b.x,b.y);};
+    v.resize(width);v.key('Enter');run(v,40);
+    click('disabled:1');click('like');run(v,48);
+    assert.equal(s.likes,0);assert.match(s.note,/已禁用/);
+    click('disabled:0');
+    assert.equal(s.note,'');assert.doesNotMatch(v.describe(),/已禁用|切回可用/);
+    click('like');assert.equal(s.likes,1);
+    v.key('6');click('disabled:1');
+    const b=item('slider');tap(v,b.track[1],b.y);v.key('ArrowRight');
+    assert.equal(s.slider,32);assert.match(s.note,/已禁用/);
+    click('disabled:0');assert.equal(s.note,'');
+    tap(v,b.track[1],b.y);assert.equal(s.slider,100);
+  }
+});
+
+test('暮色样式台在对照中更正或取消无效色值，撤销重做只影响样式',()=>{
+  const v=lib.tokens(null,true),s=v.state;
+  v.resize(390);
+  const orange=v.buttons().find(b=>b.id==='color:4');
+  tap(v,orange.x,orange.y);v.key('6');v.key('p');
+  const night=v.buttons().filter(b=>b.id==='slider')[1];
+  tap(v,night.track[0]+(night.track[1]-night.track[0])*.26,night.y);
+  const css=v.css();
+  for(const bad of ['GGGGGG','FE0']){
+    v.key('h');v.key('Delete');for(const k of bad)v.key(k);v.key('Enter');
+    assert.equal(s.editing,true);assert.match(s.error,/六位/);assert.equal(s.draft,bad);
+    assert.equal(v.css(),css);assert.equal(s.undo,1);
+    if(bad==='GGGGGG'){
+      v.key('Escape');assert.equal(s.editing,false);assert.equal(s.error,'');
+    }
+  }
+  v.key('a',false,{ctrlKey:true});assert.equal(s.error,'');
+  for(const k of '#77c1ec')v.key(k);v.key('Enter');
+  assert.equal(s.editing,false);assert.equal(s.theme.primary,'#77C1EC');assert.equal(s.undo,2);
+  v.key('z');assert.equal(v.css(),css);assert.equal(s.theme.custom,'#FF5B0A');
+  v.key('y');assert.equal(s.theme.custom,'#77C1EC');assert.equal(s.slider,26);assert.equal(s.mode,'pair');
+});
+
+test('暮色样式台取消手势、失焦、退出和切换宽窄布局均能回退预览并继续操作',()=>{
+  for(const width of [390,1280]){
+    const v=lib.tokens(),s=v.state;
+    v.resize(width);
+    const track=id=>v.buttons().filter(b=>b.id===id).at(-1);
+    const drag=b=>{
+      const p={id:8,x:b.track[1],y:b.y};
+      assert.equal(v.down({...p,x:b.track[0]}),true);
+      assert.equal(v.move(p),true);assert.equal(v.up({...p,id:7}),false);
+    };
+    drag(track('slider'));assert.equal(s.selected,5);v.blur();
+    assert.equal(s.selected,0);assert.equal(s.slider,32);
+    v.key('6');v.key('p');run(v,40);
+    for(const cancel of [()=>v.up({id:8},true),()=>v.key('Escape'),()=>v.blur(),()=>v.resize(width===390?1280:390)]){
+      drag(track('slider'));assert.equal(s.slider,100);cancel();
+      assert.equal(s.slider,32);assert.equal(s.selected,5);assert.equal(s.mode,'pair');
+    }
+    const b=track('slider');tap(v,b.x,b.y);assert.equal(s.slider,50);
+    v.key('f');v.key('z');
+    drag(track('duration'));assert.equal(s.theme.motion,300);v.blur();
+    assert.deepEqual([s.theme.motion,s.undo,s.redo,s.slider],[150,0,1,50]);
+    v.key('y');assert.equal(s.theme.font,18);
+    const m=track('duration');tap(v,m.track[1],m.y);assert.equal(s.theme.motion,300);
+  }
+});
+
+test('一瞥识字 · 锁屏同词，两次点按揭晓，提前分拣无效，换页与读档保留进度',()=>{
+  for(const mobile of [false,true]){
+    const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+    const open=()=>{const v=lib.glance(store);v.resize(mobile?390:1280);return v;};
+    let v=open();
+    const [x,y,mini,card,rate,undo]=mobile?[195,488,295,360,638,728]:[240,564,383,450,703,803];
+    v.down({x,y,id:1});v.move({x:x-108,y,id:1});v.up({x:x-108,y,id:1},true);
+    assert.equal(v.state.word,'晨光');
+    v.down({x,y,id:1});v.move({x:x-108,y,id:1});v.up({x:x-108,y,id:1});
+    assert.equal(v.state.word,'月亮');tap(v,x,y);
+    assert.equal(v.state.page,'study');assert.doesNotMatch(v.describe(),/yuèliang|moon/);
+    tap(v,x+80,rate);assert.equal(v.state.history.length,0);assert.match(v.state.note,/拼音/);
+    tap(v,x,card);assert.match(v.describe(),/yuèliang/);assert.doesNotMatch(v.describe(),/moon/);
+    v.key('b');v.blur();v=open();
+    assert.equal(v.state.step,1);assert.deepEqual([...v.state.stars],[1]);
+    v.key('Escape');v.key('ArrowRight');v.key('ArrowLeft');tap(v,x,mini);
+    assert.equal(v.state.page,'study');assert.equal(v.state.word,'月亮');assert.equal(v.state.step,1);
+    tap(v,x+80,rate);assert.equal(v.state.history.length,0);assert.match(v.state.note,/释义/);
+    tap(v,x,card);assert.match(v.describe(),/moon/);assert.match(v.describe(),/月亮出来了/);
+    v.key('ArrowLeft');assert.equal(v.state.step,1);assert.doesNotMatch(v.describe(),/moon|月亮出来了/);
+    v.key('ArrowRight');assert.equal(v.state.step,3);assert.match(v.describe(),/月亮出来了/);
+    v=open();assert.equal(v.state.step,3);assert.match(v.describe(),/月亮出来了/);
+    for(const [i,target] of [[0,1],[1,3],[2,-1]]){
+      tap(v,x+(i-1)*80,rate);tap(v,x+(i-1)*80,rate);
+      assert.equal(v.state.queue.indexOf(1),target);assert.equal(v.state.history.length,1);
+      v=open();tap(v,x+44,undo);
+      assert.equal(v.state.word,'月亮');assert.equal(v.state.step,3);
+      assert.deepEqual([...v.state.queue],[0,1,2,3,4,5]);
+    }
+  }
+});
+
+test('一瞥识字 · 连点不越过已揭晓的下一词，完成一轮后能恢复末词或重新开始',()=>{
+  const v=lib.glance(null,true),keys=sequence=>{for(const k of sequence)v.key(k);};
+  keys(['Enter',' ',' ','Escape','ArrowRight','Enter',' ',' ','3','3']);
+  assert.equal(v.state.word,'晨光');assert.equal(v.state.step,3);assert.equal(v.state.queue.length,5);
+  run(v,22);v.key('3');
+  for(let i=0;i<4;i++)keys([' ',' ','3']);
+  assert.equal(v.state.page,'done');
+  v.key('z');assert.equal(v.state.word,'小雨');assert.equal(v.state.step,3);
+  v.key('3');v.key('Enter');assert.equal(v.state.page,'lock');assert.equal(v.state.queue.length,6);
+  assert.equal(v.state.history.length,0);
+  const a=lib.glance({getItem(){return 'bad json';},setItem(){assert.fail('不能覆盖损坏存档');}});
+  assert.equal(a.state.local,false);a.key('Enter');assert.equal(a.state.page,'study');
+});
+
+test('一瞥识字 · 两种布局回放的书店、横移与撤销可以从相同输入接手',()=>{
+  for(const width of [390,1280]){
+    const v=lib.glance(null);v.resize(width);
+    for(let i=0;i<=936;i++){
+      const end=v.replay(i);v.tick(1/60);
+      if(i===315)assert.equal(v.state.word,'书店');
+      if(i===387||i===429)assert.equal(v.state.step,i===387?0:1);
+      if(i===480||i===510){assert.equal(v.state.step,3);assert.match(v.describe(),/我在书店/);}
+      if(i===566){assert.equal(v.state.word,'晨光');assert.equal(v.state.queue.length,5);}
+      if(i===688){assert.equal(v.state.word,'书店');assert.equal(v.state.step,3);}
+      if(i===936){assert.equal(end,true);assert.equal(v.state.queue[1],4);}
+    }
+    v.key('z');assert.equal(v.state.word,'书店');assert.deepEqual([...v.state.stars],[4]);
+  }
+});
+
+test('一瞥识字 · 返回位置固定，收藏和撤销分开，临时练习与本机旧进度隔离',()=>{
+  let saved=JSON.stringify({page:'study',id:4,queue:[4,0,1,2,3,5],steps:[0,0,0,0,2,0],stars:[],history:[]});
+  const store={getItem:()=>saved,setItem:(_,text)=>{saved=text;}};
+  const v=lib.glance(store);
+  assert.equal(v.state.step,3);assert.match(v.describe(),/我在书店/);
+  tap(v,151,279);assert.match(v.describe(),/已收藏/);
+  tap(v,328,279);assert.equal(v.state.page,'lock');
+  tap(v,240,564);tap(v,316,703);assert.equal(v.state.queue.length,5);
+  tap(v,151,279);tap(v,284,803);
+  assert.equal(v.state.word,'书店');assert.equal(v.state.step,3);assert.deepEqual([...v.state.stars],[4,0]);
+  tap(v,328,279);assert.equal(v.state.page,'lock');
+  const before=saved,trial=lib.glance(null);
+  for(let f=0;f<=936;f++){trial.replay(f);trial.tick(1/60);}
+  assert.equal(saved,before);
+  const resumed=lib.glance(store);
+  assert.equal(resumed.state.word,'书店');assert.equal(resumed.state.page,'lock');
+  assert.equal(resumed.state.step,3);assert.deepEqual([...resumed.state.stars],[4,0]);
+});
+
+test('折线实验室，宽窄图逐点命中，双指标共用记录与并入基线',()=>{
+  for(const width of [1280,390])for(const reduced of [true,false]){
+    const v=lib.trace(undefined,reduced),s=v.state,m=width<660;
+    v.resize(width);
+    for(const k of ['rate','ms']){
+      if(k==='ms'){v.key('m');run(v,22);}
+      assert.equal(s.metric,k);
+      for(const r of s.records){
+        const x=(m?48:100)+(m?351:966)*(r.minute-72)/1445;
+        const y=(m?542:587)-(m?296:388)*r[k]/(k==='rate'?300:2100);
+        tap(v,x,y);assert.equal(s.selected,r.id);
+        assert.equal(s.against.id,r.id>13?13:r.id>7?7:0);
+        v.key('Escape');assert.equal(s.minute,1495);
+      }
+    }
+    assert.equal(s.current.rate,154);assert.equal(s.current.ms,989);
+    v.key('Home');
+    for(let i=1;i<=14;i++){
+      v.key('ArrowRight');assert.equal(s.records.length,i);
+      assert.equal(s.current.rate,i<7?115:i<13?138:i<14?148:154);
+    }
+  }
+});
+
+test('折线实验室，筛退回、比较近邻、清空恢复翻页和时间，空集不改基线',()=>{
+  for(const width of [1280,390]){
+    const v=lib.trace(),s=v.state,m=width<660;
+    v.resize(width);tap(v,m?360:1162,m?194:144);
+    tap(v,m?390:1175,m?565:601);
+    assert.equal(s.offset,m?5:7);
+    tap(v,m?215:561,m?650:644);
+    assert.equal(s.visible.map(r=>r.id).join(','),'2,5,8,9,10');
+    tap(v,m?140:500,m?448:391);
+    assert.equal(s.selected,9);assert.equal(s.against.id,7);assert.equal(s.difference.ms,371);
+    assert.match(v.describe(),/相比 T07，多用 371 ms/);
+    tap(v,m?294:460,m?291:270);assert.equal(s.against.id,8);assert.equal(s.difference.ms,250);
+    assert.match(v.describe(),/相比 T08，多用 250 ms/);assert.doesNotMatch(v.describe(),/371 ms/);
+    tap(v,m?193:415,m?670:590);assert.equal(s.selected,10);assert.equal(s.against.id,9);
+    assert.equal(s.compare,'previous');assert.equal(s.difference.ms,155);assert.equal(s.difference.rate,-13);
+    assert.match(v.describe(),/相比 T09，多用 155 ms/);
+    v.key('ArrowLeft');assert.equal(s.against.id,8);assert.equal(s.difference.ms,250);
+    v.key('ArrowRight');v.key('c');assert.equal(s.against.id,7);assert.equal(s.difference.ms,526);
+    tap(v,m?325:981,m?670:590);
+    assert.equal(s.view,'list');assert.equal(s.filter,4);assert.equal(s.minute,1495);
+    tap(v,m?86:133,m?603:644);assert.equal(s.offset,m?5:7);assert.equal(s.visible.length,14);
+    tap(v,m?140:500,m?289:241);assert.equal(s.selected,m?6:8);v.key('Escape');
+    v.key('l');v.key('Home');v.key('ArrowRight');v.key('4');
+    assert.equal(s.visible.length,0);assert.equal(s.current.rate,115);
+    tap(v,v.w/2,m?423:419);assert.equal(s.visible.length,1);assert.equal(s.minute,148);
+    v.down({id:1,x:m?210:570,y:m?504:551});v.move({id:1,x:m?399:1066,y:m?504:551});
+    assert.equal(s.current.rate,154);v.up({id:1},true);assert.equal(s.minute,148);
+    v.key(' ');run(v,410);assert.equal(s.playing,false);assert.equal(s.current.ms,989);
+    if(m){
+      v.key('m');v.down({id:1,x:66,y:505});v.move({id:1,x:384,y:505});
+      assert.equal(s.current.ms,1439);
+      v.up({id:1,x:393,y:505});assert.equal(s.minute,1495);assert.equal(s.current.ms,989);
+    }
+  }
+});
+
+test('折线实验室，窄屏密集点可滑选，取消保留圈选，长拖回到点上依然调整时间',()=>{
+  for(const reduced of [false,true]){
+    const v=lib.trace(null,reduced),s=v.state;
+    v.resize(390);
+    const p={id:1,x:71,y:435},q={id:1,x:86,y:406},far={id:1,x:230,y:435};
+    v.down(p);v.move(q);assert.equal(s.selected,0);assert.equal(s.minute,1495);
+    v.up(q);assert.equal(s.selected,4);v.key('Escape');assert.equal(s.focus,4);
+    v.down(q);v.move(p);v.up(p,true);assert.equal(s.selected,0);assert.equal(s.focus,4);
+    v.down(p);v.move(q);v.move(far);assert.ok(s.minute<1495);v.up(far,true);
+    assert.equal(s.minute,1495);assert.equal(s.focus,4);
+    v.down(p);v.move(far);v.move(p);v.up(p);assert.equal(s.selected,0);assert.equal(s.minute,167);
+  }
+});
+
+test('折线实验室，报告横移可打断，演示手势带出三次并入，复查走同一详情',()=>{
+  for(const width of [1280,390]){
+    const v=lib.trace(null),s=v.state;
+    v.resize(width);
+    for(let f=0;f<=3720;f++){
+      const end=v.replay(f);v.tick(1/60);
+      if(f===966)assert.equal(s.card,1);
+      if(f===1260)assert.equal(s.expanded,0);
+      if(f===1992)assert.equal(s.attempt,3);
+      if(f===2430){assert.equal(s.records.length,5);assert.equal(s.current.rate,115);}
+      if(f===2637)assert.equal(s.current.rate,138);
+      if(f===2850){assert.equal(s.merges.length,3);assert.equal(s.current.rate,154);}
+      if(f===3340){assert.equal(s.selected,9);assert.equal(s.against.rate,138);}
+      if(f===3720)assert.ok(end);
+    }
+    assert.equal(s.filter,0);assert.equal(s.view,'chart');assert.equal(s.metric,'rate');
+    v.key('r');for(let j=0;j<4;j++)v.key('ArrowRight');
+    run(v,12);v.key('ArrowLeft');run(v,30);assert.equal(s.card,0);
+    v.key('ArrowRight');v.key('2');assert.equal(s.expanded,1);
+    v.key('Escape');assert.equal(s.page,'lab');assert.equal(s.current.rate,154);
+  }
+});
+
+test('顺延日程 · 延会、缩短、急件换位，宽窄屏可中途折返',()=>{
+  for(const mobile of [false,true]){
+    const v=lib.agenda(null),s=v.state;
+    v.resize(mobile?390:960);
+    const press=(desktop,touch)=>tap(v,...(mobile?touch:desktop));
+    const first=s=>s.result.tasks[0];
+    assert.equal(first(s).start,null);
+    v.down({x:mobile?105:256,y:mobile?301:370,id:9});v.up({id:9},true);
+    assert.equal(s.step,0);
+    press([256,370],[105,301]);assert.equal(first(s).start,690);
+    press([270,370],[110,301]);assert.equal(first(s).start,720);
+    assert.equal(s.result.busy[0].duration,90);run(v,30);
+    press([135,324],[105,301]);assert.equal(first(s).start,600);
+    assert.equal(first(s).duration,30);run(v,30);
+    press([146,324],[115,301]);run(v,30);
+    assert.equal(first(s).id,'rush');assert.equal(s.result.tasks[1].start,720);
+    press([451,210],[378,207]);run(v,9);
+    assert.equal(first(s).id,'draft');assert.equal(first(s).start,600);
+    v.key('Escape');run(v,30);
+    assert.equal(first(s).id,'rush');v.key('ArrowUp');run(v,30);
+    assert.equal(s.result.tasks[1].id,'rush');assert.equal(s.result.tasks[1].start,720);
+    assert.equal(s.plan.tasks.length,0);
+  }
+});
+
+test('顺延日程 · 工时冲突保留原名，修正后提交一次，复开、编辑和撤销',()=>{
+  const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const v=lib.agenda(store),s=v.state;
+  v.key('n');v.key('Enter');v.key('ArrowRight');v.key('ArrowRight');
+  for(let i=0;i<14;i++)v.key('ArrowDown');
+  v.key('Enter');assert.equal(s.page,'hours');assert.match(s.error,/结束时间/);
+  for(let i=0;i<3;i++)v.key('ArrowUp');
+  v.key('Enter');v.key(' ');v.key('Enter');assert.match(s.error,/任务名称/);
+  v.key('a',false,{metaKey:true});
+  for(const k of '核对清单')v.key(k);
+  v.key('Tab');v.key('3');run(v,30);v.key('Enter');
+  assert.match(s.error,/最长空档 30 分钟/);assert.equal(s.plan.tasks.length,0);assert.equal(data.size,0);
+  v.key('2');assert.equal(s.result.tasks[0].start,600);assert.equal(s.name,'核对清单');
+  assert.equal(s.preview,true);assert.equal(data.size,0);
+  tap(v,137,470);tap(v,137,470);assert.equal(s.plan.tasks.length,1);assert.equal(data.size,1);
+  const loaded=lib.agenda(store,true);
+  assert.equal(loaded.state.page,'day');assert.equal(loaded.state.result.tasks[0].duration,30);
+  tap(loaded,225,222);loaded.key('a',false,{ctrlKey:true});
+  for(const k of '清点库存')loaded.key(k);
+  loaded.key('Tab');loaded.key('1');loaded.key('Enter');
+  assert.equal(lib.agenda(store).state.plan.tasks[0].name,'清点库存');
+  loaded.key('z');assert.equal(lib.agenda(store).state.plan.tasks[0].name,'核对清单');
+});
+
+test('顺延日程 · 关闭上午会议后改变空档，演练全程不写个人日历',()=>{
+  const v=lib.agenda(undefined,true);
+  v.key('n');v.key('1');v.key('Enter');v.key('Enter');v.key('草');v.key('稿');v.key('Enter');
+  assert.equal(v.state.result.tasks[0].start,600);assert.equal(v.state.plan.tasks.length,0);
+  v.key('Enter');assert.equal(v.state.plan.tasks[0].name,'草稿');assert.equal(v.state.mode,'memory');
+  for(const width of [390,960]){
+    const demo=lib.agenda(null);demo.resize(width);
+    for(let i=0;i<1600;i++){
+      const end=demo.replay(i);demo.tick(1/60);
+      if(i===1198){assert.equal(demo.state.duration,15);assert.equal(demo.state.result.tasks[0].start,600);}
+      if(i===1290){assert.equal(demo.state.duration,45);assert.equal(demo.state.result.tasks[0].start,690);assert.equal(demo.state.plan.tasks.length,0);}
+      if(i===1599)assert.equal(end,true);
+    }
+    assert.equal(demo.state.page,'day');assert.equal(demo.state.mode,'sample');assert.equal(demo.state.plan.tasks.length,1);
+    assert.equal(demo.state.result.tasks[0].name,'核对租约条款');
+  }
+});
+
+test('顺延日程 · 名称停顿先看整小时，预排不落库，编辑反馈新旧时段',()=>{
+  for(const width of [390,960])for(const reduced of [true,false]){
+    const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+    const v=lib.agenda(store,reduced),s=v.state;
+    v.resize(width);v.key('n');v.key('Enter');v.key('Enter');
+    for(const k of '核对租约条款'){v.key(k);run(v,9);assert.equal(s.preview,false);}
+    run(v,43);assert.equal(s.preview,true);assert.equal(s.focus,true);
+    assert.match(v.describe(),/60 分钟，紧接会后。核对租约条款 11:30 – 12:30/);
+    v.key('Enter');assert.equal(s.focus,false);assert.equal(data.size,0);
+    const press=(desktop,touch)=>tap(v,...(width===390?touch:desktop));
+    press([103,357],[88,249]);assert.equal(s.result.tasks[0].start,600);run(v,7);
+    press([237,357],[342,249]);assert.equal(s.result.tasks[0].start,690);
+    assert.equal(s.duration,45);assert.equal(data.size,0);
+    run(v,30);press([137,470],[95,410]);assert.match(v.describe(),/已加入当天日程/);
+    run(v,30);press([256,376],[102,310]);run(v,30);press([258,228],[136,155]);
+    run(v,30);v.key('1');run(v,30);press([137,470],[95,410]);
+    assert.match(v.describe(),/已更新这项任务.*原时段 11:30 – 12:15，现时段 10:00 – 10:15/);
+    assert.equal(lib.agenda(store).state.plan.tasks.length,1);
+    v.key('z');assert.equal(lib.agenda(store).state.plan.tasks[0].duration,45);
+  }
+});
+
+test('顺延日程 · 工时可直接点选，取消保留原值，短工时能恢复',()=>{
+  for(const mobile of [false,true]){
+    const v=lib.agenda(null),s=v.state;
+    const press=(desktop,touch)=>tap(v,...(mobile?touch:desktop));
+    v.resize(mobile?390:960);v.key('n');v.key('Enter');run(v,18);
+    press([273,351],[215,283]);assert.equal(s.picker,'start');
+    press([692,300],[359,301]);assert.equal(s.draft.start,600);
+    press([588,351],[215,399]);v.key('ArrowLeft');v.key('Escape');
+    assert.equal(s.draft.end,1020);
+    press([588,351],[215,399]);assert.equal(s.picker,'end');
+    press([480,354],[215,357]);assert.match(v.describe(),/工时 10:00 – 11:30/);
+    press([199,487],[101,555]);run(v,36);
+    assert.match(v.describe(),/最长空档 30 分钟/);
+    press([199,630],[98,410]);
+    assert.equal(s.preview,false);assert.equal(s.error,'');
+    press([412,630],[285,410]);
+    assert.equal(s.page,'hours');
+    press([199,487],[101,555]);for(const k of '报表确认')v.key(k);run(v,50);
+    press([237,357],[342,249]);run(v,30);press([137,470],[95,410]);
+    assert.match(v.describe(),/待排.*最长空档 30 分钟/);assert.equal(s.plan.tasks.length,0);
+    press([174,357],[215,249]);run(v,30);press([137,470],[95,410]);
+    assert.match(v.describe(),/报表确认 10:00 – 10:30/);assert.equal(s.plan.tasks.length,1);
+  }
+});
+
+test('顺延日程 · 预览展开期间点按、回车和跨按钮松开均不提交',()=>{
+  for(const mobile of [false,true]){
+    const v=lib.agenda(null),s=v.state;
+    v.resize(mobile?390:960);v.key('n');v.key('Enter');v.key('Enter');
+    for(const k of '起草提案')v.key(k);
+    run(v,18);assert.match(v.describe(),/预览日程/);
+    tap(v,...(mobile?[95,410]:[188,625]));v.key('Enter');
+    assert.equal(s.plan.tasks.length,0);
+    run(v,18);
+    const p={id:3,x:mobile?95:137,y:mobile?410:470};
+    v.down(p);run(v,15);v.up(p);
+    assert.equal(s.plan.tasks.length,0);assert.match(v.describe(),/预览，确认后加入日程/);
+    tap(v,...(mobile?[88,249]:[103,357]));run(v,8);
+    tap(v,p.x,p.y);v.key('Enter');assert.equal(s.plan.tasks.length,0);
+    run(v,23);tap(v,p.x,p.y);
+    assert.equal(s.plan.tasks.length,1);assert.equal(s.plan.tasks[0].duration,15);
+  }
+});
+
+test('顺延日程 · 取消团队日历释放 14:00，选回后重新避开预算复核',()=>{
+  for(const mobile of [false,true])for(const selected of [false,true]){
+    const v=lib.agenda(null),s=v.state;
+    const press=(desktop,touch)=>tap(v,...(mobile?touch:desktop));
+    v.resize(mobile?390:960);v.key('n');run(v,10);
+    const capacity=s.result.capacity;
+    press([139,464],[42,376]);
+    assert.doesNotMatch(v.describe(),/预算复核/);
+    assert.equal(s.result.capacity,capacity+30);assert.equal(s.plan.team,true);
+    if(selected){
+      run(v,45);press([139,464],[42,376]);
+      assert.match(v.describe(),/预算复核/);
+      assert.equal(s.result.capacity,capacity);
+    }
+    press([181,549],[87,486]);run(v,25);
+    press([273,351],[215,283]);press([480,408],[215,413]);
+    assert.equal(s.draft.start,840);
+    v.key('Enter');v.key('访');v.key('谈');run(v,50);
+    assert.equal(s.result.tasks[0].start,selected?870:840);
+    assert.equal(s.plan.tasks.length,0);
+    v.key('Enter');v.key('Enter');
+    assert.equal(s.plan.team,selected);
+    assert.equal(s.plan.tasks.length,1);
+  }
+});
+
+test('榉木琴房 · 三机位逐键命中、实按回槌、跨镜独立松键和静音',()=>{
+  for(const width of [1280,390]){
+    const v=lib.actionkeys(),s=v.state;
+    v.resize(width);
+    for(const n of ['1','2','3']){
+      v.key(n);
+      let visible=0;
+      for(const k of s.keys){
+        const [x,y]=v.point(k.i);
+        if(x<0||x>=v.w||y<0||y>=v.h)continue;
+        assert.equal(v.hit({x,y}),k.i,k.name+' · '+width+' · '+n);
+        visible++;
+      }
+      if(n==='2'&&width===1280)assert.equal(visible,88);
+      else assert.ok(visible>=14);
+    }
+    const p=(id,i)=>{const [x,y]=v.point(i);return {id,x,y};};
+    v.down(p(1,39));v.down(p(2,42));run(v,3);
+    assert.ok(s.keys[39].depth>.95&&s.keys[42].hammer>.92);
+    v.key('2');v.key('m');run(v,12);
+    assert.ok(s.muted&&s.keys[42].hammer<.3&&s.keys[42].damper>.95);
+    assert.equal(s.strikes,2);
+    v.up({id:1});run(v,11);
+    assert.equal(s.keys[39].depth,0);assert.equal(s.keys[39].damper,0);
+    assert.equal(s.keys[42].depth,1);assert.equal(s.keys[42].damper,1);
+    v.move(p(2,46));v.down(p(3,46));v.up(p(2,46),true);run(v,10);
+    assert.equal(s.strikes,3);assert.equal(s.held.join(','),'46');
+    v.key('m');v.key('a');v.key('a',true);assert.equal(s.strikes,4);
+    v.release('a');v.blur();run(v,18);
+    assert.ok(!s.held.length&&s.keys.every(k=>!k.down&&!k.damper&&!k.hammer&&!k.depth));
+  }
+});
+
+test('榉木琴房 · 失误仅重试本项、夹具单指通关、真双指检查松键顺序',()=>{
+  for(const width of [1280,390])for(const clamp of [false,true]){
+    const v=lib.actionkeys(undefined,true),s=v.state;v.resize(width);
+    tap(v,...v.control('test'));tap(v,...v.point(39));
+    assert.equal(s.mode,'miss');assert.match(v.describe(),/按错了 C4，请试 D4/);
+    tap(v,...v.control('reset'));
+    tap(v,...v.point(41));assert.equal(s.step,1);
+    v.key('e');run(v,14);v.release('e');
+    assert.equal(s.mode,'miss');v.key('r');assert.equal(s.step,1);
+    v.key('e');run(v,52);v.key('2');v.release('e');
+    assert.equal(s.step,2);
+    v.key('a');v.key('g');v.release('a');v.release('g');
+    assert.equal(s.mode,'miss');tap(v,...v.control('reset'));assert.equal(s.step,2);
+    if(clamp)tap(v,...v.control('clamp'));
+    else v.key('a');
+    assert.ok(s.keys[39].down);
+    tap(v,...v.point(46));
+    if(!clamp){assert.ok(s.keys[39].down);v.release('a');}
+    assert.equal(s.mode,'won');assert.equal(s.held.length,0);
+    tap(v,...v.control('free'));assert.equal(s.mode,'free');
+    if(width===390){tap(v,...v.control('next'));v.key('a');assert.ok(s.keys[51].down);}
+  }
+});
+
+test('榉木琴房 · 宽窄无声回放仍走同一套输入，结束后能直接接手',()=>{
+  for(const width of [1280,390]){
+    const v=lib.actionkeys(null),s=v.state;v.resize(width);
+    for(let i=0;i<=1290;i++){
+      assert.equal(v.replay(i),i===1290);v.tick(1/60);
+      if(i===351)assert.equal(s.mode,'miss');
+      if(i===492)assert.ok(s.view===1&&s.keys[42].damper===1);
+      if(i===633)assert.equal(s.mode,'won');
+      if(i===690)assert.equal(s.held.length,2);
+      if(i===925)assert.ok(s.view===2&&s.keys[41].down);
+    }
+    assert.ok(!s.hands&&s.muted&&s.audio==='ready'&&!s.held.length);
+    tap(v,...v.control('mute'));v.key('b');v.key('s');run(v,5);
+    assert.ok(!s.muted&&s.hands&&s.keys[41].depth===1);
+  }
+});
+
+test('榉木琴房 · 先后松开报告实际最后一键，失焦、退出和定格接手不虚报释放',()=>{
+  const v=lib.actionkeys(),s=v.state;
+  v.key('2');v.key('a');v.key('f');run(v,18);v.key('m');
+  v.release('f');assert.match(v.describe(),/按住 C4/);
+  v.release('a');assert.equal(s.released,39);assert.match(v.describe(),/静音。C4 已松开/);
+  v.key('Escape');assert.equal(s.released,-1);assert.doesNotMatch(v.describe(),/已松开/);
+  v.key('g');v.blur();assert.doesNotMatch(v.describe(),/已松开/);
+  const mark=lib.actionkeys(null);
+  for(let f=0;f<=493;f++){mark.replay(f);mark.tick(1/60);}
+  mark.up({id:1});mark.up({id:2});
+  assert.equal(mark.state.held.length,0);assert.doesNotMatch(mark.describe(),/已松开/);
+  mark.key('e');run(mark,55);mark.release('e');
+  assert.equal(mark.state.step,2);
+});
+
+test('风盐行囊可在悬印时换手，跨过格子不提前改序，松到占用格才交换',()=>{
+  for(const mobile of [false,true]){
+    const v=lib.satchel(null);v.resize(mobile?390:1280);
+    const s=v.state,y=mobile?175:206,first=mobile?83:472,d=mobile?66:84;
+    for(let i=0;i<=690;i++){v.replay(i);v.tick(1/60);}
+    v.up({id:1});v.up({id:2});
+    assert.equal(s.drag.from,0);assert.equal(s.drag.to,1);
+    const hand={id:37,x:s.drag.x-d*.14,y:s.drag.y-d*(mobile?.49:.52)};
+    v.down(hand);assert.equal(s.drag.to,1);v.move({id:37,x:first+3*d,y});
+    assert.equal(s.drag.to,3);assert.equal(s.slots[0],'wind');
+    v.up({id:5,x:first+d,y});assert.equal(s.turns,0);
+    v.up({id:37,x:first+3*d,y});
+    assert.deepEqual([...s.slots.slice(0,4)],[null,'salt',null,'wind']);
+    tap(v,first+3*d,y);tap(v,first+d,y);
+    assert.deepEqual([...s.slots.slice(0,4)],[null,'wind',null,'salt']);
+    assert.equal(s.turns,2);v.key('z');assert.equal(s.slots[3],'wind');
+    v.key('b');v.key('1');assert.equal(s.last,'');
+    v.key('2');assert.equal(s.last,'salt');assert.equal(s.stage,'fog');assert.match(s.notice,/4 格风印/);
+    v.key('4');assert.equal(s.stage,'clear');assert.equal(s.last,'wind');
+    v.key('b');tap(v,first+3*d,y);tap(v,first+d,y);v.key('b');
+    assert.ok(s.cooldown.salt>0);v.key('4');assert.match(s.notice,/冷却/);
+    run(v,168);v.key('4');assert.equal(s.stage,'bridge');
+    run(v,145);assert.equal(s.stage,'delivered');
+    v.key('r');assert.equal(s.stage,'fog');assert.equal(s.slots[1],'wind');
+    v.key('2');assert.equal(s.last,'wind');assert.equal(s.stage,'clear');
+  }
+});
+
+test('风盐行囊长按后拖出、原位、触控取消、失焦与合包均不提交或穿透',()=>{
+  const v=lib.satchel(null,true);v.resize(390);
+  const a={x:83,y:175,id:7},b={x:149,y:175,id:7},s=v.state;
+  v.key('b');tap(v,55,518);assert.equal(s.slots[0],null);
+  v.key('e');v.key('e');
+  for(const why of ['outside','same','cancel','blur','bag']){
+    v.down(a);run(v,16);assert.equal(s.drag.from,0);v.move(b);
+    if(why==='blur')v.blur();
+    else if(why==='bag')v.key('b');
+    else if(why==='same')v.up(a);
+    else if(why==='outside')v.up({...b,x:120,y:739});
+    else v.up(b,true);
+    assert.equal(s.drag,null);assert.equal(s.last,'');assert.equal(s.turns,0);
+    assert.deepEqual([...s.slots.slice(0,2)],['wind','salt']);
+  }
+  v.key('b');v.key('Enter');v.key('ArrowDown');v.key('Enter');
+  assert.equal(s.slots[5],'wind');v.key('b');v.key('1');assert.equal(s.last,'');
+});
+
+test('风盐行囊从实景反向拾取，完整演示可在宽窄与减少动态下走到送达',()=>{
+  const a=lib.satchel();tap(a,819,440);tap(a,442,420);
+  assert.deepEqual([...a.state.slots.slice(0,2)],['salt','wind']);
+  for(const reduced of [true,false])for(const width of [390,1280]){
+    const v=lib.satchel(null,reduced);v.resize(width);
+    for(let i=0;i<=1500;i++){
+      const end=v.replay(i);v.tick(1/60);
+      if(i===690)assert.equal(v.state.drag.to,1);
+      if(i===708)assert.equal(v.state.slots[1],'wind');
+      if(i===840||i===950)assert.equal(v.state.slots[3],'wind');
+      if(i===1500)assert.ok(end);
+    }
+    assert.equal(v.state.stage,'delivered');assert.equal(v.state.drag,null);
+    assert.deepEqual([...v.state.slots.slice(0,4)],['salt','wind',null,null]);
+  }
+});
+
+test('风盐行囊跨过横竖格缝按最近格高亮，正中线沿用上格，松手位置决定最终落点',()=>{
+  for(const mobile of [false,true]){
+    const v=lib.satchel(),s=v.state;
+    v.resize(mobile?390:1280);v.key('e');v.key('e');v.key('b');
+    const x=mobile?83:472,y=mobile?175:206,d=mobile?66:84;
+    const point=(col,row=0)=>({id:9,x:x+col*d,y:y+row*d});
+    v.down(point(1));v.move(point(2));
+    for(const [col,index] of [[2.48,2],[2.5,2],[2.51,3],[2.5,3],[2.49,2]]){
+      v.move(point(col));assert.equal(s.drag.to,index);assert.doesNotMatch(v.describe(),/松手放回/);
+      assert.equal(s.slots[1],'salt');
+    }
+    v.up(point(2.51));assert.equal(s.slots[3],'salt');
+    v.down(point(3));v.move(point(3,.51));v.move(point(3,.5));assert.equal(s.drag.to,8);
+    v.up(point(3,.5));assert.equal(s.slots[8],'salt');
+    v.down(point(3,1));v.move(point(4,1));v.up(point(4.47,1));assert.equal(s.slots[8],'salt');
+    v.down(point(3,1));v.move(point(0));v.up(point(.5));assert.equal(s.slots[0],'salt');
+    assert.equal(s.slots[8],'wind');
+  }
+});
+
+test('风盐行囊拾取和驱雾立即生效，完成反馈等图标落格、雾口显露',()=>{
+  const v=lib.satchel(null),s=v.state;
+  v.key('e');assert.equal(s.slots[0],'wind');assert.doesNotMatch(s.notice,/拾得/);
+  run(v,20);assert.doesNotMatch(s.notice,/拾得/);
+  run(v,8);assert.match(s.notice,/拾得风印/);
+  v.key('1');assert.equal(s.stage,'clear');assert.match(s.notice,/正在驱雾/);
+  run(v,13);assert.doesNotMatch(v.describe(),/盐雾已散/);
+  run(v,10);assert.match(v.describe(),/盐雾已散/);
+});
+
+test('回声渡站 · 同一条折返路线只改停留时间，收桥落水与成功登船',()=>{
+  for(const wait of [40,110]){
+    const v=lib.echo(),s=v.state;
+    tap(v,574,283);run(v,100+wait);assert.equal(s.player.pad,0);
+    tap(v,335,386);run(v,105);v.key('r');
+    assert.equal(s.echoes.length,1);assert.equal(s.frame,0);assert.equal(s.open,false);
+    tap(v,1046,397);run(v,125);assert.ok(s.open);
+    run(v,140);
+    if(wait===40){
+      assert.equal(s.mode,'failed');assert.match(s.reason,/收回/);
+      v.key('q');assert.equal(s.mode,'ready');assert.equal(s.echoes.length,1);
+      v.key('z');assert.equal(s.echoes.length,0);
+    }else{
+      assert.equal(s.mode,'won');assert.equal(s.best.length,1);
+    }
+  }
+});
+
+test('回声渡站 · 两轮复位、半秒同步、真实登船、撞艇与回看接手在两种视角一致',()=>{
+  for(const width of [390,1280]){
+    const v=lib.echo(null,width===390),s=v.state;v.resize(width);
+    for(let n=0;n<=3135;n++){
+      const end=v.replay(n);v.tick(1/60);
+      if(n===403||n===973)assert.equal(s.mode,'won');
+      if(n===759){assert.equal(s.player.charge,29);assert.equal(s.player.locked,false);}
+      if(n===760){assert.equal(s.player.locked,true);assert.equal(s.open,false);}
+      if(n===777)assert.equal(s.open,true);
+      if(n===1660){assert.equal(s.echoes.length,1);assert.equal(s.frame,1);}
+      if(n===1930){assert.equal(s.player.left,18);assert.equal(s.player.right,0);}
+      if(n===2260){assert.equal(s.echoes.length,2);assert.equal(s.frame,1);}
+      if(n===2434){assert.equal(s.count,2);assert.equal(s.player.pad,2);assert.equal(s.open,false);}
+      if(n===2544){assert.equal(s.count,3);assert.ok(s.open);}
+      if(n===2776){assert.equal(s.mode,'failed');assert.match(s.reason,/巡检艇/);}
+      if(n===2830)assert.equal(s.mode,'review');
+      if(n===2860){assert.equal(s.mode,'paused');assert.equal(s.frame,354);}
+      if(n===3019){assert.equal(s.mode,'won');assert.equal(s.frame,474);assert.equal(s.best.length,3);}
+      assert.equal(end,n===3135);
+    }
+  }
+});
+
+test('回声渡站 · 提前离开错过同步，锁桥后误船可保留两条回声，只重录最近一次',()=>{
+  for(const early of [false,true]){
+    const v=lib.echo(),s=v.state;
+    for(let f=0;f<=2434;f++){v.replay(f);v.tick(1/60);}
+    if(early)tap(v,1039,373);
+    run(v,430);
+    assert.equal(s.mode,'failed');assert.equal(s.open,!early);
+    assert.match(s.reason,early?/同时亮起/:/没赶上/);
+    const first=s.echoes[0];
+    v.key('q');assert.equal(s.echoes.length,2);assert.equal(s.frame,0);
+    v.key('z');assert.equal(s.echoes.length,1);assert.equal(s.echoes[0],first);
+  }
+});
+
+test('回声渡站 · 失焦冻结脚步，取消留影不生效，通关后才可在本机重进下一站',()=>{
+  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const v=lib.echo(storage),s=v.state;
+  v.key('2');assert.equal(s.level,0);
+  v.key('d');run(v,25);v.blur();run(v,85);assert.equal(s.frame,25);
+  v.key(' ');const x=s.player.x;run(v,18);assert.equal(s.player.x,x);
+  v.key('q');tap(v,574,283);run(v,110);
+  v.down({x:1135,y:650,id:2});v.up({x:1135,y:650,id:2},true);
+  assert.equal(s.echoes.length,0);assert.equal(data.size,0);
+  tap(v,1135,650);tap(v,1046,397);run(v,260);assert.equal(s.mode,'won');
+  const again=lib.echo(storage);again.key('2');assert.equal(again.state.level,1);
+  assert.equal(lib.echo(null).state.best.length,0);
+});
+
+test('回声渡站 · 主按钮能去踩 C，半桥与转动时不催登船，到位后一帧切换',()=>{
+  for(const width of [390,1280]){
+    const v=lib.echo(null),s=v.state;v.resize(width);
+    const primary=()=>v.buttons().find(b=>b.slot===2);
+    const press=()=>{const b=primary();tap(v,b.x+b.width/2,b.y+b.height/2);};
+    for(let n=0;n<=2260;n++){
+      v.replay(n);v.tick(1/60);
+      if(n===640)assert.equal(primary().text,'踩亮 B');
+      if(n===760||n===776)assert.equal(primary().text,'正在接桥');
+      if(n===777)assert.equal(primary().text,'去登船');
+      if(n===1318)assert.ok(s.player.rest>0&&s.player.rest<1);
+      if(n===1329)assert.equal(s.player.rest,1);
+      if(primary().id==='sail')assert.ok(s.open);
+    }
+    assert.equal(s.count,0);assert.equal(primary().text,'踩亮 C');
+    press();run(v,130);
+    assert.equal(s.player.pad,2);assert.equal(primary().text,'等回声到位');
+    run(v,107);assert.equal(s.player.charge,1);assert.equal(primary().text,'保持半秒');
+    run(v,29);assert.ok(s.player.locked);assert.equal(primary().text,'正在接桥');
+    run(v,16);assert.equal(s.player.right,17);assert.equal(primary().enabled,false);
+    assert.doesNotMatch(v.describe(),/栈桥接通|登船/);
+    press();run(v,1);assert.ok(s.open);assert.equal(primary().text,'去登船');
+    assert.match(v.describe(),/栈桥接通/);assert.equal(s.player.pad,2);
+    press();run(v,150);assert.equal(s.mode,'won');
+  }
+});
+
+test('回声渡站 · 初潮本人只能预备，回声接替并且桥板到位才可通行',()=>{
+  for(const width of [390,1280]){
+    const v=lib.echo(null),s=v.state;v.resize(width);
+    const primary=()=>v.buttons().find(b=>b.slot===2);
+    tap(v,...(width===390?[142,353]:[574,283]));run(v,130);
+    assert.equal(s.player.left,18);assert.equal(s.player.right,18);
+    assert.equal(s.open,false);assert.equal(primary().text,'留影');
+    assert.match(v.describe(),/黄灯待命/);
+    v.key('r');run(v,99);
+    assert.equal(s.ghosts[0].pad,0);assert.equal(s.open,false);
+    run(v,1);assert.equal(s.open,true);assert.equal(primary().text,'去登船');
+  }
+});
+
+test('回声渡站 · 记录旧撞艇点，绿线起止两侧实际出发可验证，5.9 秒能从主按钮登船',()=>{
+  for(const frame of [304,305,337,338,354,418,419,432]){
+    const v=lib.echo(null),s=v.state;
+    for(let n=0;n<=2776;n++){v.replay(n);v.tick(1/60);}
+    assert.equal(s.lastHit.frame,517);assert.equal(s.lastHit.depart,432);
+    const safe=s.safeStarts[frame];
+    tap(v,130+440*frame/600,646);
+    assert.equal(s.frame,frame);assert.equal(s.mode,'paused');
+    assert.equal(v.buttons().find(b=>b.slot===2).text==='此刻登船',safe);
+    if(frame===354){
+      assert.match(v.describe(),/提前 1.3 秒/);tap(v,1135,650);
+    }else tap(v,1039,373);
+    run(v,165);
+    assert.equal(s.mode,safe?'won':'failed','出发帧 '+frame);
+    if(safe)assert.equal(s.lastHit.frame,517);
+    else assert.match(s.reason,/撞上/);
+  }
+});
+
+test('回声渡站 · 撞艇后从第 7.3 秒拖回第 5.9 秒，提示与两端显示精度一致',()=>{
+  const v=lib.echo(null),s=v.state;
+  lib.jumpToMoment('echo',v,9);run(v,3);
+  assert.equal(s.frame,435);
+  tap(v,1039,373);run(v,120);
+  assert.equal(s.mode,'failed');assert.equal(s.lastHit.depart,435);
+  tap(v,390,646);
+  assert.equal(s.frame,355);assert.match(v.describe(),/提前 1.4 秒/);
+  tap(v,1039,373);run(v,150);
+  assert.equal(s.mode,'won');assert.equal(s.echoes.length,2);
+});
+
+test('双港调度 · 宽窄屏确认修桥只收一次造价，取消与拖图都不付费',()=>{
+  for(const width of [1280,390]){
+    const v=lib.isles(null,true),s=v.state;
+    v.resize(width);
+    const select=width===390?[319,663]:[729,657];
+    const confirm=width===390?[284,728]:[980,657];
+    const cancel=width===390?[77,728]:[858,657];
+    const map=width===390?[292,332]:[460,257];
+    v.down({x:map[0],y:map[1],id:5});
+    v.move({x:map[0]+37,y:map[1]-12,id:5});
+    v.up({x:map[0]+37,y:map[1]-12,id:5});
+    assert.equal(s.preview,false);
+    v.key('0');tap(v,...map);
+    assert.match(v.describe(),/确认修桥扣60/);v.key('Escape');
+    tap(v,...select);assert.equal(s.preview,true);
+    v.down({x:confirm[0],y:confirm[1],id:3});v.up({id:3},true);
+    assert.equal(s.game.builtBy,-1);tap(v,...cancel);
+    assert.equal(s.preview,false);assert.equal(s.game.trains[0].money,120);
+    tap(v,...select);tap(v,...confirm);tap(v,...select);
+    assert.equal(s.game.builtBy,0);assert.equal(s.game.trains[0].money,60);
+    assert.equal(s.game.trains[0].via,1);assert.equal(s.game.phase,'ready');
+    v.key('m');assert.equal(s.link,'solo');
+  }
+});
+test('双港调度 · 抢桥受阻后改道、原地等候和撤回货单得到不同结果',()=>{
+  for(const action of ['detour','wait','recall']){
+    const v=lib.isles(),s=v.state,[r,b]=s.game.trains;
+    tap(v,941,657);run(v,72);
+    assert.equal(r.phase,'wait');assert.equal(b.phase,'run');
+    v.key('p');const d=b.d;run(v,30);assert.equal(b.d,d);
+    v.key('p');
+    if(action==='detour'){v.key('2');v.key('Enter');}
+    if(action==='recall'){v.key('Enter');assert.equal(r.phase,'hold');v.key('Escape');}
+    run(v,90);
+    assert.equal(r.phase,action==='detour'?'run':action==='wait'?'wait':'dock');
+    assert.equal(r.count,0);
+    run(v,325);
+    assert.equal(b.count,1);assert.equal(b.money,260);
+    assert.equal(r.count,action==='detour'?1:0);
+    assert.equal(r.money,action==='detour'?200:120);
+    if(action==='wait'){run(v,200);assert.equal(r.count,1);assert.equal(r.money,260);}
+    v.key('r');assert.match(v.describe(),/确认重开/);
+    v.key('r');assert.equal(s.game.phase,'ready');assert.equal(s.game.builtBy,-1);
+  }
+});
+test('双港调度 · 演示首轮分流、返程排队、三次结算，停发会输且可重开',()=>{
+  for(const width of [390,1280]){
+    const v=lib.isles(null),s=v.state;v.resize(width);
+    for(let f=0;f<=1665;f++){
+      const end=v.replay(f);v.tick(1/60);
+      const [r,b]=s.game.trains;
+      if(f===202){assert.equal(s.preview,true);assert.equal(r.phase,'wait');}
+      if(f===311){assert.equal(r.via,1);assert.equal(b.via,0);assert.ok(r.d>300&&b.d>300);}
+      if(f===634){assert.equal(r.count,1);assert.equal(r.money,200);}
+      if(f===803){assert.equal(b.phase,'wait');assert.equal(r.phase,'run');}
+      if(f===1665)assert.equal(end,true);
+    }
+    assert.equal(s.game.winner,0);assert.equal(s.game.trains[0].money,480);
+    v.key('Enter');v.key('Enter');run(v,2400);
+    assert.equal(s.game.winner,1);assert.equal(s.game.trains[0].count,1);
+    v.key('Enter');assert.equal(s.game.phase,'ready');
+  }
+});
+test('双港调度 · 过岔后让行位置只读，跟车与收货站独立，交还区段后显示入站',()=>{
+  for(const width of [1280,390]){
+    const v=lib.isles(),s=v.state,[r,b]=s.game.trains;v.resize(width);
+    const follow=width===390?[363,602]:[1175,657],primary=width===390?[215,728]:[941,657];
+    tap(v,...primary);run(v,170);
+    assert.equal(r.phase,'wait');
+    v.key('2');v.key('Enter');run(v,180);
+    assert.equal(r.phase,'run');assert.ok(r.d>163);
+    tap(v,...primary);assert.equal(s.station,-1);
+    tap(v,...follow);assert.equal(s.station,0);
+    run(v,145);v.key('d');assert.equal(s.station,1);
+    run(v,195);
+    assert.equal(b.via,1);
+    assert.match(v.describe(),/已过灯塔线 · 驶入白沙/);
+    assert.equal(r.money,60);assert.equal(b.money,260);
+    tap(v,...primary);assert.equal(s.station,1);
+    run(v,60);assert.equal(r.money,200);
+  }
+});
+test('双港调度 · 同机重开双方确认，撤回、拒绝及掉线均保留进度',async()=>{
+  const game=vm.runInNewContext('('+lib.isles.toString()+')',{
+    ...vm.runInContext('({mix,clamp})',lib),window:new EventTarget(),BroadcastChannel,setInterval,clearInterval
+  });
+  const join=()=>{
+    const v=game();
+    const detach=v.attach(new EventTarget(),()=>{});
+    v.key('m');return {v,detach};
+  };
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  let red=join(),blue;
+  const both=async text=>{
+    for(let n=0;n<150;n++){
+      if([red,blue].every(p=>p.v.describe().includes(text)))return;
+      await wait(10);
+    }
+    assert.fail(text+' 同步失败，'+red.v.describe()+' / '+blue.v.describe());
+  };
+  try{
+    await wait(6);blue=join();await both('同机双人');
+    assert.equal(red.v.state.me,0);assert.equal(blue.v.state.me,1);
+    red.v.key('2');blue.v.key('2');red.v.key('Enter');blue.v.key('Enter');
+    await both('红隼已修桥');
+    red.v.key('Enter');await wait(105);blue.v.key('p');await both('已暂停');
+    const before=JSON.stringify(red.v.state.game.trains);
+    assert.ok(red.v.state.game.trains[0].d>0);
+    blue.v.key('r');await both('蓝鲸请求重开');
+    assert.match(red.v.describe(),/R 同意重开，Esc 拒绝/);
+    assert.match(blue.v.describe(),/Esc 撤回申请/);
+    blue.v.key('r');blue.v.key('Enter');red.v.key('p');await wait(30);
+    await both('蓝鲸请求重开');await both('已暂停');
+    red.v.key('Escape');await both('红隼已拒绝重开');
+    for(const v of [red.v,blue.v])assert.equal(JSON.stringify(v.state.game.trains),before);
+    red.v.key('r');await both('红隼请求重开');
+    red.v.key('Escape');await both('红隼已撤回重开申请');
+    blue.v.key('r');await both('蓝鲸请求重开');
+    blue.detach();
+    for(let n=0;n<150&&red.v.state.link==='paired';n++)await wait(10);
+    assert.equal(red.v.state.game.restartBy,-1);assert.equal(red.v.state.link,'waiting');
+    blue=join();await both('同机双人');await both('已暂停');
+    for(const v of [red.v,blue.v]){
+      assert.equal(v.state.game.restartBy,-1);
+      assert.equal(JSON.stringify(v.state.game.trains),before);
+      assert.equal(v.state.game.builtBy,0);
+    }
+    red.v.key('p');await wait(50);blue.v.key('r');await both('蓝鲸请求重开');
+    const frozen=red.v.state.game.time;await wait(120);
+    assert.equal(red.v.state.game.time,frozen);
+    red.v.key('r');await both('双方已同意重开');
+    await both('灯塔线未接通');await both('红隼交付0批，余额120');await both('蓝鲸交付0批，余额120');
+    assert.equal(red.v.state.game.round,1);assert.equal(blue.v.state.game.round,1);
+    blue.v.resize(390);
+    tap(red.v,1229,47);await both('红隼请求重开');
+    tap(blue.v,124,403);await both('蓝鲸已拒绝重开');
+    assert.equal(red.v.state.game.round,1);
+    tap(red.v,1229,47);await both('红隼请求重开');
+    tap(blue.v,306,403);await both('双方已同意重开');
+    assert.equal(red.v.state.game.round,2);assert.equal(blue.v.state.game.round,2);
+  }finally{red.detach();blue?.detach();}
+});
+test('双港调度 · 从补桥接手，第三趟直桥车尾来不及通过时停在共用岔口',()=>{
+  for(const width of [1280,390]){
+    const v=lib.isles(null),s=v.state,[r,b]=s.game.trains;v.resize(width);
+    lib.jumpToMoment('isles',v,3);
+    assert.equal(s.preview,true);run(v,52);v.key('Enter');
+    const arrive=count=>{
+      for(let f=0;f<650&&r.count<count;f++)run(v,1);
+      assert.equal(r.count,count);
+    };
+    arrive(1);run(v,55);v.key('1');v.key('Enter');
+    arrive(2);run(v,25);v.key('Enter');run(v,64);
+    assert.equal(b.count,2);assert.equal(r.via,0);assert.equal(b.via,1);
+    assert.equal(r.phase,'wait');assert.match(v.describe(),/共用岔口/);
+    const stop=r.d;
+    v.key('f');run(v,103);
+    assert.ok(b.d>770&&b.d<785);
+    assert.equal(r.d,stop);assert.equal(r.money,340);
+    run(v,90);assert.equal(r.d,stop);
+    run(v,15);assert.equal(r.phase,'run');assert.ok(r.d>stop);
+    run(v,65);assert.equal(s.game.winner,1);assert.equal(b.money,540);
+
+    const fast=lib.isles(null);fast.resize(width);
+    lib.jumpToMoment('isles',fast,3);
+    fast.key('Enter');run(fast,90);
+    const [red,blue]=fast.state.game.trains;
+    assert.equal(red.via,1);assert.equal(blue.via,0);
+    assert.ok(red.d>stop&&blue.d>stop);
+  }
+});
+
+test('双港调度 · 单人局误点重开后可保留原进度，暂停状态、桥和货单均不变',()=>{
+  for(const mobile of [false,true]){
+    const v=lib.isles(null),s=v.state;
+    v.resize(mobile?390:1280);
+    lib.jumpToMoment('isles',v,5);
+    const clock=s.game.time,train=s.game.trains[0],distance=train.d;
+    assert.equal(train.money,200);assert.equal(s.game.builtBy,0);
+    const reset=()=>tap(v,...(mobile?[391,35]:[1229,47]));
+    reset();run(v,90);assert.equal(s.game.time,clock);
+    assert.match(v.describe(),/Esc 保留本局/);
+    tap(v,...(mobile?[124,403]:[532,423]));
+    assert.equal(s.game.restartBy,-1);assert.equal(train.d,distance);
+    assert.equal(s.game.builtBy,0);assert.equal(train.money,200);
+    v.key('p');reset();v.key('Escape');assert.equal(s.game.phase,'paused');
+    reset();tap(v,...(mobile?[306,403]:[748,423]));
+    assert.equal(s.game.phase,'ready');assert.equal(s.game.builtBy,-1);assert.equal(s.game.trains[0].money,120);
   }
 });

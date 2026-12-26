@@ -39,10 +39,16 @@ export function buildLocal(local){
       if(sha(join(local,touch))===capture.touch)extras.push(touch);
       else console.warn('触屏录屏版本不同，跳过链接 '+touch);
     }
-    const duel=title+'-只改一处落点.mp4';
-    if(capture.duel&&existsSync(join(local,duel))){
-      if(sha(join(local,duel))===capture.duel)extras.push(duel);
-      else console.warn('落点对照版本不同，跳过链接 '+duel);
+    for(const [suffix,expected] of [
+      ['只改一处落点',capture.duel],
+      ['两次出发',capture.departures],
+      ['双端实操',capture.duet]
+    ]){
+      if(!expected) continue;
+      const file=title+'-'+suffix+'.mp4';
+      if(!existsSync(join(local,file))) continue;
+      if(sha(join(local,file))===expected)extras.push(file);
+      else console.warn('补充录屏版本不同，跳过链接 '+file);
     }
     const config={...link,key,portrait:!!item.portrait,extras,clip,original:files[key],post:item.post,
       description:item.method,assessment:item.assessment,summary:capture.summary,pairs:capture.pairs,marks:item.marks.map(([time])=>time)};

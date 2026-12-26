@@ -95,7 +95,7 @@ const practice = [
   '先看想复用的做法，再按记录复跑。结果包含误触、重试、停点和画面差距。作品能走到结尾，仍需另查画面、手感和真机表现。', '',
   '本仓只记录实际测到的动作。模拟触控、逻辑测试、画面对照和真机试玩分开看。站外达标只依据同一 X 案例的操作记录。关联的 agent-skills 提供复用方法，链接不代表调用或验收通过。', '',
   '## 本仓实践覆盖', '',
-  `本仓实测覆盖 ${directions.filter(d => d.localReviews.length || d.prototypes.length).length} / ${sections.length} 个二级分类。可对照 X 原片接手操作的原型覆盖 ${directions.filter(d => d.prototypes.length).length} 个分类。点击方向看对应作品，点击原型看实测动作与差距。`, '',
+  `本仓实测覆盖 ${directions.filter(d => d.localReviews.length || d.prototypes.length).length} / ${sections.length} 个二级分类。可对照 X 原片接手操作的原型覆盖 ${directions.filter(d => d.prototypes.length).length} 个分类。其中 ${directions.filter(d => d.prototypes.length > 1).length} 个分类有多项原型可比较，${directions.filter(d => d.prototypes.length === 1).length} 个分类各有一项。点击方向看对应作品，点击原型看实测动作与差距。`, '',
   '「作品复评」只统计实际评过该项能力的作品，可跨方向。原型只归到原帖的主分类。两列分开统计，空白方向仍可能有其他相关作品或站外参考。', '',
   '| 一级分类 | 二级分类 | 作品复评 | 本仓原型 | 可接手动作 | 原型评估 |',
   '| --- | --- | ---: | ---: | ---: | --- |',
@@ -328,6 +328,15 @@ if (local) {
       w.review.use,w.review.action,w.review.next,w.review.file
     ])
   ]));
-  const data = JSON.stringify({tracks, topics, skills, works, posts, clips, workRows, experiments}).replaceAll('<', '\\u003c');
+  // The local review pages and their films are optional, separate from the X archive.
+  const collections = [
+    ['同类对照 · 8 项', '双例对照-八项实操评估.html', '双例对照-八项实测同屏.mp4'],
+    ['开发实测 · 8 项', '八项开发实测-实操与评估.html', '八项开发实测-原片与实操同屏.mp4'],
+    ['交互开发 · 4 项', '交互开发实评-实操与评估.html', '交互开发实评-原片与实操同屏.mp4'],
+    ['视觉实评 · 4 项', '四项视觉实评-实操与评估.html', '四项视觉实评-原片与实操同屏.mp4'],
+    ['原型试验 · 4 项', '四项新试验-实操与评估.html', '四项新试验-原片与实操同屏.mp4'],
+    ['早期原型 · 3 项', '三项原型对照复核.html', '交互试验回放.mp4']
+  ].filter(([,page,film]) => existsSync(join(local,page)) && existsSync(join(local,film)));
+  const data = JSON.stringify({tracks, topics, skills, works, posts, clips, workRows, experiments, collections}).replaceAll('<', '\\u003c');
   writeFileSync(join(local,'index.html'), read('scripts/videos.html').replace('/*CATALOG*/', () => data));
 }

@@ -719,7 +719,7 @@ function openLightbox(slug) {
   else img.src = trial ? './experiments/' + trial.preview : './demos/' + slug + '/preview.jpg';
   img.alt = title + ' · ' + (trial ? '原型实景' : '作品原有预览');
   for (const field of ['use', 'action', 'result', 'next']) el(field).textContent = r[field];
-  el('method').textContent = reviewDate + ' · ' + r.method;
+  el('method').textContent = (r.reviewDate || reviewDate) + ' · ' + r.method;
   el('assessment').hidden = !r.assessment;
   el('assessment').textContent = r.assessment || '';
   el('scope').textContent = r.scope || '仅覆盖上述操作。上架状态、真机验收和 X 站外验证单独记录。';

@@ -9,10 +9,11 @@ const video=document.querySelector('video');
 const canvas=el('canvas');
 let current, preview, removeCanvas, objectURL;
 const scenes={day:daylight,ticket:(_,reduce)=>ticket(reduce),game:(_,reduce)=>shards(reduce),
-  trip,vector,beacon,pulse,hearth,sprig,glade,grid,mosaic,loft,leap,reach,album,ledger,bell,dune,relay,coil,rain,postcard};
+  trip,vector,beacon,pulse,hearth,sprig,glade,grid,mosaic,loft,leap,reach,album,ledger,bell,dune,relay,coil,rain,postcard,tokens,glance,trace,agenda,actionkeys,satchel,echo,isles};
 const artwork={
   reach:['art/glen.webp','art/fjord.webp','art/tide.webp'],
   album:['art/covers-a.webp','art/covers-b.webp'],
+  tokens:['art/night-studio.webp'],
   postcard:['art/letter-day.webp','art/letter-dusk.webp','art/letter-postwoman.webp']
 };
 const handoff={
@@ -38,30 +39,40 @@ const handoff={
   relay:'这里使用临时槽位，不改本机记录。点「重新进站」回到可持久保存的模式。',
   coil:'拖动前爪或用方向键，松开翻越，Z 回到上一层。',
   rain:'点地面或灯移动，靠近后按 E 操作，Z 撤销。',
-  postcard:'点回答或物件，L 打开投递簿。当前接手用临时记录，回到封面可继续原先的书签。'
+  postcard:'点回答或物件，L 打开投递簿。当前接手用临时记录，回到封面可继续原先的书签。',
+  tokens:'试用六格里的组件，选中一格后按 P 比对明暗两套效果。',
+  glance:'点词逐层揭晓，分拣后 Z 可撤回。演练不写入个人进度。',
+  trace:'拖动图中游标、点图例筛选，按 M 换指标、L 换列表。',
+  agenda:'这里操作的是临时日程，点「重开日程」读回本机记录。',
+  actionkeys:'按琴键或用 A 到 K 试音，1–3 换角，Enter 校验，M 静音。',
+  satchel:'把悬浮物放进格子。B 开合，按 1–4 用风印驱雾、晶印搭桥。',
+  echo:'点浮筒或点船，R 录下脚步，空格暂停，拖时间条回看并接手。',
+  isles:'Enter 确认，1 / 2 选线，Esc 撤回。接手不加入双人局。'
 };
-for(const category of ['App 开发','游戏开发']){
-  const group=document.createElement('div'),title=document.createElement('span'),menu=document.createElement('optgroup');
-  title.textContent=menu.label=category;
-  group.append(title);
-  for(const [key,item] of Object.entries(prototypes)){
-    if(!item.category.startsWith(category))continue;
-    const link=document.createElement('a');
-    link.href='#'+key;link.textContent=item.heading;
-    group.append(link);
-    menu.append(new Option(item.heading+' · '+item.category.split('/')[1].trim(),key));
+const byTopic=new Map();
+for(const [key,item] of Object.entries(prototypes)){
+  if(!byTopic.has(item.category))byTopic.set(item.category,[]);
+  byTopic.get(item.category).push(key);
+}
+for(const track of ['App 开发','游戏开发']){
+  const menu=document.createElement('optgroup');
+  menu.label=track;
+  for(const [category,keys] of byTopic){
+    if(!category.startsWith(track))continue;
+    for(const key of keys)menu.append(new Option(category.split('/')[1].trim()+' · '+prototypes[key].heading,key));
   }
-  document.querySelector('nav').append(group);
   el('switcher').append(menu);
 }
-el('switcher').onchange=e=>{location.hash=e.target.value;};
+el('switcher').onchange=e=>{
+  location.href=location.pathname+'#'+e.target.value;
+};
 function run(auto=false, moment=-1) {
   removeCanvas?.();
   preview=auto;
   el('replay').textContent=auto?'自己试':'看演示';
-  el('reset').textContent=({day:'复位',beacon:'读档',ledger:'重开账本',relay:'重新进站',postcard:'回到封面'})[current]||'重置';
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sample=moment>=0;
+  el('reset').textContent=({day:'复位',beacon:'读档',ledger:'重开账本',relay:'重新进站',postcard:'回到封面',glance:'读回进度',agenda:'重开日程',isles:auto||sample?'单人重开':'重开本局'})[current]||'重置';
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let store=auto||sample?null:undefined;
   if(localReviews[current]){
     const mark=sample&&prototypes[current].marks[moment][0];
@@ -92,6 +103,11 @@ function run(auto=false, moment=-1) {
     });
   }
   const view=scenes[current](store,reduce&&!(sample&&current==='ticket'));
+  el('reset').onclick=()=>{
+    if(current==='isles'&&!auto&&!sample&&view.state.link!=='waiting')view.key('r');
+    else run();
+    canvas.focus({preventScroll:true});
+  };
   el('layout').classList.toggle('adaptive',!!view.replay);
   if(sample) {
     view.resize?.(sceneWidth(canvas.parentElement));
@@ -109,7 +125,7 @@ function run(auto=false, moment=-1) {
       view.down=p=>{frozen=false;down(p);};
       view.blur=()=>{if(!frozen)blur();};
       view.key=(k,repeat,e)=>{
-        if(frozen && k===' '&&!['beacon','sprig','glade','leap','reach','album','ledger','bell','dune','relay','coil','rain','postcard'].includes(current)&&(current!=='grid'||view.state.mode!=='go')){frozen=false;return true;}
+        if(frozen && k===' '&&!['beacon','sprig','glade','leap','reach','album','ledger','bell','dune','relay','coil','rain','postcard','tokens','glance','trace','agenda','actionkeys','satchel','echo','isles'].includes(current)&&(current!=='grid'||view.state.mode!=='go')){frozen=false;return true;}
         const handled=key(k,repeat,e);
         if(handled)frozen=false;
         return handled;
@@ -140,7 +156,18 @@ function display() {
   const key=location.hash.slice(1);
   current=Object.hasOwn(prototypes,key)?key:'day';
   const item=prototypes[current];
-  for (const a of document.querySelectorAll('nav a'))a.setAttribute('aria-current',String(a.hash==='#'+current));
+  const nav=document.querySelector('nav');
+  nav.replaceChildren();
+  for(const name of byTopic.get(item.category)){
+    if(name===current)continue;
+    const peer=prototypes[name],link=document.createElement('a'),time=document.createElement('small');
+    if(!nav.childNodes.length)nav.append('同类接手');
+    link.href='?mark='+peer.moment+'#'+name;
+    link.title=peer.use;
+    time.textContent=peer.moment+' s';
+    link.append(peer.heading,time);
+    nav.append(link);
+  }
   el('switcher').value=current;
   el('evaluation').hidden=!item.assessment;
   el('evaluation').textContent=item.assessment||'';
@@ -206,7 +233,6 @@ el('solo').onclick=()=>{
   window.dispatchEvent(new Event('resize'));
   canvas.focus({preventScroll:true});
 };
-el('reset').onclick=()=>{run();canvas.focus({preventScroll:true});};
 window.addEventListener('hashchange',display);
 display();
 if(options.has('solo'))el('solo').click();

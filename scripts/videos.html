@@ -7,9 +7,12 @@
 *{box-sizing:border-box}body{max-width:1400px;margin:4vh auto;padding:0 18px;background:#142122;color:#f6f4ef;font:15px/1.6 system-ui}h1{margin:0;font-size:1.7rem}p,small{color:#bdcfcb}a{color:#9ae6d2}form,.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 select,input,button{font:inherit;background:#203533;color:white;border:1px solid #526663;border-radius:8px;padding:8px;max-width:100%}input{flex:1;min-width:min(100%,240px)}button{cursor:pointer}button[aria-pressed="true"]{background:#92d8c3;color:#132421;border-color:#92d8c3;font-weight:650}option{background:#142122}input::placeholder{color:#bdcfcb}
 .table-wrap{overflow-x:auto;border:1px solid #40534e;border-radius:8px;margin-top:12px}table{border-collapse:collapse;width:100%;min-width:680px}th,td{text-align:left;border-bottom:1px solid #40534e;padding:10px 12px;vertical-align:top;overflow-wrap:anywhere}th{background:#203533;font-weight:600;white-space:nowrap}td:first-child{min-width:210px}td:nth-child(2){min-width:110px}small{display:block}.muted{color:#bdcfcb}.export{font-size:.9em}.active{font-weight:650}output{display:block}
+#collections:not([hidden]){display:flex;gap:6px 20px;align-items:baseline;flex-wrap:wrap;margin:15px 0;padding:12px 0;border-block:1px solid #40534e}
+#collections a{white-space:nowrap;text-underline-offset:4px}#collections a:first-of-type{font-weight:650}
 </style>
 <h1>App 与游戏开发实践库 · 本机索引</h1>
 <p>在 Demo 目录按实现方法、操作、评估结果或改进方向搜索，打开源码和复评记录。在 X 参考的「状态」里选「有本仓试验」，可以操作原型、查看原片与实操对照。站外验证单独统计。</p>
+<nav id="collections" aria-label="同屏评估" hidden><strong>同屏评估</strong></nav>
 <div class="tabs" role="group" aria-label="表格">
 <button type="button" data-mode="posts" aria-pressed="true">X 参考</button>
 <button type="button" data-mode="demos" aria-pressed="false">Demo 目录</button>
@@ -27,7 +30,7 @@ select,input,button{font:inherit;background:#203533;color:white;border:1px solid
 <output aria-live="polite"></output>
 <div class="table-wrap"><table><thead></thead><tbody></tbody></table></div>
 <script>
-const {tracks,topics,skills,works,posts,clips,workRows,experiments} = /*CATALOG*/;
+const {tracks,topics,skills,works,posts,clips,workRows,experiments,collections} = /*CATALOG*/;
 const track = document.querySelector('#track'), topic = document.querySelector('#topic'), skill = document.querySelector('#skill'), state = document.querySelector('#state'), search = document.querySelector('input');
 const buttons = [...document.querySelectorAll('[data-mode]')];
 const priority = document.querySelector('#priority');
@@ -40,6 +43,9 @@ for(const clip of clips) for(const id of clip.sources) {
 const workBySlug = new Map(workRows.map(w=>[w.slug,w]));
 const source = id => 'https://x.com/' + posts[id][0] + '/status/' + id;
 const link=(text,href)=>{const a=document.createElement('a');a.textContent=text;a.href=href;return a;};
+const nav=document.querySelector('#collections');
+for(const [name,page] of collections)nav.append(link(name,page));
+nav.hidden=!collections.length;
 const parts=(nodes)=>nodes.length?nodes.flatMap((x,i)=>i?[' · ',x]:[x]):['—'];
 const label=key=>tracks[topics[key][0]]+' / '+topics[key][1]+' · '+topics[key][3];
 function row(cells) {

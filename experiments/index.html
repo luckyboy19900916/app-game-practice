@@ -14,20 +14,19 @@ header,.row,.controls{justify-content:space-between}
 header{border-bottom:1px solid var(--line);padding-bottom:19px}
 .brand{font-weight:700;font-size:15px;display:flex;align-items:center;gap:10px}
 .brand::before{content:"";width:24px;height:24px;border-radius:50%;background:linear-gradient(132deg,var(--ink) 45%,transparent 45% 53%,var(--ink) 53% 70%,transparent 70%),#b7dd72}
-nav{display:grid;gap:6px}
-nav div{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
-nav span{font-size:13px;color:var(--muted);min-width:62px}
-nav a{white-space:nowrap}
-#switcher{display:none;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:9px;font:inherit;color:inherit;max-width:100%}
-@media(max-width:1220px){nav{display:none}#switcher{display:block}}
-@media(max-width:610px){#switcher{width:100%}}
+#switcher{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 12px;font:inherit;color:inherit;max-width:100%}
+nav{margin-left:auto;justify-content:flex-end;gap:6px;color:var(--muted);font-size:13px}
+nav a{white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+nav small{font-size:12px;color:#42725e;font-variant-numeric:tabular-nums}
+@media(max-width:965px){
+  nav:not(:empty){width:100%;margin:0;order:3;justify-content:center}
+}
+@media(max-width:610px){
+  #switcher{width:100%}
+  nav small{display:none}
+}
 a{color:#305e50;text-underline-offset:4px}
 button,nav a{font:inherit;font-size:14px;font-weight:600;background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 14px;text-decoration:none;color:var(--ink);cursor:pointer}
-@media(min-width:1221px){
-  header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px}
-  nav{justify-self:end;max-width:100%}
-  nav a{font-size:13px;padding:8px clamp(4px,calc(4.5vw - 51px),10px)}
-}
 button:hover,nav a:hover{border-color:#6b9086}
 nav a[aria-current=true],.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
 button:disabled{opacity:.6;cursor:default}
@@ -96,8 +95,8 @@ body.solo .play{max-width:calc((100dvh - 77px)*var(--ratio,.533))}
 <main>
   <header>
     <div class="brand">App 与游戏开发实践库 <span style="color:#779087;font-weight:400">/ 试验</span></div>
-    <nav aria-label="切换案例"></nav>
-    <select id="switcher" aria-label="选择原型"></select>
+    <nav aria-label="接手同类案例"></nav>
+    <select id="switcher" aria-label="全部原型"></select>
   </header>
   <div class="grid" id="layout">
     <section>
@@ -158,6 +157,14 @@ body.solo .play{max-width:calc((100dvh - 77px)*var(--ratio,.533))}
 <script src="coil.js"></script>
 <script src="rain.js"></script>
 <script src="postcard.js"></script>
+<script src="tokens.js"></script>
+<script src="glance.js"></script>
+<script src="trace.js"></script>
+<script src="agenda.js"></script>
+<script src="actionkeys.js"></script>
+<script src="satchel.js"></script>
+<script src="echo.js"></script>
+<script src="isles.js"></script>
 <script src="replay.js"></script>
 <script src="cases.js"></script>
 <script src="compare.js"></script>

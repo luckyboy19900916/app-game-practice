@@ -110,6 +110,7 @@ footer{margin:14px 0 0}small{color:#71756d}
 <script>
 const $=id=>document.getElementById(id);
 function review({key,portrait,title,description,clip,original,post,pairs,summary,entry,compare,extras,marks,assessment,first}){
+  const audible=key==='bell'||key==='actionkeys';
   document.title=title+' · 原片与实操同屏';
   document.querySelector('h1').textContent=title;
   document.querySelector('main').classList.toggle('portrait',portrait);
@@ -161,7 +162,7 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
     if(playing){pause();return;}
     if(delta()>=Number($('time').max)-.08)seek(0);
     // The light peaks just after the strike. Play its onset when starting on that frame.
-    if(key==='bell'&&!films[1].muted&&Math.abs(delta())<.015)seek(Math.max(-.8,Number($('time').min)));
+    if(audible&&!films[1].muted&&Math.abs(delta())<.015)seek(Math.max(-.8,Number($('time').min)));
     playing=true;$('toggle').textContent='Ⅱ　同时暂停';
     // A long-GOP source can take longer than the recording to seek to its cue.
     await Promise.all(films.filter(v=>v.seeking).map(v=>new Promise(done=>v.addEventListener('seeked',done,{once:true}))));
@@ -292,7 +293,7 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
       btn.toggleAttribute('data-note',!!notes[i].trim());
       btn.onclick=()=>choose(i);$('segments').appendChild(btn);buttons.push(btn);
     });
-    if(key==='bell'){
+    if(audible){
       $('listen').hidden=false;
       $('listen').onclick=()=>{
         const record=films[1];

@@ -8,25 +8,34 @@
 
 ## 从参考到实操
 
-[23 项链接可行性试验](experiments/README.md)覆盖 10 个 App 和 13 个游戏原型。[20 个二级分类](docs/PRACTICE.md#本仓实践覆盖)都有可对照 X 原片的实践。可在展厅按开发任务筛选，从头试或从 191 个动作中选一个接手。原型单列，未计入 54 件作品和 X 站外达标数。
+[31 项链接可行性试验](experiments/README.md)覆盖 14 个 App 和 17 个游戏原型。[20 个二级分类](docs/PRACTICE.md#本仓实践覆盖)都有可对照 X 原片的实践。其中 10 个方向可以比较两种以上的做法。可在展厅按开发任务筛选，从头试或从 266 个动作中选一个接手。原型单列，未计入 54 件作品和 X 站外达标数。
 
-先看[八项原片与实操评估](experiments/README.md#direction-review)。想看操作是否真能改变结果，可以在[赤砂守望](experiments/index.html?mark=18.42#dune)对着蝎王和空地各试一次。想看移动端细节，可以在[巡音唱片](experiments/index.html?mark=6#album)短拖回弹、长拖返回，核对底栏选曲和原网格的位置。也可对照[多点触控、照明、跳跃与探索](experiments/README.md#interaction-review)和[选房、陪伴、解结与赛车](experiments/README.md#visual-review)。
+先看[四个 App 和四个游戏的同类对照](experiments/README.md#pairs-review)。在[顺延日程](experiments/index.html?mark=19.96#agenda)把 15 分钟改成 45 分钟，看预排从会前移到会后。到[回声渡站](experiments/index.html?mark=20.3#echo)试一次晚出发，碰到巡检艇后拖回第 5.9 秒再登船。每项都能跳到同类原型，比较另一种实现。
+
+上一批的[八项原片与实操评估](experiments/README.md#direction-review)里，想看操作是否真能改变结果，可以在[赤砂守望](experiments/index.html?mark=18.42#dune)对着蝎王和空地各试一次。想看移动端细节，可以在[巡音唱片](experiments/index.html?mark=6#album)短拖回弹、长拖返回，核对底栏选曲和原网格的位置。也可对照[多点触控、照明、跳跃与探索](experiments/README.md#interaction-review)和[选房、陪伴、解结与赛车](experiments/README.md#visual-review)。
 
 | 开发方向 | 从哪个动作接手 | 这次解决了什么 |
 | --- | --- | --- |
 | App · 页面与导航 | [巡音唱片](experiments/README.md#album) · [6 秒拖动中途再接手](experiments/index.html?mark=6#album) | 下拉回弹、侧拖返回、按原位置找回曲目，书签和整张专辑分开标 |
 | App · 完整产品流程 | [方格小账](experiments/README.md#ledger) · [26.8 秒纠正超收](experiments/index.html?mark=26.8#ledger) | 收 900 时就地改成 200，单户与全本同步，刷新后可查可撤销 |
+| App · 完整产品流程 | [顺延日程](experiments/README.md#agenda) · [6.8 秒交换日程](experiments/index.html?mark=6.8#agenda) | 延会后自动顺延，调整急件优先级，实填中文任务，验证预览、冲突和撤销 |
 | App · UI 视觉设计 | [四隅日常](experiments/README.md#mosaic) · [9.67 秒回落](experiments/index.html?mark=9.67#mosaic) | 水量、波面和达成提示同步。两指可以同时改水位、翻图鉴，文件夹锁后不再露出预览 |
+| App · UI 视觉设计 | [暮色样式台](experiments/README.md#tokens) · [21.3 秒调圆角](experiments/index.html?mark=21.3#tokens) | 保留六格的试用值，切换明暗并导出主题 CSS，在另一页实测颜色、字号、间距和圆角 |
 | App · 情绪与氛围 | [炉边夜读](experiments/README.md#loft) · [14 秒书桌](experiments/index.html?mark=14#loft) | 点书页开始定时，换到阁楼再暂停。回到客厅时灯光和计时都延续 |
 | App · 数据与信息展示 | [会议室时间轴](experiments/README.md#day) · [24.3 秒换房](experiments/index.html?mark=24.3#day) | 预约冲突后保留填单内容。跨刻度的短预约也能从热力图查到 |
+| App · 数据与信息展示 | [折线实验室](experiments/README.md#trace) · [47.5 秒比较退回项](experiments/index.html?mark=47.5#trace) | 拖动曲线筛出退回项，按上一条实验或并入基线核对数值 |
 | App · 交互动效 | [晚风到岸](experiments/README.md#ticket) · [7.6 秒旋转](experiments/index.html?mark=7.6#ticket) | 收起时价签始终可读，抬起一指可以继续拖动，松手保留旋转 |
 | App · 页面与导航 | [沿途叫车](experiments/README.md#trip) · [31.6 秒接驾](experiments/index.html?mark=31.6#trip) | 车尾随弯道转向，靠边时减速，到达和等候共享倒计时 |
 | App · 创意交互 | [星印工坊](experiments/README.md#vector) · [37 秒减去前景](experiments/index.html?mark=37#vector) | 两层联合后减去星形。下载并复开 SVG、PNG 检查透明孔 |
 | App · 系统与设备能力 | [庭院灯语](experiments/README.md#hearth) · [24.5 秒选房](experiments/index.html?mark=24.5#hearth) | 拖动剖开的住宅，核对绿色选区、房签和设备面板，再试全关与撤销 |
+| App · 系统与设备能力 | [一瞥识字](experiments/README.md#glance) · [5.25 秒打开生词](experiments/index.html?mark=5.25#glance) | 从锁屏预览打开同一个词，分次揭晓、撤回分拣、刷新恢复 |
 | App · AI 与角色陪伴 | [芽芽远足](experiments/README.md#sprig) · [62.1 秒腾空](experiments/index.html?mark=62.1#sprig) | 换装跨场景保留，改变跳跃时机能影响收星。角色由本地状态驱动 |
 | 游戏 · 音效与音乐 | [雪夜铃屋](experiments/README.md#bell) · [12.4 秒绕到屋前](experiments/index.html?mark=12.4#bell) | 上弦、旋转、三铃点亮、重复敲击和静音后仍有视觉反馈 |
+| 游戏 · 音效与音乐 | [榉木琴房](experiments/README.md#actionkeys) · [8.2 秒按住黑键换角](experiments/index.html?mark=8.2#actionkeys) | 三机位查看击槌、换指和独立松键，错键与提前松手可重试 |
 | 游戏 · 游戏 UI | [赤砂守望](experiments/README.md#dune) · [18.42 秒只改一次落点](experiments/index.html?mark=18.42#dune) | 从相同波次接手，比较光羽命中和落空的两局结果 |
+| 游戏 · 游戏 UI | [风盐行囊](experiments/README.md#satchel) · [11.5 秒放下悬起的风印](experiments/index.html?mark=11.5#satchel) | 交换盐印立即重排快捷键，冷却跟随物品，误放后仍能驱雾过桥 |
 | 游戏 · 游戏工程 | [零点中继](experiments/README.md#relay) · [5.3 秒选 04 号槽位](experiments/index.html?mark=5.3#relay) | 开闸后取消覆盖 04，另存到 02，重载可回到两种场景状态 |
+| 游戏 · 游戏工程 | [双港调度](experiments/README.md#isles) · [7.3 秒决定修桥](experiments/index.html?mark=7.3#isles) | 单机抢道，同机双标签分席、修桥只扣一次、暂停重连、核对两笔货款 |
 | 游戏 · 角色与动画 | [绒尾攀架](experiments/README.md#coil) · [2.7 秒前爪承重](experiments/index.html?mark=2.7#coil) | 同一书沿抓空或搭稳，翻身中打断会跌回，反向攀到绒窝 |
 | 游戏 · 场景与世界 | [雨巷灯市](experiments/README.md#rain) · [6.05 秒雷光照亮屋顶](experiments/index.html?mark=6.05#rain) | 按距离与遮挡判定点灯，少灯会提示，折返后可撤回再放 |
 | 游戏 · 互动叙事与绘本 | [风把信送到](experiments/README.md#postcard) · [12.5 秒改选回答](experiments/index.html?mark=12.5#postcard) | 同一封信产生两条故事，回看信物不覆盖另一条路线 |
@@ -36,6 +45,7 @@
 | 游戏 · 核心玩法 | [熄灯入弯](experiments/README.md#grid) · [38.3 秒座舱](experiments/index.html?mark=38.3#grid) | 在同一群车中切换三个镜头，比较刹车、抢跑和不刹车的后果 |
 | 游戏 · 核心玩法 | [琉璃潮汐](experiments/README.md#game) · [30.5 秒连锁](experiments/index.html?mark=30.5#game) | 分裂和加宽提示移到场外，亮圈标出接近挡板的落球 |
 | 游戏 · 关卡与成长 | [折光灯港](experiments/README.md#beacon) · [21.13 秒升降台](experiments/index.html?mark=21.13#beacon) | 点亮金旗塔，升起平台。撤销时光路和机关同时回退，八关都可存档重玩 |
+| 游戏 · 关卡与成长 | [回声渡站](experiments/README.md#echo) · [15.9 秒等三盏灯同步](experiments/index.html?mark=15.9#echo) | 录下两条路线与自己配合，撞艇后回看，从同一轮更早的位置上船 |
 | 游戏 · 光影与特效 | [余波街区](experiments/README.md#pulse) · [8.55 秒绿雾](experiments/index.html?mark=8.55#pulse) | 在爆炸后辨认存活目标，用敌机的血量、速度和位移验证四种效果 |
 
 ## 从四个实践样板开始
