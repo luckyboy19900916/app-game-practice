@@ -225,7 +225,7 @@ const latest = '[本轮实测与补录](X-AI-CASES.md#2026-12-26-在线实测与
 const index = [
   '# 按开发任务查 Demo、X 案例和视频', '',
   '[App 开发](#app-开发) · [游戏开发](#游戏开发) · [本仓实践与评估](PRACTICE.md) · [X 站外待补](GAPS.md) · [原帖说明与许可](X-AI-CASES.md) · [视频校验表](REFERENCE-VIDEOS.md)', '',
-  `${slugs.length} 个 Demo 目录，${listed.length} 件上架。共 ${cases.length} 条 X 帖、${clips.length} 段本机视频。每帖按主要用途列一次，文件名可在本机播放页搜索。多帖可能共用视频，横线表示没有直接记录。`, '',
+  `${slugs.length} 个 Demo 目录，${listed.length} 件上架。共 ${cases.length} 条 X 帖、${clips.length} 段去重 X 原片。本仓实操录屏与合辑另计。每帖按主要用途列一次，文件名可在本机播放页搜索。多帖可能共用视频，横线表示没有直接记录。`, '',
   `${latest} · ${cases.filter(([, p]) => p[5]).length} 条附站外入口，其中 ${cases.filter(([, p]) => p[6]).length} 条有操作记录。X 站外实测仅覆盖注明的动作。各方向单列本仓复评，二者独立统计。`, '',
   '同一 Demo 可用于多个方向。相关作品包括灵感、制作方法和视觉参考，具体关系见[来源说明](../DEMO-SOURCES.md)。', '',
   '共用标签用于检索可研究的能力，不证明原作者采用了某种工具。' + skills.join(' · '), '',
@@ -272,7 +272,7 @@ for (const [track, label] of Object.entries(tracks)) {
     }
     if (!count) index.push('暂无上架 Demo。', '');
     if (!refs.length) index.push('暂无以此为主要用途的 X 参考。', '');
-    else index.push('| X 参考 | 相关作品 | 共用标签 | 本机视频 |', '| --- | --- | --- | --- |');
+    else index.push('| X 参考 | 相关作品 | 共用标签 | 本机原片 |', '| --- | --- | --- | --- |');
     for (const [id, [account, title, , tags, linked, live, trial]] of refs) {
       const files = videos.filter(c => c.sources.includes(id)).map(c => '`' + c.file + '`');
       const links = linked.map(demo);
@@ -292,7 +292,7 @@ write('docs/GAPS.md', gaps.join('\n'));
 const demoList = [
   '# Demo 总表', '',
   '[展厅](../README.md#展厅里的作品) · [本仓实践与评估](PRACTICE.md) · [X 参考分类](X-BY-USE.md) · [X 站外待补](GAPS.md)', '',
-  `${slugs.length} 个目录 · ${listed.length} 件上架 · ${slugs.length-listed.length} 件仅源码或已下架 · ${cases.length} 条 X 参考 · ${clips.length} 段已登记本机视频。`, '',
+  `${slugs.length} 个目录 · ${listed.length} 件上架 · ${slugs.length-listed.length} 件仅源码或已下架 · ${cases.length} 条 X 参考 · ${clips.length} 段去重 X 原片。`, '',
   `另有 ${trials.length} 项[链接可行性试验](../experiments/README.md)，独立于 Demo 目录。按原帖和方向查看[实现与验证](PRACTICE.md#从-x-参考到本仓试验)。`, '',
   '点击本仓评估查看操作与结果。每项只覆盖注明的动作。X 原帖是参考来源，站外验证结果单列在 X 参考分类。', '',
   '| Demo | 状态 | 开发分类 | 本仓评估 | 已关联 X 原帖 | 入口 |', '| --- | --- | --- | --- | --- | --- |'
@@ -325,9 +325,9 @@ for (const [track,label] of Object.entries(tracks)) {
   const refCount = cases.filter(([,p]) => k.includes(p[2])).length;
   const workCount = workRows.filter(w => w.state==='展厅' && w.keys.some(key=>k.includes(key))).length;
   const clipCount = clips.filter(c=>c.sources.some(id=>k.includes(posts[id][2]))).length;
-  const re = new RegExp('(^\\| \\['+label+'\\]\\(.+?\\) \\|[^\\n]+? \\| )\\d+ 个方向 · \\d+ 件上架作品 · \\d+ 条 X 参考 · \\d+ 段视频( \\|$)','m');
+  const re = new RegExp('(^\\| \\['+label+'\\]\\(.+?\\) \\|[^\\n]+? \\| )\\d+ 个方向 · \\d+ 件上架作品 · \\d+ 条 X 参考 · \\d+ 段(?:视频|原片)( \\|$)','m');
   assert(re.test(readme), label+' README 统计行');
-  readme = readme.replace(re, (_,start,end)=>start+k.length+' 个方向 · '+workCount+' 件上架作品 · '+refCount+' 条 X 参考 · '+clipCount+' 段视频'+end);
+  readme = readme.replace(re, (_,start,end)=>start+k.length+' 个方向 · '+workCount+' 件上架作品 · '+refCount+' 条 X 参考 · '+clipCount+' 段原片'+end);
 }
 write('README.md', readme);
 

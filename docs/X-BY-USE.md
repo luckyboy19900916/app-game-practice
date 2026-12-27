@@ -2,7 +2,7 @@
 
 [App 开发](#app-开发) · [游戏开发](#游戏开发) · [本仓实践与评估](PRACTICE.md) · [X 站外待补](GAPS.md) · [原帖说明与许可](X-AI-CASES.md) · [视频校验表](REFERENCE-VIDEOS.md)
 
-54 个 Demo 目录，43 件上架。共 344 条 X 帖、218 段本机视频。每帖按主要用途列一次，文件名可在本机播放页搜索。多帖可能共用视频，横线表示没有直接记录。
+54 个 Demo 目录，43 件上架。共 344 条 X 帖、218 段去重 X 原片。本仓实操录屏与合辑另计。每帖按主要用途列一次，文件名可在本机播放页搜索。多帖可能共用视频，横线表示没有直接记录。
 
 [本轮实测与补录](X-AI-CASES.md#2026-12-26-在线实测与补录) · 45 条附站外入口，其中 23 条有操作记录。X 站外实测仅覆盖注明的动作。各方向单列本仓复评，二者独立统计。
 
@@ -30,7 +30,7 @@
 
 **已下架**　[折页观察站](../demos/folio-observatory/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [开源组件选型清单 · @wuyi_ai](https://x.com/wuyi_ai/status/2136383194429640867) | — | 技术实现 · 美术资产 | `P0-week-ui-wuyi_ai-2136383194429640867-2136358611408523264.mp4` |
 | [DesignCode 设计技能目录演示 · @Kira199601](https://x.com/Kira199601/status/2136215841532166205) | — | 美术资产 · AI 制作流程 | `P0-week-ui-Kira199601-2136215841532166205-2136024945109143552.mp4` |
@@ -70,7 +70,7 @@
 
 暂无上架 Demo。
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [移动 App 新手引导表现 · @BThreeAgency](https://x.com/BThreeAgency/status/2107861347086270614) | — | 动画制作 · 美术资产 | — |
 | [Onda 选址叫车到车辆抵达 · Opus 5.5 · @flowwitkingsley](https://x.com/flowwitkingsley/status/2133331321695146208) | [本仓试验 · 沿途叫车](../experiments/README.md#trip) | 美术资产 · 动画制作 · AI 制作流程 · 技术实现 | `P0-review-nav-flowwitkingsley-2133331321695146208-2133331283631579136.mp4` |
@@ -95,7 +95,7 @@
 
 **已下架**　[折页观察站](../demos/folio-observatory/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [Tap to Park 车位预览 · Opus 5.6 · @nicoovance](https://x.com/nicoovance/status/2136472649240818016) | [站外入口待验证](https://nico-park.pages.dev) | 动画制作 · 技术实现 · AI 制作流程 | `P0-week-motion-nicoovance-2136472649240818016-2136472332793221120.mp4` |
 | [Scrolltide 动效组件预览 · @himanshubuildss](https://x.com/himanshubuildss/status/2136074468669948355) | [站外操作实测](https://scrolltide.co/components) · 2026-12-26 打开 Noodle Counter 预览并关闭 | 动画制作 · 技术实现 | `P0-week-motion-himanshubuildss-2136074468669948355-2136074114796605440.mp4` |
@@ -135,7 +135,7 @@
 
 **展厅**　[水琴](../demos/water-koto/README.md) · [唱片小镇](../demos/record-town/README.md) · [摇一摇](../demos/snow-globe/README.md) · [转一转，江南](../demos/paper-fan/README.md) · [旧电脑里的小芽](../demos/old-screen/README.md) · [一串会唱歌的果子](../demos/singing-fruit/README.md) · [圆盘里的小池塘](../demos/deer-pond/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [Picorn 触控图层编辑与 PNG 导出 · @dt_sqr](https://x.com/dt_sqr/status/2136122559183622653) | [本仓试验 · 星印工坊](../experiments/README.md#vector) · [站外操作实测](https://picorn.com/vector-editor) · 2026-12-26 访客触控增层、撤销、重做并导出 PNG | 技术实现 · 动画制作 | `P1-week-creative-dt_sqr-2136122559183622653-2136122535750008832.mp4` |
 | [One Square Metre 微缩三维画面 · Astra 6.3 · @pradeepXkapoor](https://x.com/pradeepXkapoor/status/2135257487913910450) | [站外入口待验证](https://one-square-metre.lazypers.chatgpt.site) | 美术资产 · 技术实现 · AI 制作流程 | `P1-week-creative-pradeepXkapoor-2135257487913910450-2135257195361304576.mp4` |
@@ -161,7 +161,7 @@
 
 **仅源码**　[汀岸晚班车 · C 研究版](../demos/leafstorm-tram/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [秋叶雨巷与地面倒影 · @reef2022](https://x.com/reef2022/status/2136149949423259830) | — | 美术资产 · 动画制作 | `P1-week-mood-reef2022-2136149949423259830-2136149914274963456.mp4` |
 | [夜巷双灯与雨幕 · @reef2022](https://x.com/reef2022/status/2136149174404120873) | — | 美术资产 · 动画制作 | `P1-week-mood-reef2022-2136149174404120873-2136149151498878976.mp4` |
@@ -211,7 +211,7 @@
 
 **已下架**　[林间一瞥](../demos/woodland-glimpse/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [Yap 智能体语音通知 · @neethanwu](https://x.com/neethanwu/status/2135856275837878414) | [站外入口待验证](https://neethanwu.com/yap) | 声音设计 · 技术实现 | `P1-week-companion-neethanwu-2135856275837878414-2135856084548194304.mp4` |
 | [Cat Utopia 视觉线索 · @nierzhu](https://x.com/nierzhu/status/2134540080031379789) | — | 美术资产 | — |
@@ -243,7 +243,7 @@
 
 **展厅**　[星期六去野餐](../demos/picnic-list/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [会议室占用时间轴 · Opus 5.6 · @leoglisteningx](https://x.com/leoglisteningx/status/2136326944614727907) | [本仓试验 · 会议室时间轴](../experiments/README.md#day) · [站外入口待验证](https://app.teable.ai/t/tplFUnI3my3t081at6h) | 动画制作 · 技术实现 · AI 制作流程 | `P1-week-data-leoglisteningx-2136326944614727907-2136325576311152640.mp4` |
 | [Basr 现场工单与分组看板 · @basrofficial](https://x.com/basrofficial/status/2136045444233154764) | [站外操作实测](https://basr.app/dashboard?demo=1) · 2026-12-26 从待处理工单进入项目会话 | 技术实现 | `P1-week-data-basrofficial-2136045444233154764-2136045383037992960.mp4` |
@@ -267,7 +267,7 @@
 
 **展厅**　[摇一摇](../demos/snow-globe/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [TaskPilot 通知与任务入口 · @ps_commits](https://x.com/ps_commits/status/2134278543979008189) | [站外操作实测](https://taskpilot-ivory.vercel.app) · 2026-12-26 拒绝通知权限后从站内提醒打开任务 | 技术实现 · 工程质量 | `P2-week-device-ps_commits-2134278543979008189-2134278490115690496.mp4` |
 | [三维住宅平面图接入 HomeKit · Opus 5.5 · @philfreo](https://x.com/philfreo/status/2133066072471351784) | [本仓试验 · 庭院灯语](../experiments/README.md#hearth) | 美术资产 · AI 制作流程 · 技术实现 | `P2-review-device-philfreo-2133066072471351784-2133064133000011776.mp4` |
@@ -290,7 +290,7 @@
 
 **展厅**　[唱片小镇](../demos/record-town/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [Cuaderno del fiado 离线赊账簿 · @santizapatadev](https://x.com/santizapatadev/status/2134072033814388851) | [本仓试验 · 方格小账](../experiments/README.md#ledger) · [站外操作实测](https://cuaderno-del-fiado.vercel.app) · 2026-12-26 离线记账、联网刷新、两种返回路径对照 | 技术实现 · 工程质量 | `P2-week-flow-santizapatadev-2134072033814388851-2134071987341242368.mp4` |
 | [Bone2D 访客编辑与保存入口 · 未注明模型 · @liuliangsir](https://x.com/liuliangsir/status/2130003840040898798) | [站外入口待验证](https://bone2d.cloud/demo) | 技术实现 · 工程质量 | `P2-review-flow-liuliangsir-2130003840040898798-2130003686646824960.mp4` |
@@ -325,7 +325,7 @@
 
 **已下架**　[苔桥守望](../demos/mossbridge-watch/README.md) · [雾里航路](../demos/fog-harbour/README.md) · [窗边的四个座位](../demos/four-window-seats/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [Gatecrash 弹球破砖 · Gemini Helium · @python_spaces](https://x.com/python_spaces/status/2136519393626722422) | [本仓试验 · 琉璃潮汐](../experiments/README.md#game) · [站外操作实测](https://afizs.github.io/ai-space/games/gatecrash) · 2026-12-26 丢球重试、调整发射策略、清屏与重开 | 技术实现 · 动画制作 · AI 制作流程 | `P0-week-play-python_spaces-2136519393626722422-2136519365810155520.mp4` |
 | [Sorrel 破坏蛛网支点 · @danjan_design](https://x.com/danjan_design/status/2135016187318915499) | [本仓试验 · 引灯深林](../experiments/README.md#glade) | 动画制作 · 技术实现 | `P0-week-play-danjan_design-2135016187318915499-2134012625340006400.mp4` |
@@ -358,7 +358,7 @@
 
 **已下架**　[渡影](../demos/duying-puddle/README.md) · [雾里航路](../demos/fog-harbour/README.md) · [穿谷巡检](../demos/canyon-inspection/README.md) · [窗边的四个座位](../demos/four-window-seats/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [Desi Arcade 街头板球 · Opus 5.6 · @ParikshitK_](https://x.com/ParikshitK_/status/2136487817970950423) | [站外操作实测](https://pkhanna123.github.io/desi-arcade/) · 2026-12-26 挥棒、失球与暂停 | 技术实现 · 动画制作 · AI 制作流程 | `P0-week-feel-ParikshitK_-2136487817970950423-2136487095816630272.mp4` |
 | [月蚀东京 突进斩与冷却 · Fable 5.2 初版，Astra 6.3 重制 · @shimao0114](https://x.com/shimao0114/status/2132393786018038029) | [站外操作实测](https://eclipse-tokyo-afterglow.funnypenny1.chatgpt.site/) · 2026-12-21 突进、斩击与冷却提示 | 动画制作 · AI 制作流程 · 技术实现 | `P0-trial-feel-shimao0114-2132393786018038029-2132393254075428865.mp4` |
@@ -382,7 +382,7 @@
 
 **已下架**　[林间一瞥](../demos/woodland-glimpse/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [Kirie 单图角色绑定 · Astra 6.3 与 Opus 5.6 等 · @StudioHeadpats](https://x.com/StudioHeadpats/status/2134383070299947252) | [站外入口待验证](https://francesco149.github.io/kirie/) | 美术资产 · 动画制作 · AI 制作流程 | `P1-week-character-StudioHeadpats-2134383070299947252-2134382290536919040.mp4` |
 | [横向小猫与尾巴摆动 · @Jung_Que](https://x.com/Jung_Que/status/2128350428756922674) | [本仓试验 · 绒尾攀架](../experiments/README.md#coil) | 动画制作 · 美术资产 | `P1-week-character-Jung_Que-2128350428756922674-2128350280186253312.mp4` |
@@ -430,7 +430,7 @@
 
 **仅源码**　[汀岸晚班车 · C 研究版](../demos/leafstorm-tram/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [Bonsai Island 三维盆景 · Opus 5.6 · @AndresA_Dev](https://x.com/AndresA_Dev/status/2136607225519157538) | [站外入口待验证](https://andres-aguilar-dev.github.io/bonsai-island/) | 美术资产 · 技术实现 · AI 制作流程 | `P1-week-world-AndresA_Dev-2136607225519157538-2136607065917259776.mp4` |
 | [海边城市与街角物件 · 英文帖 · @TurtleBeeSharma](https://x.com/TurtleBeeSharma/status/2136515691012657409) | — | 美术资产 · 动画制作 | `P1-week-world-tonysongm1pr-2136341891931398524-2136341723370717184.mp4` |
@@ -510,7 +510,7 @@
 
 **仅源码**　[洛杉矶雨夜](../demos/rain-in-la/README.md) · [汀岸晚班车 · C 研究版](../demos/leafstorm-tram/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [Mud Wheels 越野天气 · Opus 5.6 · @mindblown_ai](https://x.com/mindblown_ai/status/2136566013315747911) | [站外入口待验证](https://mud-wheels.mindblown.ai) | 技术实现 · 动画制作 · AI 制作流程 | `P1-week-fx-mindblown_ai-2136566013315747911-2136561638065020928.mp4` |
 | [云隙光与水面小船 · @wardat_alrooh](https://x.com/wardat_alrooh/status/2135270675132903893) | — | 美术资产 · 动画制作 | `P1-week-fx-wardat_alrooh-2135270675132903893-2135270651950743552.mp4` |
@@ -566,7 +566,7 @@
 
 **仅源码**　[洛杉矶雨夜](../demos/rain-in-la/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [Detour 陆路与水上跟拍 · Opus 5.6 · @DhyanRajesh23](https://x.com/DhyanRajesh23/status/2136568950242803768) | [站外入口待验证](https://detour-game.pages.dev) | 技术实现 · 动画制作 · AI 制作流程 | `P1-week-camera-DhyanRajesh23-2136568950242803768-2136568366924226560.mp4` |
 | [Long Way Home 城市驾驶 · Astra 6.3 · @ankan_coder](https://x.com/ankan_coder/status/2134518261878530411) | [站外入口待验证](https://long-way-home-hooghly.trueoatmeal256.chatgpt.site) | 技术实现 · 美术资产 · AI 制作流程 | `P1-week-camera-ankan_coder-2134518261878530411-2134517759996481536.mp4` |
@@ -597,7 +597,7 @@
 
 **已下架**　[苔桥守望](../demos/mossbridge-watch/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [10 Seconds to Live 时间循环解谜 · 作者称 AI 制作，未注明版本 · @0x_mott](https://x.com/0x_mott/status/2118017334598124009) | [本仓试验 · 回声渡站](../experiments/README.md#echo) · [站外操作实测](https://10-seconds-to-live-kennethprintings-5733.vercel.app/) · 2026-12-21 首关移动、回溯并生成回声 | AI 制作流程 · 技术实现 | `P1-trial-level-0x_mott-2118017334598124009-2118016487327662080.mp4` |
 | [Dockside at Dawn 码头谜题扩关 · Gemini Helium · @chongdashu](https://x.com/chongdashu/status/2134692979327787337) | [本仓试验 · 折光灯港](../experiments/README.md#beacon) | 美术资产 · AI 制作流程 · 技术实现 | `P1-level-chongdashu-2134692979327787337-2134692512107520000.mp4` |
@@ -620,7 +620,7 @@
 
 **已下架**　[苔桥守望](../demos/mossbridge-watch/README.md) · [穿谷巡检](../demos/canyon-inspection/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [SUNEATER 护盾与激光 · Opus 5.6 · @MichaelH1203](https://x.com/MichaelH1203/status/2136326684886643017) | [站外入口待验证](https://suneater.huutran.dev) | 技术实现 · 动画制作 · AI 制作流程 | `P2-week-hud-MichaelH1203-2136326684886643017-2136326081540165632.mp4` |
 | [Flappy Modiji 暂停与换难度重开 · Gemini Helium · @NitinNotNeutral](https://x.com/NitinNotNeutral/status/2134344278264758654) | [站外操作实测](https://flappy-modiji-v2.vercel.app) · 2026-12-26 限速启动，暂停后断网，恢复、结算与重开 | AI 制作流程 · 技术实现 · 工程质量 | `P2-review-hud-NitinNotNeutral-2134344278264758654-2134343984088793088.mp4` |
@@ -642,7 +642,7 @@
 
 **展厅**　[红叶找春天](../demos/red-leaf-spring/README.md) · [独钓寒江雪](../demos/snow-river/README.md) · [走进秋天](../demos/autumn-walk/README.md) · [水琴](../demos/water-koto/README.md) · [唱片小镇](../demos/record-town/README.md) · [雨夜便利店](../demos/rain-store/README.md) · [末班地铁](../demos/last-train/README.md) · [星光游戏厅](../demos/neon-arcade/README.md) · [月亮船](../demos/moon-boat/README.md) · [冰上的灯](../demos/ice-lantern/README.md) · [摇一摇](../demos/snow-globe/README.md) · [火星游乐场](../demos/mars-playground/README.md) · [小蜗牛的星球](../demos/moss-ball/README.md) · [五桶蜂蜜](../demos/honey-path/README.md) · [石头巨人睡着了](../demos/stone-giant/README.md) · [嘘，小王子睡着了](../demos/hush-castle/README.md) · [太阳，等等我](../demos/hippo-run/README.md) · [转一转，江南](../demos/paper-fan/README.md) · [云上的小神社](../demos/cloud-shrine/README.md) · [小猫挤一挤](../demos/cat-nap/README.md) · [等末班车](../demos/last-bus/README.md) · [借一点火](../demos/ember-town/README.md) · [旧电脑里的小芽](../demos/old-screen/README.md) · [小红鸟和松树](../demos/snow-pine/README.md) · [水洼那边](../demos/puddle-hop/README.md) · [风来了](../demos/pinwheel-wind/README.md) · [鸟妈妈回家](../demos/beech-nest/README.md) · [星期六去野餐](../demos/picnic-list/README.md) · [海上的大个子](../demos/sea-giant/README.md) · [星星隧道](../demos/star-tunnel/README.md) · [雪地里长出了翅膀](../demos/snow-angels/README.md) · [一串会唱歌的果子](../demos/singing-fruit/README.md) · [天上的大鱼](../demos/sky-fish/README.md) · [开进花树的电车](../demos/blossom-tram/README.md) · [驮着家的老乌龟](../demos/turtle-house/README.md) · [飞机眨眨眼](../demos/dusk-plane/README.md) · [圆盘里的小池塘](../demos/deer-pond/README.md) · [对面也有一颗心](../demos/cocoa-window/README.md) · [小红点去哪儿](../demos/red-dot/README.md) · [小狐狸，看这里](../demos/fox-face/README.md) · [小狗陪我回家](../demos/walk-home/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [Megacity 都市侦探 · Opus 5.6 · @FxLegi57679](https://x.com/FxLegi57679/status/2136626986797940823) | [站外入口待验证](https://synagy.org/megacity) | 美术资产 · 技术实现 · AI 制作流程 | `P1-week-book-FxLegi57679-2136626986797940823-2136626681699790849.mp4` |
 | [意境短片制作尝试 · @fadeaway2024](https://x.com/fadeaway2024/status/2134981804453245141) | — | 美术资产 · 动画制作 · AI 制作流程 | `P1-week-book-fadeaway2024-2134981804453245141-2134980952279646208.mp4` |
@@ -672,7 +672,7 @@
 
 **仅源码**　[汀岸晚班车 · C 研究版](../demos/leafstorm-tram/README.md)
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [Brain Riot with OIIA 节奏演奏 · 未注明模型 · @CChang9909](https://x.com/CChang9909/status/2134563546742878481) | [站外操作实测](https://brain-riot-with-oiia.crystal323.chatgpt.site/) · 2026-12-21 按键推进至第 5 个音符 | 动画制作 · 声音设计 · 技术实现 | `P1-trial-sound-CChang9909-2134563546742878481-2134563441268674560.mp4` |
 | [圣诞雪景球音乐盒 · Gemini Helium · @devloperhs](https://x.com/devloperhs/status/2134358495701143691) | [本仓试验 · 雪夜铃屋](../experiments/README.md#bell) | 声音设计 · 动画制作 · AI 制作流程 · 技术实现 | `P1-sound-devloperhs-2134358495701143691-2134358349567401984.mp4` |
@@ -695,7 +695,7 @@
 
 暂无上架 Demo。
 
-| X 参考 | 相关作品 | 共用标签 | 本机视频 |
+| X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [二十个游戏开发参考站 · @theozguratillay](https://x.com/theozguratillay/status/2134227253055684950) | — | 技术实现 · 美术资产 | — |
 | [多人地图部署与在线对局 · Astra 6.3 · @ctnicholasdev](https://x.com/ctnicholasdev/status/2133212898059301289) | [本仓试验 · 双港调度](../experiments/README.md#isles) · [站外入口待验证](https://lblcks.io/FdRosUC) | AI 制作流程 · 技术实现 | `P2-review-engine-ctnicholasdev-2133212898059301289-2133212874155945984.mp4` |

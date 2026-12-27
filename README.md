@@ -21,12 +21,14 @@
 
 | 开发方向 | 先看什么 | 参考入口 |
 | --- | --- | --- |
-| [App 开发](docs/X-BY-USE.md#app-开发) | 从[唱片小镇](docs/practices/record-town.md)看创作结果写入网址，从[星期六去野餐](docs/practices/picnic-list.md)看清单与反馈 | 9 个方向 · 19 件上架作品 · 130 条 X 参考 · 95 段视频 |
-| [游戏开发](docs/X-BY-USE.md#游戏开发) | 从[星光游戏厅](docs/practices/neon-arcade.md)看抓取与重试，从[冰上的灯](docs/practices/ice-lantern.md)看滑行，从[小狗陪我回家](docs/practices/walk-home.md)看互动叙事 | 11 个方向 · 43 件上架作品 · 214 条 X 参考 · 123 段视频 |
+| [App 开发](docs/X-BY-USE.md#app-开发) | 从[唱片小镇](docs/practices/record-town.md)看创作结果写入网址，从[星期六去野餐](docs/practices/picnic-list.md)看清单与反馈 | 9 个方向 · 19 件上架作品 · 130 条 X 参考 · 95 段原片 |
+| [游戏开发](docs/X-BY-USE.md#游戏开发) | 从[星光游戏厅](docs/practices/neon-arcade.md)看抓取与重试，从[冰上的灯](docs/practices/ice-lantern.md)看滑行，从[小狗陪我回家](docs/practices/walk-home.md)看互动叙事 | 11 个方向 · 43 件上架作品 · 214 条 X 参考 · 123 段原片 |
 
-[完整 Demo 目录](docs/DEMO-LIST.md) · [近期站外实测与 X 补录](docs/X-AI-CASES.md#2026-12-26-在线实测与补录) · [P0 专项案例](docs/X-AI-CASES.md#2026-12-21-p0-专项检索) · [P1 专项案例](docs/X-AI-CASES.md#2026-12-21-p1-专项检索) · [P2 专项案例](docs/X-AI-CASES.md#2026-12-21-p2-专项检索) · [交互复查与在线体验](docs/X-AI-CASES.md#2026-12-21-交互复查) · [十项在线实测](docs/X-AI-CASES.md#2026-12-21-十项在线实测) · [视频与校验值](docs/REFERENCE-VIDEOS.md) · [X 原帖记录](docs/X-AI-CASES.md) · [灵感来源与许可](DEMO-SOURCES.md) · [规划](docs/PLAN.md) · [交接](docs/HANDOFF.md)
+上架数按方向统计，一件作品可同时出现在 App 和游戏中。复评只计实际验证过该方向的作品，含已下架作品。站外验收单独看 X 案例。
 
-方向名通往作品、原帖和视频清单。原型名通往典型接手动作，在本地打开链接即可操作。上架数按相关作品统计，复评数只包含实际验证过该方向的作品。两者可交叉，同一作品可用于多个方向。视频按文件去重，站外状态只看对应 X 案例。
+原片仅计按文件去重的 X 视频。本仓实操录屏和同屏合辑[另行归档](docs/HANDOFF.md#2026-12-27-从开发方向查到实际操作)。点击方向名查作品和原片，点击原型名可从指定动作接手。
+
+[完整 Demo 目录](docs/DEMO-LIST.md) · [只有一项原型的方向](docs/PRACTICE.md#只有一项原型的方向) · [原片与校验值](docs/REFERENCE-VIDEOS.md)
 
 <!-- directions -->
 
@@ -61,6 +63,15 @@
 | [游戏工程](docs/X-BY-USE.md#游戏工程) | [零点中继](experiments/index.html?mark=5.3#relay) · [双港调度](experiments/index.html?mark=7.3#isles) | 0 / 1 | 24 / 6 | P2 待补 |
 
 <!-- /directions -->
+
+<details>
+<summary>历次 X 检索、站外实测与作品来源</summary>
+
+- 专项检索　[P0 专项案例](docs/X-AI-CASES.md#2026-12-21-p0-专项检索) · [P1 专项案例](docs/X-AI-CASES.md#2026-12-21-p1-专项检索) · [P2 专项案例](docs/X-AI-CASES.md#2026-12-21-p2-专项检索)
+- 站外实测　[近期站外实测与 X 补录](docs/X-AI-CASES.md#2026-12-26-在线实测与补录) · [十项在线实测](docs/X-AI-CASES.md#2026-12-21-十项在线实测) · [交互复查与在线体验](docs/X-AI-CASES.md#2026-12-21-交互复查)
+- 来源与维护　[X 原帖记录](docs/X-AI-CASES.md) · [灵感来源与许可](DEMO-SOURCES.md) · [规划](docs/PLAN.md) · [交接](docs/HANDOFF.md)
+
+</details>
 
 ## 从参考到实操
 
