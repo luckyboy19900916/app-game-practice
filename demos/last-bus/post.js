@@ -12,7 +12,12 @@ export function eight(renderer) {
   const blur = shader('uniform float uFrom; void main() { vec3 c = vec3(0.); float k = 0.; for (int i = -6; i <= 6; i++) { float t = float(i) / 6.; float w = exp(-t * t * 2.5); vec3 s = texture2D(uT, vU + uD * t).rgb; if (uFrom >= 0.) s = max(s - uFrom, 0.); c += s * w; k += w; } gl_FragColor = vec4(c / k, 1.); }', { uT: u(), uD: u(new THREE.Vector2()), uFrom: u(0) });
   const C = EIGHT.map((h) => new THREE.Color(h)); const g = (c) => `vec3(${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})`;
   const lay = shader(`uniform sampler2D uG; uniform vec2 uSize; uniform float uFade;
-    float bayer(vec2 p) { vec2 q = mod(floor(p), 4.); int i = int(q.x) + int(q.y) * 4; float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.; for (int j = 0; j < 16; j++) if (j == i) return (m[j] + .5) / 16.; return .5; }
+    // Same 4x4 Bayer thresholds without a dynamically indexed fragment array.
+    float bayer(vec2 p) {
+      vec2 low = mod(floor(p), 2.);
+      vec2 high = mod(floor(p * .5), 2.);
+      return (8. * abs(low.x - low.y) + 4. * low.y + 2. * abs(high.x - high.y) + high.y + .5) / 16.;
+    }
     vec3 P(int i) { ${C.slice(0, 6).map((c, i) => `if (i == ${i}) return ${g(c)};`).join(' ')} return ${g(C[5])}; }
     float Lc(int i) { ${[0.07, 0.15, 0.26, 0.42, 0.64, 0.90].map((l, i) => `if (i == ${i}) return ${l.toFixed(2)};`).join(' ')} return 1.; }
     vec3 Q(int i) { if (i == 0) return ${g(C[0])}; if (i == 1) return ${g(C[6])}; if (i == 2) return ${g(C[7])}; return ${g(C[5])}; }

@@ -11,7 +11,12 @@ export function dots(renderer) {
   // soft away from the middle band, or (uFrom >= 0) only what is brighter than uFrom, spread wide
   const blur = shader('uniform vec2 uBand; uniform float uFrom; void main() { float r = uFrom >= 0. ? 1. : clamp(max((uBand.x - vU.y) / .30, (vU.y - uBand.y) / .34), 0., 1.); vec3 c = vec3(0.); float k = 0.; for (int i = -5; i <= 5; i++) { float t = float(i) / 5.; float w = exp(-t * t * 2.); vec3 s = texture2D(uT, vU + uD * t * r).rgb; if (uFrom >= 0.) s = max(s - uFrom, 0.); c += s * w; k += w; } gl_FragColor = vec4(c / k, 1.); }', { uT: u(), uD: u(new THREE.Vector2()), uBand, uFrom: u(-1) });
   const lay = shader(`uniform sampler2D uG; uniform vec2 uSize; uniform float uFade, uLevels;
-    float bayer(vec2 p) { vec2 q = mod(floor(p), 4.); float a = mod(q.x + q.y * 2., 4.); int i = int(q.x) + int(q.y) * 4; float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.; for (int j = 0; j < 16; j++) if (j == i) return m[j] / 16.; return 0.; }
+    // Same 4x4 Bayer thresholds without a dynamically indexed fragment array.
+    float bayer(vec2 p) {
+      vec2 low = mod(floor(p), 2.);
+      vec2 high = mod(floor(p * .5), 2.);
+      return (8. * abs(low.x - low.y) + 4. * low.y + 2. * abs(high.x - high.y) + high.y) / 16.;
+    }
     void main() { vec2 px = floor(vU * uSize) + .5; vec2 uv = px / uSize; vec3 c = texture2D(uT, uv).rgb + texture2D(uG, uv).rgb * .9; vec2 e = uv - .5; c *= 1. - dot(e, e) * .30; c = c / (1. + max(vec3(0.), c - .80) * .7); float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.08);
       c = floor(c * uLevels + bayer(px) * .999) / uLevels; gl_FragColor = vec4(c * uFade, 1.); }`, { uT: u(), uG: u(), uD: u(new THREE.Vector2()), uSize, uFade: u(1), uLevels: u(14) });
   const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(scene, cam); };
