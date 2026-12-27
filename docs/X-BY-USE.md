@@ -18,6 +18,8 @@
 
 视觉层次、组件风格与设计系统 · X 站外 · P0 待补 · 原生应用的同一套组件覆盖深浅色、动态字号和禁用状态。
 
+**本仓**　2 项原型 · 1 件上架 · 1 件该方向复评　**参考**　23 条 X 帖 · 15 段去重原片
+
 **本仓实践**　[星期六去野餐](practices/picnic-list.md)（模拟触控 · 复现误触）
 
 [本仓试验 · 四隅日常](../experiments/README.md#mosaic)　同屏观察四组组件，在注水时翻卡，水满后撤回，再换一张封面。 [9.67 秒对照](../experiments/index.html?mark=9.67#mosaic) · [源码](../experiments/mosaic.js)
@@ -58,6 +60,8 @@
 
 首次使用、首页、详情与返回路径 · X 站外 · P0 待补 · 从首次引导进入首页，再从详情返回原滚动位置。
 
+**本仓**　2 项原型 · 0 件上架 · 0 件该方向复评　**参考**　8 条 X 帖 · 7 段去重原片
+
 [本仓试验 · 沿途叫车](../experiments/README.md#trip)　从地图选车，沿蓝色路线跟拍接驾，停车后转入等候。 [31.6 秒对照](../experiments/index.html?mark=31.6#trip) · [源码](../experiments/trip.js)
 
 [本仓试验 · 巡音唱片](../experiments/README.md#album)　从双列唱片架展开一张封面，试着拖一半又放手，再把它收回原位。 [6 秒对照](../experiments/index.html?mark=6#album) · [源码](../experiments/album.js)
@@ -80,6 +84,8 @@
 ### 交互动效
 
 转场、触控反馈与可中断动画 · X 站外 · P0 待补 · 连续快速点击、滑动取消和减少动态效果三种状态都能正确收尾。
+
+**本仓**　1 项原型 · 5 件上架 · 5 件该方向复评　**参考**　23 条 X 帖 · 19 段去重原片
 
 **本仓实践**　[折页观察站](practices/folio-observatory.md)（模拟触控与逻辑测试） · [转一转，江南](practices/paper-fan.md)（模拟点按至结尾） · [对面也有一颗心](practices/cocoa-window.md)（模拟点按至结尾） · [小红点去哪儿](practices/red-dot.md)（模拟点按至结尾） · [候潮 · 岬角观察室](practices/tide-headland.md)（按键模拟与潮位测试）
 
@@ -121,6 +127,8 @@
 
 [Picorn 触控图层编辑与 PNG 导出](https://picorn.com/vector-editor) · [原帖](https://x.com/dt_sqr/status/2136122559183622653)。Picorn 访客页模拟触控新增矩形，撤销与重做使图层数 9 → 8 → 9。导出 PNG 解码后仍有矩形。
 
+**本仓**　1 项原型 · 7 件上架 · 7 件该方向复评　**参考**　9 条 X 帖 · 8 段去重原片
+
 **本仓实践**　[水琴](practices/water-koto.md)（按键模拟 · 唤醒与合奏） · [唱片小镇](practices/record-town.md)（点按模拟 · 地址写入） · [摇一摇](practices/snow-globe.md)（按键模拟 · 四季切换） · [转一转，江南](practices/paper-fan.md)（模拟点按至结尾） · [旧电脑里的小芽](practices/old-screen.md)（模拟点按至结尾） · [一串会唱歌的果子](practices/singing-fruit.md)（模拟点按至结尾） · [圆盘里的小池塘](practices/deer-pond.md)（模拟点按至结尾）
 
 [本仓试验 · 星印工坊](../experiments/README.md#vector)　从三个锚点画起，合并轮廓、减去前景，再导出带透明孔的图标。 [37 秒对照](../experiments/index.html?mark=37#vector) · [源码](../experiments/vector.js)
@@ -142,6 +150,8 @@
 ### 情绪与氛围
 
 舒缓节奏、环境声和动态壁纸 · X 站外 · P1 待补 · 带定时淡出、后台恢复和低耗电模式的助眠场景。
+
+**本仓**　1 项原型 · 9 件上架 · 7 件该方向复评　**参考**　33 条 X 帖 · 26 段去重原片
 
 **本仓实践**　[独钓寒江雪](practices/snow-river.md)（按键模拟 · 水位复位） · [云上的小神社](practices/cloud-shrine.md)（模拟点按至结尾） · [等末班车](practices/last-bus.md)（模拟点按至结尾） · [风来了](practices/pinwheel-wind.md)（模拟点按至结尾） · [飞机眨眨眼](practices/dusk-plane.md)（模拟点按至结尾） · [风中像素林](practices/wind-pixel-forest.md)（按键模拟与阵风测试） · [候潮 · 岬角观察室](practices/tide-headland.md)（按键模拟与潮位测试）
 
@@ -191,6 +201,8 @@
 
 角色表情、视线和会话回应 · X 站外 · P1 待补 · 语音可打断、离线可退回文字、可管理记忆的陪伴角色。
 
+**本仓**　1 项原型 · 1 件上架 · 2 件该方向复评　**参考**　13 条 X 帖 · 3 段去重原片
+
 **本仓实践**　[林间一瞥](PRACTICE.md#woodland-glimpse)（角色网格逻辑测试） · [小狐狸，看这里](practices/fox-face.md)（模拟点按 · 横屏边缘复测）
 
 [本仓试验 · 芽芽远足](../experiments/README.md#sprig)　选一只伙伴换装，去草地摇铃，再开车越过山坡。两次回家时核对奖励。 [62.1 秒对照](../experiments/index.html?mark=62.1#sprig) · [源码](../experiments/sprig.js)
@@ -221,6 +233,8 @@
 
 [Kobira 现金流报表与明细](https://kobira.vercel.app) · [原帖](https://x.com/only1phantom_/status/2134343770099298498)。Kobira 自定义日期区间，点日柱查看未付订单，改选无收支时段出现空状态。
 
+**本仓**　2 项原型 · 1 件上架 · 1 件该方向复评　**参考**　7 条 X 帖 · 7 段去重原片
+
 **本仓实践**　[星期六去野餐](practices/picnic-list.md)（模拟触控 · 复现误触）
 
 [本仓试验 · 会议室时间轴](../experiments/README.md#day)　用时间轴选房，遇到冲突后直接改订隔壁。 [24.3 秒对照](../experiments/index.html?mark=24.3#day) · [源码](../experiments/daylight.js)
@@ -243,6 +257,8 @@
 
 传感器、通知和跨设备操作 · X 站外 · P2 待补 · 锁屏小组件、通知跳转与权限被拒后的替代路径。
 
+**本仓**　2 项原型 · 1 件上架 · 1 件该方向复评　**参考**　6 条 X 帖 · 5 段去重原片
+
 **本仓实践**　[摇一摇](practices/snow-globe.md)（按键模拟 · 四季切换）
 
 [本仓试验 · 庭院灯语](../experiments/README.md#hearth)　从院外转一圈，切开屋顶找到客厅。选中后改变视角，试着操作灯和风扇，再去楼上。 [24.5 秒对照](../experiments/index.html?mark=24.5#hearth) · [源码](../experiments/hearth.js)
@@ -263,6 +279,8 @@
 ### 完整产品流程
 
 保存、分享、跨会话恢复与账户状态 · X 站外 · P2 待补 · 注册、授权、保存、重新登录恢复及订阅取消的完整流程。
+
+**本仓**　2 项原型 · 1 件上架 · 1 件该方向复评　**参考**　8 条 X 帖 · 5 段去重原片
 
 **本仓实践**　[唱片小镇](practices/record-town.md)（点按模拟 · 地址写入）
 
@@ -292,6 +310,8 @@
 规则、目标和可重复的操作循环 · X 站外 · P0 已验证 · 包含胜负、重试和策略变化的完整单局。
 
 [Gatecrash 弹球破砖 · Gemini Helium](https://afizs.github.io/ai-space/games/gatecrash) · [原帖](https://x.com/python_spaces/status/2136519393626722422)。Gatecrash 偏射丢球后调整挡板和时机，第 5 次尝试清除 1,484 块，点 PLAY AGAIN 重置。失败按单次丢球计。
+
+**本仓**　3 项原型 · 7 件上架 · 10 件该方向复评　**参考**　16 条 X 帖 · 10 段去重原片
 
 **本仓实践**　[苔桥守望](practices/mossbridge-watch.md)（模拟触控与穷举） · [雾里航路](PRACTICE.md#fog-harbour)（航线与触控逻辑测试） · [窗边的四个座位](PRACTICE.md#four-window-seats)（排列穷举与撤销测试） · [走进秋天](practices/autumn-walk.md)（长按模拟 · 跟随状态） · [雨夜便利店](practices/rain-store.md)（按键模拟 · 错选重试） · [星光游戏厅](practices/neon-arcade.md)（点按与按键模拟 · 滑落重试） · [五桶蜂蜜](practices/honey-path.md)（模拟点按至结尾） · [石头巨人睡着了](practices/stone-giant.md)（模拟点按至结尾） · [嘘，小王子睡着了](practices/hush-castle.md)（模拟点按至结尾） · [小猫挤一挤](practices/cat-nap.md)（模拟点按至结尾）
 
@@ -328,6 +348,8 @@
 
 拖拽、惯性、命中和碰撞反馈 · X 站外 · P0 待补 · 同一操作可调输入缓冲、加速度、命中停顿并对照手感。
 
+**本仓**　1 项原型 · 8 件上架 · 10 件该方向复评　**参考**　7 条 X 帖 · 6 段去重原片
+
 **本仓实践**　[渡影](PRACTICE.md#duying-puddle)（几何与状态测试） · [雾里航路](PRACTICE.md#fog-harbour)（航线与触控逻辑测试） · [穿谷巡检](PRACTICE.md#canyon-inspection)（飞行与投影测试） · [窗边的四个座位](PRACTICE.md#four-window-seats)（排列穷举与撤销测试） · [走进秋天](practices/autumn-walk.md)（长按模拟 · 跟随状态） · [星光游戏厅](practices/neon-arcade.md)（点按与按键模拟 · 滑落重试） · [月亮船](practices/moon-boat.md)（按键模拟 · 分段航行） · [冰上的灯](practices/ice-lantern.md)（拖动模拟 · 路线覆盖） · [小猫挤一挤](practices/cat-nap.md)（模拟点按至结尾） · [水洼那边](practices/puddle-hop.md)（模拟点按至结尾）
 
 [本仓试验 · 落地前一刻](../experiments/README.md#leap)　同一次按跳落在两条赛道上，改变下道能记住按键的时长，看是哪一帧改变了结果。 [6 秒对照](../experiments/index.html?mark=6#leap) · [源码](../experiments/leap.js)
@@ -349,6 +371,8 @@
 ### 角色与动画
 
 资产、绑定、动作状态和表情 · X 站外 · P1 待补 · 待机、跑跳、受击和落地之间可打断的连续动作。
+
+**本仓**　1 项原型 · 8 件上架 · 7 件该方向复评　**参考**　29 条 X 帖 · 8 段去重原片
 
 **本仓实践**　[林间一瞥](PRACTICE.md#woodland-glimpse)（角色网格逻辑测试） · [太阳，等等我](practices/hippo-run.md)（模拟点按至结尾） · [小红鸟和松树](practices/snow-pine.md)（模拟点按至结尾） · [海上的大个子](practices/sea-giant.md)（模拟点按至结尾） · [雪地里长出了翅膀](practices/snow-angels.md)（模拟点按至结尾） · [小狐狸，看这里](practices/fox-face.md)（模拟点按 · 横屏边缘复测） · [小狗陪我回家](practices/walk-home.md)（模拟点按至结尾）
 
@@ -393,6 +417,8 @@
 ### 场景与世界
 
 像素、纸艺、三维和横向探索 · X 站外 · P1 待补 · 用已归档的横向探索视频对照前中后景视差与遮挡，补可玩版本。
+
+**本仓**　1 项原型 · 13 件上架 · 9 件该方向复评　**参考**　61 条 X 帖 · 34 段去重原片
 
 **本仓实践**　[汀岸晚班车 · C 研究版](practices/leafstorm-tram.md)（分层实验与同帧对照） · [Saltmarsh 纸艺立体书](PRACTICE.md#saltmarsh-papercraft)（折叠与镜头逻辑测试） · [原初点云匣](PRACTICE.md#coastal-cairn-splat)（资产测试与模拟 WebGL） · [红叶找春天](practices/red-leaf-spring.md)（自动行走 · 竖屏补用方向键） · [小蜗牛的星球](practices/moss-ball.md)（模拟点按至结尾） · [借一点火](practices/ember-town.md)（模拟点按至结尾） · [鸟妈妈回家](practices/beech-nest.md)（模拟点按至结尾） · [天上的大鱼](practices/sky-fish.md)（模拟点按至结尾） · [驮着家的老乌龟](practices/turtle-house.md)（模拟点按至结尾）
 
@@ -472,6 +498,8 @@
 
 天气、水面、昼夜和粒子 · X 站外 · P1 待补 · 在同一场景切换天气强度，比较低端设备上的效果和帧耗。
 
+**本仓**　1 项原型 · 15 件上架 · 4 件该方向复评　**参考**　37 条 X 帖 · 23 段去重原片
+
 **本仓实践**　[汀岸晚班车 · C 研究版](practices/leafstorm-tram.md)（分层实验与同帧对照） · [渡影](PRACTICE.md#duying-puddle)（几何与状态测试） · [风中像素林](practices/wind-pixel-forest.md)（按键模拟与阵风测试） · [洛杉矶雨夜](practices/rain-in-la.md)（模拟相机操作与同帧对照）
 
 [本仓试验 · 余波街区](../experiments/README.md#pulse)　把追击者引进预警圈，利用毒雾、冰冻、冲击和火池清场。 [8.55 秒对照](../experiments/index.html?mark=8.55#pulse) · [源码](../experiments/pulse.js)
@@ -526,6 +554,8 @@
 
 跟随、视差、转场与取景 · X 站外 · P1 待补 · 有障碍遮挡时自动避让并平滑回到目标的跟随镜头。
 
+**本仓**　1 项原型 · 7 件上架 · 5 件该方向复评　**参考**　12 条 X 帖 · 10 段去重原片
+
 **本仓实践**　[Saltmarsh 纸艺立体书](PRACTICE.md#saltmarsh-papercraft)（折叠与镜头逻辑测试） · [穿谷巡检](PRACTICE.md#canyon-inspection)（飞行与投影测试） · [星星隧道](practices/star-tunnel.md)（模拟点按至结尾） · [开进花树的电车](practices/blossom-tram.md)（模拟点按至结尾） · [洛杉矶雨夜](practices/rain-in-la.md)（模拟相机操作与同帧对照）
 
 [本仓试验 · 回潮引路](../experiments/README.md#reach)　在磨坊开闸，进廊取火再回头点灯，过桥失败后从桥头继续。 [16.2 秒对照](../experiments/index.html?mark=16.2#reach) · [源码](../experiments/reach.js)
@@ -555,6 +585,8 @@
 
 目标递进、难度、奖励与解锁 · X 站外 · P1 待补 · 三关递进、失败回退、奖励解锁和存档续玩的完整闭环。
 
+**本仓**　2 项原型 · 1 件上架 · 1 件该方向复评　**参考**　4 条 X 帖 · 4 段去重原片
+
 **本仓实践**　[五桶蜂蜜](practices/honey-path.md)（模拟点按至结尾）
 
 [本仓试验 · 折光灯港](../experiments/README.md#beacon)　转镜引光，逐关点亮灯塔，再回到航图挑战最少步数。 [17.88 秒对照](../experiments/index.html?mark=17.88#beacon) · [源码](../experiments/beacon.js)
@@ -575,6 +607,8 @@
 ### 游戏 UI
 
 局内提示、操作面板和局外菜单 · X 站外 · P2 待补 · 可触控的背包、技能冷却、暂停、结算与商店。
+
+**本仓**　2 项原型 · 1 件上架 · 1 件该方向复评　**参考**　7 条 X 帖 · 7 段去重原片
 
 **本仓实践**　[苔桥守望](practices/mossbridge-watch.md)（模拟触控与穷举）
 
@@ -599,6 +633,8 @@
 ### 互动叙事与绘本
 
 角色、章节和故事推进 · X 站外 · P1 待补 · 带分支选择、章节回看和断点续读的故事。
+
+**本仓**　1 项原型 · 41 件上架 · 39 件该方向复评　**参考**　13 条 X 帖 · 10 段去重原片
 
 **本仓实践**　[红叶找春天](practices/red-leaf-spring.md)（自动行走 · 竖屏补用方向键） · [独钓寒江雪](practices/snow-river.md)（按键模拟 · 水位复位） · [走进秋天](practices/autumn-walk.md)（长按模拟 · 跟随状态） · [水琴](practices/water-koto.md)（按键模拟 · 唤醒与合奏） · [雨夜便利店](practices/rain-store.md)（按键模拟 · 错选重试） · [末班地铁](practices/last-train.md)（按键模拟 · 错票重选） · [星光游戏厅](practices/neon-arcade.md)（点按与按键模拟 · 滑落重试） · [月亮船](practices/moon-boat.md)（按键模拟 · 分段航行） · [冰上的灯](practices/ice-lantern.md)（拖动模拟 · 路线覆盖） · [摇一摇](practices/snow-globe.md)（按键模拟 · 四季切换） · [火星游乐场](practices/mars-playground.md)（模拟点按至结尾） · [小蜗牛的星球](practices/moss-ball.md)（模拟点按至结尾） · [五桶蜂蜜](practices/honey-path.md)（模拟点按至结尾） · [石头巨人睡着了](practices/stone-giant.md)（模拟点按至结尾） · [嘘，小王子睡着了](practices/hush-castle.md)（模拟点按至结尾） · [太阳，等等我](practices/hippo-run.md)（模拟点按至结尾） · [转一转，江南](practices/paper-fan.md)（模拟点按至结尾） · [云上的小神社](practices/cloud-shrine.md)（模拟点按至结尾） · [小猫挤一挤](practices/cat-nap.md)（模拟点按至结尾） · [等末班车](practices/last-bus.md)（模拟点按至结尾） · [借一点火](practices/ember-town.md)（模拟点按至结尾） · [旧电脑里的小芽](practices/old-screen.md)（模拟点按至结尾） · [小红鸟和松树](practices/snow-pine.md)（模拟点按至结尾） · [水洼那边](practices/puddle-hop.md)（模拟点按至结尾） · [风来了](practices/pinwheel-wind.md)（模拟点按至结尾） · [鸟妈妈回家](practices/beech-nest.md)（模拟点按至结尾） · [海上的大个子](practices/sea-giant.md)（模拟点按至结尾） · [星星隧道](practices/star-tunnel.md)（模拟点按至结尾） · [雪地里长出了翅膀](practices/snow-angels.md)（模拟点按至结尾） · [一串会唱歌的果子](practices/singing-fruit.md)（模拟点按至结尾） · [天上的大鱼](practices/sky-fish.md)（模拟点按至结尾） · [开进花树的电车](practices/blossom-tram.md)（模拟点按至结尾） · [驮着家的老乌龟](practices/turtle-house.md)（模拟点按至结尾） · [飞机眨眨眼](practices/dusk-plane.md)（模拟点按至结尾） · [圆盘里的小池塘](practices/deer-pond.md)（模拟点按至结尾） · [对面也有一颗心](practices/cocoa-window.md)（模拟点按至结尾） · [小红点去哪儿](practices/red-dot.md)（模拟点按至结尾） · [小狐狸，看这里](practices/fox-face.md)（模拟点按 · 横屏边缘复测） · [小狗陪我回家](practices/walk-home.md)（模拟点按至结尾）
 
@@ -626,6 +662,8 @@
 
 动作拟音、环境声与动态配乐 · X 站外 · P1 待补 · 随探索、紧张和胜利状态无缝切换的分层配乐。
 
+**本仓**　2 项原型 · 9 件上架 · 0 件该方向复评　**参考**　4 条 X 帖 · 5 段去重原片
+
 [本仓试验 · 雪夜铃屋](../experiments/README.md#bell)　给雪景球上弦，转动雪地，循着亮点敲到三处铃铛。 [12.4 秒对照](../experiments/index.html?mark=12.4#bell) · [源码](../experiments/bell.js)
 
 [本仓试验 · 榉木琴房](../experiments/README.md#actionkeys)　从两个斜角和正上方观察琴键、连杆和毡槌。按住一个键切换视角，再检验两指分开松开。 [8.2 秒对照](../experiments/index.html?mark=8.2#actionkeys) · [源码](../experiments/actionkeys.js)
@@ -644,6 +682,8 @@
 ### 游戏工程
 
 加载、性能、存档与跨平台交付 · X 站外 · P2 待补 · 弱网分包加载、暂停恢复、存档迁移和真机帧耗对照。
+
+**本仓**　2 项原型 · 0 件上架 · 1 件该方向复评　**参考**　24 条 X 帖 · 6 段去重原片
 
 **本仓实践**　[原初点云匣](PRACTICE.md#coastal-cairn-splat)（资产测试与模拟 WebGL）
 

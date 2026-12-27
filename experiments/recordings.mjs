@@ -1,6 +1,7 @@
 // Action-aligned timestamps for the matching local captures. Video and feedback stay on the device.
 export default {
   day: {
+    touch: "68f2d2e27ea2638b93b1674ae31d86fa4a80aea14ddc900190447ead760bd7f0",
     sha: "0b11efa4a05ae3b576a8c5d6a83b7644eb50fdbc78b15b245e8988633d8f5dd6",
     summary: "四组共 20 个可见观察点已在实操中逐项核对。手绘场景含线稿与绿光门牌、透视工位、桌椅与植物、太阳轨迹、夜间灯光。人物动作含讲解指图、点头举杯、打字、惊讶指牌、转身走向隔壁。楼层覆盖三张平面图、切换选房、分层余量、热力图悬停和夜间占用。预约覆盖填单、整段冲突、换房保留资料、确认刷新和撤销。冲突到指向隔壁，原片相隔 2.25 秒，本仓相隔 2.28 秒。笔触、角色造型和剪辑仍有差异，未验证平面图识别与多人预约。",
     pairs: [
@@ -68,6 +69,7 @@ export default {
     ]
   },
   beacon: {
+    extras: {"升降改造前": "30240fde1422bc171f4baf6f5eaaa06fbbbd5611e226b22a95cd690244263150"},
     sha: "45556365b04e8767d4cccc2b33f7966238603059a66645ad7bae44880bfeb82f",
     summary: "从转错到撤销，再从第一关走到八关三星。八个最佳步数依次是 2、3、4、3、4、5、4、6。四组 20 个观察点已核对。复评发现初版只有平面换色，后来增加了分光、金旗塔、升降台和阻断光束的闸门。录屏 37–42 秒有开闸、回落和再次接通。原片的推箱规则和受力不在评分内。",
     pairs: [
@@ -80,6 +82,7 @@ export default {
     ]
   },
   pulse: {
+    extras: {"首次实操": "c34fb1746c3cafcb976d992e88caa86cf1737fdd86938765260d4b11130f2b6b"},
     sha: "d5d063f7dc2242deea1d6e30d9b10c14736f13f0fd389d0df8a06df8b46fd6ae",
     summary: "四组共 20 个观察点对照通过。首次录制的最后一次冰封落空，仍可靠自动射击清场。改进后保留爆发峰值，用轮廓与血条标出烟团内活着的目标。此版首局 13.1 秒，清除 20 架、最高连击 13、余 3 格护盾。再开一局只引爆一次，暂停后继续，10.1 秒时清除 7 架后失败。实操由浏览器发送输入，无法推断真人胜率。",
     pairs: [
@@ -180,6 +183,7 @@ export default {
     ]
   },
   grid: {
+    extras: {"另一条走线": "262e9b8b83d884ad4ddc6321d79c68f48eee23759fa3e8a0b66bb8a6bab2662d"},
     sha: "7887d15228ed99f8503f1464d2e868b2d6acf55b9c0bd825debc55d198236c04",
     touch: "dbaa718127fcc0f0b123200500508578626a40a7f4edd806583575db6aeb51fb",
     summary: "只对照 X 原片 30–47 秒的白天发车与首弯。20 台车共用同一组赛道坐标，横向走线和制动由玩家控制。另试抢跑、不刹车和窄屏暂停。自动给油并辅助循弯，不代表完整车辆模拟，也不覆盖片头夜雨、碰撞剪辑或完整赛程。",
@@ -444,7 +448,7 @@ export default {
   dune: {
     sha: "73318e44dc3e85f2f12f124b482b2b0472ddb3f4b22463f587b9e8b0442e75e0",
     touch: "46d50e15d81e0b504012986bd2bec278a379c9d7d1e519357241001cacf6aaf2",
-    duel: "7b25c50dd4b7fa7cfa56c1b2df9fb09d9be59e10269c82d97afdc44a50fb04f7",
+    extras: {"只改一处落点": "7b25c50dd4b7fa7cfa56c1b2df9fb09d9be59e10269c82d97afdc44a50fb04f7"},
     summary: "两边按照建塔、升级、瞄准、最后一击对齐，X 原片有倒带和剪辑。右侧完整打完三波并重开。触屏版另有回收后空防失败。要比较同一局的两种结果，可看「只改一处落点」。",
     first: {
       sha: "f3b7be3c58b4d9e6071bb607514a78318818fb9a934fd27e6b8e1825ad175420",
@@ -845,7 +849,7 @@ export default {
   echo: {
     sha: "cf0972f6d885280e3fc266cd13e175bc8b63416357a7231d6d723e0c428a676e",
     touch: "2f9792f326ac9a3d9efd51244e436c73f8d0eae60b0e9a3de52f92ff01a15cde",
-    departures: "42b0718e07e7a7ec5b5cf563af0b5467c089e2ffb5bc1b595d5e315c9c732a57",
+    extras: {"两次出发": "42b0718e07e7a7ec5b5cf563af0b5467c089e2ffb5bc1b595d5e315c9c732a57"},
     summary: "先过两站，再在第三站看三轮脚步能不能同时点亮。对照原片的倒计时、上一轮残影和开门时机。最后踩着同一组回声，两次从 C 点去登船，中间只改出发时刻。",
     first: {
       sha: "79446ab52b0f64313256581204b33c22582129ae7f7d3dd01616653797ce26a0",
@@ -882,7 +886,7 @@ export default {
   isles: {
     sha: "a765b8db77d3fb103d31c6a455a87751e0ce088d00b6c0fd89f5855208ca4034",
     touch: "5fced4a689bdd1f86d789656b10234478f0e9b778d35629533b28dca4771b883",
-    duet: "e28c18ac8088a744a9357e8bd7617dd72efb3b5f9fc04da098c5629c9ed9691b",
+    extras: {"双端实操": "e28c18ac8088a744a9357e8bd7617dd72efb3b5f9fc04da098c5629c9ed9691b"},
     summary: "看列车进入同一处道岔时怎么等、谁付钱修桥、哪一刻结算。原片以多人地图为主，这里先看单人局。另片「双端实操」保留了同一浏览器两页同时确认、暂停、刷新重连与商量重开的过程。",
     first: {
       sha: "d0e2bd3f7c0afb65ec56295edf0cef83b4a91e4cc7b593b6d8e8947fcc05094f",

@@ -4,16 +4,18 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 START_PORT="${PORT:-8788}"
 
-exec python3 - "$ROOT" "$START_PORT" <<'PY'
+exec python3 - "$ROOT" "$START_PORT" "${1:-}" <<'PY'
 import functools
 import http.server
 import os
-import socket
-import socketserver
+from pathlib import Path
 import sys
 
 root = sys.argv[1]
 start_port = int(sys.argv[2])
+local_index = Path(sys.argv[3]).resolve() / "index.html" if sys.argv[3] else None
+if local_index and not local_index.is_file():
+    sys.exit(f"缺少本机目录 {local_index}，先用 node scripts/build-catalog.mjs 生成。")
 
 class PracticeHandler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {
@@ -49,7 +51,8 @@ def find_server(port_start):
     for port in range(port_start, port_start + 32):
         try:
             handler = functools.partial(PracticeHandler, directory=root)
-            return ReuseTCPServer(('127.0.0.1', port), handler), port
+            server = ReuseTCPServer(('127.0.0.1', port), handler)
+            return server, server.server_port
         except OSError:
             continue
     handler = functools.partial(PracticeHandler, directory=root)
@@ -62,6 +65,8 @@ url = f"http://127.0.0.1:{port}/"
 print(f"\n  App 与游戏开发实践库 · app-game-practice", flush=True)
 print(f"  Root : {root}", flush=True)
 print(f"  URL  : {url}", flush=True)
+if local_index:
+    print(f"  本机目录  {local_index.as_uri()}?port={port}", flush=True)
 print(f"  Stop : Ctrl+C\n", flush=True)
 try:
     server.serve_forever()

@@ -430,3 +430,47 @@ export const posts = {
 
 export const tracks = { app: 'App 开发', game: '游戏开发' };
 export const skills = ['美术资产', '动画制作', 'AI 制作流程', '声音设计', '技术实现', '工程质量'];
+
+// 展厅和离线总表共享检索。输入完整分类名时只在该分类查，避免“App 开发”被拆成两个无关的关键词。
+export function topicMatcher(query) {
+  const clean = text => text.toLowerCase().replace(/\s+/g, '');
+  const input = query.normalize('NFKC').trim().toLowerCase();
+  if (!input) return () => true;
+  const exact = clean(input);
+  const scope = Object.keys(topics).filter(id => {
+    const [track, label] = topics[id];
+    return clean(tracks[track]) === exact || clean(label) === exact;
+  });
+  if (scope.length) return id => scope.includes(id);
+  const words = input.split(/\s+/);
+  const labels = Object.fromEntries(Object.entries(topics).map(([id, [track, label, focus]]) =>
+    [id, [tracks[track], label, focus].join(' ').toLowerCase()]));
+  return (id, text) => words.every(word => labels[id].includes(word) || text.includes(word));
+}
+
+/** 同一行可能有多个帖子，一帖也可能对应多行视频。 */
+export function parseClips(markdown) {
+  const clips = [];
+  for (const row of markdown.split('\n')) {
+    const file = row.match(/`([^`]+\.mp4)`/)?.[1];
+    if (!file) continue;
+    const sources = [...row.matchAll(/\/status\/(\d+)/g)].map(m => m[1]);
+    const sha = row.match(/`([a-f0-9]{64})`/)?.[1];
+    clips.push({file, sources, sha});
+  }
+  return clips;
+}
+
+// 同方向的另一种做法。按原帖 ID 获取标题、入口和实测范围，秒数只定位原片。
+export const alternatives = {
+  motion: ['2136472649240818016', 8.62, '倒车时镜头切到俯视，车位仍在发光。和票卡旋转对照，转场中怎样让人一直认得操作目标？'],
+  creative: ['2132991409074704815', 18.24, '看地形画笔留下的轨迹。把平面轮廓编辑换成连续笔划，撤销一次应该退回多远？'],
+  mood: ['2124465696025547212', 20.53, '看溪边村落的季节变化。对照阁楼换景，天气和机位同时变化时，哪些环境状态应当保留？'],
+  companion: ['2134761108313698448', 32.89, '看角色说话时的嘴形和视线。和换装反馈对照，打断对话后怎样回到自然的待机姿势？'],
+  feel: ['2136487817970950423', 24, '从街头板球开始看挥棒与击球反馈。对照提前按跳，输入早一拍或晚一拍时怎样让玩家知道原因？'],
+  character: ['2134876932911305030', 34.94, '看滑板角色从腾空回到地面。对照前爪攀沿，落地前打断动作时如何保持接触点稳定？'],
+  world: ['2134398098067640321', 18, '看列车经过雪镇亮窗和站台。对照雨巷遮挡，运动中的前景怎样帮助判断远近和可走区域？'],
+  fx: ['2134717975403827332', 4.2, '同一街角从蓝调切到暖光。固定机位与路面，哪些反光和轮廓能让目标在暗处仍然清楚？'],
+  camera: ['2134860610647298402', 7, '看镜头跟着角色滑过高架与楼群。对照桥头跟随，近景遮挡时镜头应移开多远、何时回到角色？'],
+  book: ['2134713385057190123', 10.8, '看预告片里从日落到夜晚的城市。和回信分支对照，怎样靠场景认出已读章节？选章与续读另见站外操作记录。']
+};

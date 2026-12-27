@@ -1,9 +1,15 @@
 // Local packs add relative MP4 links here. Nothing is uploaded or fetched from a third party.
 const localFiles = {};
-const localReviews = {};
+const localLinks = {};
 const options=new URLSearchParams(location.search);
-// An explicit zero freezes the opening frame. An unmarked visit starts live.
-const requestedMark=options.has('mark')?Number(options.get('mark')):null;
+// Only return to this copy of the directory, never to an arbitrary URL.
+const back=options.get('back')?.match(/^(\?port=\d{1,5})?(#.*)?$/);
+function fromDirectory(href) {
+  if(!back)return href;
+  const target=new URL(href,location.href);
+  target.searchParams.set('back',back[0]);
+  return target.href;
+}
 const el=id=>document.getElementById(id);
 const video=document.querySelector('video');
 const canvas=el('canvas');
@@ -27,16 +33,16 @@ const handoff={
   hearth:'继续拖动、点标签或操作当前面板。0 返回院外，Z 撤销设备操作。',
   sprig:'点地面移动，或继续装扮。开车时按住加速，观察收星和回家后的累计。',
   glade:'点网边的亮结继续，或从灯下拖出光束。点桥面可改变行走方向，Z 回退。',
-  grid:'空格继续计时，已熄灯可直接点发车。比赛中横拖走线，按住 S 刹车。',
+  grid:'红灯时点暂停再继续，熄灯后点发车。比赛中横拖走线，按住刹车或 S 减速。',
   mosaic:'点各格继续操作，＋加水，左右键切换藏品，Z 可撤销。',
   loft:'拖动或按空格继续，点实物调亮度，T 定时，Z 撤销灯光。',
   leap:'点赛道或按空格接手，拖动下道缓冲重跑。Enter 复测，R 重置。',
-  reach:'方向键或点地面继续，E 操作，空格跳跃，R 回到检查点。',
+  reach:'点地面移动，点动作按钮或按 E 操作。点向上箭头或按空格跳跃。',
   album:'点唱片、短拖回弹、长拖退出。只记录选曲，没有播放音频。',
   ledger:'此处为临时账本。按 Enter 确认或 Esc 返回。点「重开账本」读回本机记录。',
   bell:'点发条或铃铛，拖动旋转，M 切换静音。回放不自动播放声音。',
   dune:'点石台、建塔或升级。点光羽再点落点，空格暂停，F 切换倍速，Z 切镜头。',
-  relay:'这里使用临时槽位，不改本机记录。点「重新进站」回到可持久保存的模式。',
+  relay:'点槽位选中，再点确认。这里使用临时槽位，点「重新进站」回到本机记录。',
   coil:'拖动前爪或用方向键，松开翻越，Z 回到上一层。',
   rain:'点地面或灯移动，靠近后按 E 操作，Z 撤销。',
   postcard:'点回答或物件，L 打开投递簿。当前接手用临时记录，回到封面可继续原先的书签。',
@@ -46,40 +52,38 @@ const handoff={
   agenda:'这里操作的是临时日程，点「重开日程」读回本机记录。',
   actionkeys:'按琴键或用 A 到 K 试音，1–3 换角，Enter 校验，M 静音。',
   satchel:'把悬浮物放进格子。B 开合，按 1–4 用风印驱雾、晶印搭桥。',
-  echo:'点浮筒或点船，R 录下脚步，空格暂停，拖时间条回看并接手。',
-  isles:'Enter 确认，1 / 2 选线，Esc 撤回。接手不加入双人局。'
+  echo:'点浮筒或点船。右上角暂停或继续，拖时间条回看并接手。',
+  isles:'点路线，再点下方按钮确认。键盘用 1 / 2 选线，Enter 确认。接手不加入双人局。'
 };
-const byTopic=new Map();
-for(const [key,item] of Object.entries(prototypes)){
-  if(!byTopic.has(item.category))byTopic.set(item.category,[]);
-  byTopic.get(item.category).push(key);
-}
-for(const track of ['App 开发','游戏开发']){
-  const menu=document.createElement('optgroup');
-  menu.label=track;
-  for(const [category,keys] of byTopic){
-    if(!category.startsWith(track))continue;
-    for(const key of keys)menu.append(new Option(category.split('/')[1].trim()+' · '+prototypes[key].heading,key));
-  }
-  el('switcher').append(menu);
-}
-el('switcher').onchange=e=>{
-  location.href=location.pathname+'#'+e.target.value;
+const switcher=el('switcher');
+switcher.onchange=e=>{
+  const jump=new URL(location.pathname+'#'+e.target.value,location.href);
+  if(back?.[1])jump.searchParams.set('back',back[1]);
+  location.href=jump;
 };
 function run(auto=false, moment=-1) {
   removeCanvas?.();
   preview=auto;
   el('replay').textContent=auto?'自己试':'看演示';
   const sample=moment>=0;
+  const mark=sample?prototypes[current].marks[moment][0]:null;
+  if(options.get('mark')!==(sample?String(mark):null)){
+    if(sample)options.set('mark',mark);
+    else options.delete('mark');
+    options.delete('first');
+    options.delete('pair');
+    const url=new URL(location.href);
+    url.search=options;
+    history.replaceState(null,'',url);
+  }
   el('reset').textContent=({day:'复位',beacon:'读档',ledger:'重开账本',relay:'重新进站',postcard:'回到封面',glance:'读回进度',agenda:'重开日程',isles:auto||sample?'单人重开':'重开本局'})[current]||'重置';
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let store=auto||sample?null:undefined;
-  if(localReviews[current]){
-    const mark=sample&&prototypes[current].marks[moment][0];
-    const originalMark=mark===requestedMark;
-    const pair=originalMark&&Number(options.get('pair'));
-    const first=originalMark&&options.get('first')==='1'?'&first=1':'';
-    el('local-review').querySelector('a').href=localReviews[current]+(sample?'#mark='+(pair||mark)+first:'');
+  const review=localLinks[prototypes[current].id]?.review;
+  if(review){
+    const pair=Number(options.get('pair'));
+    const first=options.get('first')==='1'?'&first=1':'';
+    el('local-review').querySelector('a').href=fromDirectory(review+(sample?'#mark='+(pair||mark)+first:''));
   }
   if(!sample){
     for(const btn of el('marks').children)btn.setAttribute('aria-pressed','false');
@@ -156,30 +160,39 @@ function display() {
   const key=location.hash.slice(1);
   current=Object.hasOwn(prototypes,key)?key:'day';
   const item=prototypes[current];
+  const local=localLinks[item.id];
+  switcher.value=current;
+  const option=switcher.selectedOptions[0];
+  const {track}=option.parentElement.dataset,{topic}=option.dataset;
+  const section=local?'#trials?track='+track+'&topic='+topic:'#'+track+'/'+topic;
+  el('directory').href=(local?'index.html'+(back?.[1]||''):'../index.html')+(back?.[2]||section);
+  el('directory').title=back?.[2]?'返回上次筛选':'返回'+item.category;
+  document.title=item.heading+' · '+item.category+' · 试验';
   const nav=document.querySelector('nav');
   nav.replaceChildren();
-  for(const name of byTopic.get(item.category)){
-    if(name===current)continue;
+  for(const {value:name,dataset} of switcher.options){
+    if(name===current||dataset.topic!==topic)continue;
     const peer=prototypes[name],link=document.createElement('a'),time=document.createElement('small');
     if(!nav.childNodes.length)nav.append('同类接手');
-    link.href='?mark='+peer.moment+'#'+name;
+    link.href=fromDirectory('?mark='+peer.moment+'#'+name);
     link.title=peer.use;
     time.textContent=peer.moment+' s';
     link.append(peer.heading,time);
     nav.append(link);
   }
-  el('switcher').value=current;
   el('evaluation').hidden=!item.assessment;
   el('evaluation').textContent=item.assessment||'';
   el('layout').classList.toggle('portrait',!!item.portrait);
   el('name').textContent=item.heading;
   canvas.setAttribute('aria-label',item.heading+'交互原型');
-  for(const k of ['category','keys','rating','result','gap'])el(k).textContent=item[k];
+  for(const k of ['category','keys','rating','result','gap','method','checkResult','next'])el(k).textContent=item[k];
+  el('assessment').open=false;
   el('source').textContent=item.credit;
-  el('code').href=item.source;
-  el('review').href='README.md#'+current;
-  el('implementation').hidden=!!localFiles[current];
-  el('local-review').hidden=!localReviews[current];
+  el('code').href=local?.code||item.source;
+  el('review').href=local?.record||'README.md#'+current;
+  el('office').hidden=current!=='day';
+  if(current==='day')el('office').href=local?.entry||item.entry;
+  el('local-review').hidden=!local?.review;
   el('post').href=item.post;
   el('site').hidden=!item.site;
   if(item.site)el('site').href=item.site;
@@ -205,7 +218,8 @@ function display() {
     };
     el('marks').append(btn);
   }
-  const selected=item.marks.findIndex(([time])=>time===requestedMark);
+  // An explicit zero freezes the opening frame. An unmarked visit starts live.
+  const selected=item.marks.findIndex(([time])=>String(time)===options.get('mark'));
   if(selected>=0)el('marks').children[selected].click();
   else run();
 }
@@ -214,7 +228,9 @@ el('file').onchange=()=>{
   if(objectURL)URL.revokeObjectURL(objectURL);
   objectURL=URL.createObjectURL(file);
   video.hidden=false;el('picker').hidden=true;video.src=objectURL;
-  el('marks').firstElementChild.click();
+  const selected=el('marks').querySelector('[aria-pressed=true]');
+  if(selected)video.currentTime=Number(options.get('mark'));
+  else el('marks').firstElementChild.click();
   el('file').value='';
 };
 video.onerror=()=>{video.hidden=true;el('picker').hidden=false;};

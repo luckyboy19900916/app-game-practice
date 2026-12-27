@@ -9,27 +9,59 @@
 <body>
   <header class="masthead">
     <div class="masthead-inner">
-      <div class="masthead-kicker">app-game-practice</div>
-      <h1>App 与游戏开发实践库</h1>
-      <p class="masthead-lead">
-        按开发任务找 Demo，亲手试一遍，再对照源码看实现方法、验证结果和改进方向。
-      </p>
-      <div class="library-nav">
-        <nav id="categories" class="filter-pills" aria-label="开发方向"></nav>
-        <label>细分方向 <select id="topic"></select></label>
-        <label>共用能力 <select id="skill"></select></label>
+      <div id="home-heading">
+        <div class="masthead-kicker">app-game-practice</div>
+        <h1>App 与游戏开发实践库</h1>
+        <p class="masthead-lead">选一个开发任务，从原型的关键动作接手，或打开 Demo 对照实测和源码。</p>
+        <div id="lookup" class="library-nav" hidden>
+          <label class="search">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input id="find" type="search" aria-label="搜索整个实践库" placeholder="查方向、案例、操作或 X 账号">
+          </label>
+        </div>
+        <p id="matches" role="status" hidden></p>
+        <div id="file-help" hidden>
+          <p>原型可以直接打开。要浏览完整展厅，在仓库根目录运行 <code>./serve.sh</code>，再打开终端打印的网址。</p>
+          <a class="btn-primary" href="./experiments/index.html">直接打开原型页 →</a>
+          <a id="file-back" href="#">← 全部方向</a>
+        </div>
+      </div>
+      <div id="track-heading" hidden>
+        <div class="masthead-bar">
+          <a id="back" href="#"><span aria-hidden="true">←</span> 全部方向</a>
+          <nav id="categories" class="filter-pills" aria-label="开发方向"></nav>
+        </div>
+        <div class="topic-heading">
+          <h1 id="heading" tabindex="-1"></h1>
+          <p id="focus" class="masthead-lead"></p>
+        </div>
+        <div class="library-nav">
+          <label>细分方向 <select id="topic"></select></label>
+          <label>共用能力 <select id="skill"></select></label>
+          <label class="search">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input id="search" type="search" aria-label="在当前方向搜索" placeholder="名称、操作、实现、标签、@账号或帖子 ID">
+          </label>
+        </div>
       </div>
     </div>
   </header>
 
   <main class="gallery-main">
-    <div class="library-info">
-      <p id="results" role="status"></p>
+    <nav id="directory" aria-label="按开发任务浏览"></nav>
+    <div id="collection" hidden>
+      <div class="library-info">
+        <div id="results" role="status"></div>
+        <button id="reset" type="button" hidden>清除筛选</button>
+      </div>
+      <p id="empty" hidden>当前方向没有匹配项。可以清除筛选，或切换细分方向。</p>
+      <section id="prototypes" class="lab" aria-label="链接可行性试验" tabindex="-1" hidden></section>
+      <h2 id="demos-heading" tabindex="-1">上架 Demo</h2>
+      <section id="gallery-grid" class="gallery-grid" aria-labelledby="demos-heading"></section>
       <details id="practice"><summary></summary><div></div></details>
       <details id="references"><summary></summary><div></div></details>
+      <button type="button" class="to-top" data-jump="heading">回到筛选 ↑</button>
     </div>
-    <section id="prototypes" class="lab" aria-label="链接可行性试验" hidden></section>
-    <section id="gallery-grid" class="gallery-grid" aria-label="作品目录"></section>
   </main>
 
   <footer class="gallery-footer">
@@ -90,6 +122,43 @@
   </dialog>
 
   <script src="./experiments/cases.js"></script>
-  <script type="module" src="./gallery.js"></script>
+  <script>
+    if (location.protocol !== 'file:') {
+      import('./gallery.js');
+    } else {
+      // 直接双击时不加载 ES 模块，目录与试验页由同一份分类数据生成。
+      const routes = {"app":{"ui":["UI 视觉设计","mosaic","tokens"],"nav":["页面与导航","trip","album"],"motion":["交互动效","ticket"],"creative":["创意交互","vector"],"mood":["情绪与氛围","loft"],"companion":["AI 与角色陪伴","sprig"],"data":["数据与信息展示","day","trace"],"device":["系统与设备能力","hearth","glance"],"flow":["完整产品流程","ledger","agenda"]},"game":{"play":["核心玩法","game","glade","grid"],"feel":["操作与手感","leap"],"character":["角色与动画","coil"],"world":["场景与世界","rain"],"fx":["光影与特效","pulse"],"camera":["镜头与运镜","reach"],"level":["关卡与成长","beacon","echo"],"hud":["游戏 UI","dune","satchel"],"book":["互动叙事与绘本","postcard"],"sound":["音效与音乐","bell","actionkeys"],"engine":["游戏工程","relay","isles"]}};
+      document.querySelector('#home-heading .masthead-lead').hidden = true;
+      document.getElementById('file-help').hidden = false;
+      const directory = document.getElementById('directory');
+      function showLocal() {
+        const [key, section] = location.hash.slice(1).split('?')[0].split('/');
+        const track = key === 'book' ? 'game' : Object.hasOwn(routes, key) ? key : '';
+        const area = key === 'book' ? 'book' : section;
+        document.getElementById('file-back').hidden = !track;
+        directory.classList.toggle('file-list', !!track);
+        directory.innerHTML = Object.entries(routes).filter(([id]) => !track || id === track).map(([id, map]) => {
+          const label = id === 'app' ? 'App 开发' : '游戏开发';
+          const groups = Object.entries(map);
+          const rows = groups.filter(([code]) => !Object.hasOwn(map, area) || code === area);
+          return `<section class="track" data-track="${id}">
+            <h2><a href="#${id}">${label}<small>${groups.length} 个方向</small><span>浏览全部 →</span></a></h2>
+            ${rows.map(([code, [name, ...keys]]) => {
+              const peers = keys.map(slug => prototypes[slug]);
+              return `<a class="topic-link file-topic" href="#${id}/${code}">
+                <span class="topic-name">${peers.length ? `<img src="./experiments/${peers[0].preview}" alt="">` : ''}${name}</span>
+                <span>${peers.length} 项原型</span>
+              </a>` + (track ? peers.map(r => `<a class="file-trial" href="./experiments/${r.compare}">
+                <strong>${r.heading} · ${r.moment} 秒接手 →</strong>${r.use}
+              </a>`).join('') : '');
+            }).join('')}
+          </section>`;
+        }).join('');
+        window.scrollTo(0, 0);
+      }
+      window.addEventListener('hashchange', showLocal);
+      showLocal();
+    }
+  </script>
 </body>
 </html>

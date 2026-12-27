@@ -7,6 +7,7 @@
 main{max-width:1800px;margin:0 auto;padding:24px clamp(14px,3.5vw,70px) 42px}
 header,nav,.row,section,.tools,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header{border-bottom:1px solid #c7c9c2;padding-bottom:18px}
+header .row{gap:14px;margin:0;font-size:14px}
 h1,h2,p,figure{margin:0}h1{font:bold clamp(23px,2.2vw,38px)/1.24 Georgia,"Songti SC",serif}h2{font-size:18px}
 header span,.muted,time,footer{font-size:13px;color:#656961}time{font-variant-numeric:tabular-nums}
 a{color:inherit;text-underline-offset:4px}button,.go{border:1px solid #b8bcb5;font-weight:600;line-height:1.4;font-family:inherit;font-size:14px;padding:9px 15px;border-radius:24px;cursor:pointer;color:inherit;background:white;text-decoration:none}
@@ -64,6 +65,8 @@ footer{margin:14px 0 0}small{color:#71756d}
  .tools button{min-height:38px}
 }
 @media(max-width:580px){
+ header .row{gap:10px;font-size:13px}
+ #take{padding:8px 11px}
  .portrait .pair:not(.overlay){gap:6px}
  #source-window.zoom{height:auto;aspect-ratio:9/16;border-radius:8px}
  .portrait video{height:auto;aspect-ratio:9/16;border-radius:8px}
@@ -75,7 +78,7 @@ footer{margin:14px 0 0}small{color:#71756d}
 </style>
 <main>
 <header><div><h1>实操同屏复核</h1><span id="desc">请用 build-local.mjs 在本机视频目录生成此页。</span></div>
-<div class="row"><a id="full">完整操作视频</a><a id="try" class="go">自己试一遍 ↗</a></div></header>
+<div class="row"><a id="full">完整录屏</a><a id="try">从头试</a><a id="take" class="go">接手操作</a></div></header>
 <nav id="segments" aria-label="对照场景"></nav>
 <div class="pair">
  <figure><div class="row"><strong><span id="source-name">原片</span>　<a id="author"></a></strong><time id="left"></time></div>
@@ -103,7 +106,7 @@ footer{margin:14px 0 0}small{color:#71756d}
 <summary>实操结果与差异</summary>
 <p id="assessment" hidden></p><p id="summary"></p>
 </details>
-<footer><p>两边按动作对齐，滑杆每步 0.04 秒。标记原片与本仓的差异后，可导出为 Markdown。</p><a id="take">到原型里接手操作 ↗</a></footer>
+<footer><p>两边按动作对齐，滑杆每步 0.04 秒。标记原片与本仓的差异后，可导出为 Markdown。</p></footer>
 <div class="row" id="extras"><a href="交互试验.html">全部原型</a></div>
 </main>
 <script type="application/json" id="config">/*REVIEW*/</script>
@@ -124,7 +127,14 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
       $('zoom').textContent=on?'显示完整原片':'放大手机画面';
     };
   }
-  $('full').href=clip;$('try').href=entry;$('take').href=compare;
+  const back=new URLSearchParams(location.search).get('back');
+  function withReturn(href){
+    if(!back)return href;
+    const url=new URL(href,location.href);
+    url.searchParams.set('back',back);
+    return url.href;
+  }
+  $('full').href=clip;$('try').href=withReturn(entry);$('take').href=withReturn(compare);
   $('author').href=post;$('author').textContent='@'+new URL(post).pathname.split('/')[1];
   $('summary').textContent=summary;
   for(const file of extras){
@@ -172,10 +182,28 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
   // Keep earlier office feedback attached to the same URL and chapter names.
   const storageKey=i=>(key==='day'?'office':key)+':review:'+pairs[i][0];
   let persistent=true;
-  const notes=pairs.map((_,i)=>{
-    try{return localStorage.getItem(storageKey(i))||'';}catch{persistent=false;return '';}
-  });
+  const notes=pairs.map(()=>'');
+  function refreshNotes(){
+    // A failed save leaves an in-memory draft. Never replace it with an older copy.
+    if(!persistent)return;
+    try{
+      notes.forEach((previous,i)=>{
+        const value=localStorage.getItem(storageKey(i))||'';
+        if(previous===value)return;
+        notes[i]=value;
+        buttons[i]?.toggleAttribute('data-note',!!value.trim());
+        if(i===idx){
+          $('notes').value=value;
+          $('info').textContent='已同步本机反馈';
+        }
+      });
+    }catch{persistent=false;$('info').textContent='关闭前请导出反馈'}
+  }
+  refreshNotes();
+  window.addEventListener('focus',refreshNotes);
+  window.addEventListener('storage',refreshNotes);
   $('export').onclick=()=>{
+    refreshNotes();
     const lines=['# '+title+'复核意见',''];
     pairs.forEach(([name,a,b],i)=>{
       if(notes[i].trim())lines.push('## '+name+'  ·  原片 '+a+' s'+(first?'  /  初版 '+first.shots[i][0]+' s':'')+'  /  实操 '+b+' s','',notes[i].trim(),'');
@@ -190,9 +218,9 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
     const [,a,b,name,match,diff]=pairs[i];
     const closest=marks.reduce((best,n)=>Math.abs(n-a)<Math.abs(best-a)?n:best);
     const mode=films[0]===source?'':'&first=1';
-    $('take').href=compare.replace(/mark=[^#]+/,'mark='+closest+(a===closest?'':'&pair='+a)+mode);
+    $('take').href=withReturn(compare.replace(/mark=[^#]+/,'mark='+closest+(a===closest?'':'&pair='+a)+mode));
     history.replaceState(null,'','#mark='+a+mode);
-    $('take').textContent='接手 '+closest+' 秒的原型操作 ↗';
+    $('take').textContent=closest+' 秒接手 →';
     $('time').min=-Math.floor(Math.min(3,leftAt(),b)*25)/25;
     $('time').max=Math.floor(Math.min(4,films[0].duration-leftAt(),films[1].duration-b)*25)/25;
     buttons.forEach((button,j)=>button.setAttribute('aria-current',String(i===j)));

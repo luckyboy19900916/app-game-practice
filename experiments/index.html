@@ -12,8 +12,9 @@ main{max-width:1370px;margin:auto;padding:22px 3vw 48px}
 header,.controls,nav,.row,.links,.marks{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header,.row,.controls{justify-content:space-between}
 header{border-bottom:1px solid var(--line);padding-bottom:19px}
-.brand{font-weight:700;font-size:15px;display:flex;align-items:center;gap:10px}
-.brand::before{content:"";width:24px;height:24px;border-radius:50%;background:linear-gradient(132deg,var(--ink) 45%,transparent 45% 53%,var(--ink) 53% 70%,transparent 70%),#b7dd72}
+.brand{font-weight:700;font-size:15px;display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand:hover{text-decoration:underline}
+.brand::before{content:"←";display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--lime);color:var(--ink);font-size:18px}
 #switcher{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 12px;font:inherit;color:inherit;max-width:100%}
 nav{margin-left:auto;justify-content:flex-end;gap:6px;color:var(--muted);font-size:13px}
 nav a{white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
@@ -62,6 +63,8 @@ video{width:100%;max-height:44vh;background:#17201d;border-radius:10px;display:b
 .insight{border-top:1px solid var(--line);padding-top:15px;margin-top:18px}
 .badge{display:inline-block;font-size:12px;padding:2px 9px;background:var(--lime);border-radius:5px;font-weight:600}
 .insight p{margin-top:10px;font-size:14px}
+#assessment{margin:12px 0}
+#assessment summary{cursor:pointer;color:#285d48;font-weight:600}
 #evaluation{border-left:3px solid #569376;padding-left:10px;font-variant-numeric:tabular-nums;color:#26543d;font-weight:600}
 #gap{color:var(--muted)}
 .tip{font-size:12px;color:var(--muted);border-top:1px solid var(--line);margin-top:22px;padding-top:14px}
@@ -79,7 +82,7 @@ video{width:100%;max-height:44vh;background:#17201d;border-radius:10px;display:b
 @media(max-width:420px){nav{gap:4px}nav a{font-size:12px;padding:8px}.controls button{font-size:13px;padding:8px 10px}}
 @media(max-width:365px){h1{font-size:21px}.controls,.controls .links{gap:5px}.controls button{padding:7px;font-size:12px}}
 @media(min-width:966px){
-  body:not(.solo) #layout.adaptive.portrait .play{max-width:min(420px,max(289px,calc((100dvh - 272px)*var(--ratio,.46))))}
+  body:not(.solo) #layout.portrait .play{max-width:min(420px,max(269px,calc((100dvh - 272px)*var(--ratio,.46))))}
   body:not(.solo) #layout.adaptive:not(.portrait) .play{max-width:max(518px,calc((100dvh - 200px)*var(--ratio,1)))}
 }
 body.solo header,body.solo aside,body.solo .tip,body.solo .how,body.solo .keys,body.solo .eyebrow{display:none}
@@ -94,9 +97,46 @@ body.solo .play{max-width:calc((100dvh - 77px)*var(--ratio,.533))}
 <body>
 <main>
   <header>
-    <div class="brand">App 与游戏开发实践库 <span style="color:#779087;font-weight:400">/ 试验</span></div>
+    <a class="brand" id="directory" href="../index.html">返回分类目录</a>
     <nav aria-label="接手同类案例"></nav>
-    <select id="switcher" aria-label="全部原型"></select>
+    <!-- Options generated from catalog.mjs by scripts/build-catalog.mjs. -->
+    <select id="switcher" aria-label="全部原型">
+      <optgroup label="App 开发" data-track="app">
+        <option value="mosaic" data-topic="ui">UI 视觉设计 · 四隅日常</option>
+        <option value="tokens" data-topic="ui">UI 视觉设计 · 暮色样式台</option>
+        <option value="trip" data-topic="nav">页面与导航 · 沿途叫车</option>
+        <option value="album" data-topic="nav">页面与导航 · 巡音唱片</option>
+        <option value="ticket" data-topic="motion">交互动效 · 晚风到岸</option>
+        <option value="vector" data-topic="creative">创意交互 · 星印工坊</option>
+        <option value="loft" data-topic="mood">情绪与氛围 · 炉边夜读</option>
+        <option value="sprig" data-topic="companion">AI 与角色陪伴 · 芽芽远足</option>
+        <option value="day" data-topic="data">数据与信息展示 · 会议室时间轴</option>
+        <option value="trace" data-topic="data">数据与信息展示 · 折线实验室</option>
+        <option value="hearth" data-topic="device">系统与设备能力 · 庭院灯语</option>
+        <option value="glance" data-topic="device">系统与设备能力 · 一瞥识字</option>
+        <option value="ledger" data-topic="flow">完整产品流程 · 方格小账</option>
+        <option value="agenda" data-topic="flow">完整产品流程 · 顺延日程</option>
+      </optgroup>
+      <optgroup label="游戏开发" data-track="game">
+        <option value="game" data-topic="play">核心玩法 · 琉璃潮汐</option>
+        <option value="glade" data-topic="play">核心玩法 · 引灯深林</option>
+        <option value="grid" data-topic="play">核心玩法 · 熄灯入弯</option>
+        <option value="leap" data-topic="feel">操作与手感 · 落地前一刻</option>
+        <option value="coil" data-topic="character">角色与动画 · 绒尾攀架</option>
+        <option value="rain" data-topic="world">场景与世界 · 雨巷灯市</option>
+        <option value="pulse" data-topic="fx">光影与特效 · 余波街区</option>
+        <option value="reach" data-topic="camera">镜头与运镜 · 回潮引路</option>
+        <option value="beacon" data-topic="level">关卡与成长 · 折光灯港</option>
+        <option value="echo" data-topic="level">关卡与成长 · 回声渡站</option>
+        <option value="dune" data-topic="hud">游戏 UI · 赤砂守望</option>
+        <option value="satchel" data-topic="hud">游戏 UI · 风盐行囊</option>
+        <option value="postcard" data-topic="book">互动叙事与绘本 · 风把信送到</option>
+        <option value="bell" data-topic="sound">音效与音乐 · 雪夜铃屋</option>
+        <option value="actionkeys" data-topic="sound">音效与音乐 · 榉木琴房</option>
+        <option value="relay" data-topic="engine">游戏工程 · 零点中继</option>
+        <option value="isles" data-topic="engine">游戏工程 · 双港调度</option>
+      </optgroup>
+    </select>
   </header>
   <div class="grid" id="layout">
     <section>
@@ -126,7 +166,15 @@ body.solo .play{max-width:calc((100dvh - 77px)*var(--ratio,.533))}
         <div class="row"><h2>可行性判断</h2><span class="badge" id="rating"></span></div>
         <p id="evaluation" hidden></p>
         <p id="result"></p><p id="gap"></p>
-        <p class="links" id="implementation"><a id="code" target="_blank" rel="noreferrer">实现源码 ↗</a><a href="README.md" id="review" target="_blank" rel="noreferrer">评估记录 ↗</a></p>
+        <details id="assessment">
+          <summary>实现方法、实测结果与改进方向</summary>
+          <p id="method"></p><p id="checkResult"></p><p id="next"></p>
+        </details>
+        <p class="links" id="implementation">
+          <a id="code" target="_blank" rel="noreferrer">实现源码 ↗</a>
+          <a href="README.md" id="review" target="_blank" rel="noreferrer">记录全文（Markdown）↗</a>
+          <a id="office" target="_blank" rel="noreferrer" hidden>全屏预约 ↗</a>
+        </p>
       </div>
     </aside>
   </div>

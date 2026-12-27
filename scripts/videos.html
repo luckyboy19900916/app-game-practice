@@ -1,148 +1,231 @@
 <!doctype html>
 <html lang="zh-CN">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>App 与游戏开发实践库 · 本机索引</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本机目录 · App 与游戏开发实践库</title>
 <style>
-*{box-sizing:border-box}body{max-width:1400px;margin:4vh auto;padding:0 18px;background:#142122;color:#f6f4ef;font:15px/1.6 system-ui}h1{margin:0;font-size:1.7rem}p,small{color:#bdcfcb}a{color:#9ae6d2}form,.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-select,input,button{font:inherit;background:#203533;color:white;border:1px solid #526663;border-radius:8px;padding:8px;max-width:100%}input{flex:1;min-width:min(100%,240px)}button{cursor:pointer}button[aria-pressed="true"]{background:#92d8c3;color:#132421;border-color:#92d8c3;font-weight:650}option{background:#142122}input::placeholder{color:#bdcfcb}
-.table-wrap{overflow-x:auto;border:1px solid #40534e;border-radius:8px;margin-top:12px}table{border-collapse:collapse;width:100%;min-width:680px}th,td{text-align:left;border-bottom:1px solid #40534e;padding:10px 12px;vertical-align:top;overflow-wrap:anywhere}th{background:#203533;font-weight:600;white-space:nowrap}td:first-child{min-width:210px}td:nth-child(2){min-width:110px}small{display:block}.muted{color:#bdcfcb}.export{font-size:.9em}.active{font-weight:650}output{display:block}
-#collections:not([hidden]){display:flex;gap:6px 20px;align-items:baseline;flex-wrap:wrap;margin:15px 0;padding:12px 0;border-block:1px solid #40534e}
-#collections a{white-space:nowrap;text-underline-offset:4px}#collections a:first-of-type{font-weight:650}
+:root{
+  --paper:#fffefa;--bg:#f4f2eb;--ink:#172e28;--green:#175440;--muted:#55675e;
+  --line:#d9ded3;--soft:#ecf2e8;--accent:#d9f299;--rust:#945018;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main,header>div{max-width:1396px;padding:0 clamp(14px,3vw,44px);margin:auto}
+header{background:var(--ink);color:var(--paper)}
+header>div,.row,.tools,nav,form,.actions,.meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+header>div{padding-block:21px;gap:12px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(19px,2.1vw,25px);letter-spacing:.025em;line-height:1.35}
+h2{font-size:19px;line-height:1.4}h3{font-size:17px}
+p,small,output{color:var(--muted)}
+a,button,input,select{font:inherit}
+button,select,input{border-radius:8px;color:var(--ink);background:var(--paper);border:1px solid #c3ccbf;padding:7px 10px;max-width:100%;min-width:0}
+button,select,summary{cursor:pointer}
+a{color:var(--green);font-weight:550;text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover,button:hover{color:#7b4214}
+:focus-visible{outline:3px solid #c96919;outline-offset:3px}
+summary{font-weight:600}small{display:block;font-size:13px}
+.brand{font-size:12px;color:var(--accent);letter-spacing:.18em}
+.tools{margin-left:auto;font-size:14px}
+.tools button{color:inherit;border-color:#587066;background:transparent}
+.tools button:hover{background:#364d44}
+nav{gap:4px;padding-top:18px;border-bottom:1px solid #cbd4c8}
+nav button{display:inline-flex;align-items:center;gap:7px;padding:10px 15px;border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;background:none;color:var(--muted);font-weight:550}
+nav button span{font-size:13px;font-variant-numeric:tabular-nums}
+nav button:is([aria-pressed=true],:hover){background:#e2ebdd;color:#174e3c;border-bottom-color:var(--green)}
+nav button[aria-pressed=true]{font-weight:700}
+#filters{margin-top:17px;gap:8px}
+#filters input{flex:1;min-width:min(100%,235px)}
+#extras{display:contents}
+#more,.switch-track{display:none}
+input::placeholder{color:#657467}
+#reset{border-color:transparent;background:none;font-size:14px}
+main{padding-bottom:42px}
+.row{justify-content:space-between}
+#summary{padding-block:15px;font-size:14px}
+#summary a{font-size:14px}
+#scope{border-left:3px solid #6c907a;padding:3px 14px;margin-bottom:16px;font-size:14px}
+#scope p{margin-top:5px}
+#empty{padding:42px 12px;text-align:center;background:var(--paper);border-radius:12px}
+#empty p{margin:8px 0 18px}
+.cols,.trials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px}
+.panel,article,dialog{background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.panel{min-width:0}
+.panel>.row{padding:16px 19px 13px;border-bottom:1px solid var(--line)}
+.panel h2{display:flex;gap:10px;align-items:center}
+.panel h2:before{display:block;content:"";width:11px;height:11px;background:var(--green);border-radius:3px;transform:rotate(12deg)}
+.panel.game h2:before{background:#c96b32;transform:rotate(45deg)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{text-align:left;padding:13px;overflow-wrap:anywhere;vertical-align:top}
+th{background:#eff1e9;color:#4b6153;font-size:13px;white-space:nowrap;font-weight:600}
+tbody tr+tr td{border-top:1px solid var(--line)}
+tbody tr:hover{background:#f5f8ee}
+.overview th,.overview td{vertical-align:middle;text-align:center;padding:0}
+.overview th{padding:7px 3px}
+.overview th:first-child,.overview td:first-child{text-align:left;padding-left:17px}
+.overview td:last-child,.overview th:last-child{padding-right:10px}
+.overview a{display:block;padding:11px 4px;min-width:34px;text-decoration:none;font-size:15px;font-variant-numeric:tabular-nums}
+.overview a:hover{background:#e5efdc;text-decoration:underline}
+.overview td:first-child a{font-weight:650}
+.overview .empty{color:#778178}
+.badge{font-size:12px;padding:3px 7px;border-radius:5px;white-space:nowrap;color:var(--rust);background:#fff0d9}
+.badge.ok{color:#1b583e;background:#e3efda}
+.foot{font-size:13px;line-height:1.85;margin:16px 2px}
+.list th{position:sticky;top:0;box-shadow:0 1px var(--line);z-index:1}
+.list th:first-child{border-top-left-radius:14px}
+.list th:last-child{border-top-right-radius:14px}
+.list td:first-child{font-weight:650;width:22%;font-size:15px}
+.list td:nth-child(2){width:15%}
+.list td small{margin-top:5px;font-weight:400}
+.list td details{margin-top:6px;color:var(--muted)}
+.list a,.list button{font-size:14px;font-weight:550}
+.list button{padding:3px 7px}
+.list .actions{gap:5px 12px}
+.list .file{font:12px/1.5 ui-monospace,monospace}
+article{overflow:hidden;padding:18px;display:grid;gap:14px}
+.trial-top{display:grid;gap:16px;grid-template-columns:38% 1fr}
+.cover{border-radius:9px;min-height:145px;background:#e8ebe4;display:grid;place-items:center;overflow:hidden}
+.cover img{display:block;width:100%;height:100%;max-height:180px;object-fit:contain}
+.meta{gap:4px 10px;color:var(--muted);font-size:13px}
+article h2{margin:5px 0}
+article p{font-size:14px}
+.actions{gap:7px 14px;line-height:1.9}
+.primary,.secondary{padding:7px 14px;border:1px solid transparent;display:inline-flex;align-items:center;line-height:1.6;font-weight:600;text-decoration:none;border-radius:8px}
+.primary,.primary:hover{color:white;background:var(--green)}
+.primary:hover{background:#277353}
+.secondary{background:var(--soft)}
+article details{padding-top:10px;border-top:1px solid var(--line);font-size:14px}
+article details p{margin:9px 0}
+details strong{color:var(--ink)}
+article summary{color:var(--green)}
+.other{padding:18px;font-size:14px}
+.other video{display:block;width:100%;margin-top:12px;max-height:36vh;aspect-ratio:16/9;object-fit:contain;background:#11201e;border-radius:9px}
+.other h3{margin:4px 0}
+.other .actions{margin-top:7px;font-size:14px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;padding-top:10px}
+.steps a{border:1px solid #c3ccbf;border-radius:7px;padding:4px 9px;text-decoration:none}
+.steps a:hover{background:var(--soft)}
+dialog{max-width:min(480px,94vw);padding:22px;color:inherit;width:100%;overflow-wrap:anywhere}
+dialog::backdrop{background:#0b211cb0}
+dialog form,dialog p,dialog code{margin-top:14px}
+dialog code{background:var(--soft);display:block;padding:8px 10px;user-select:all;border-radius:6px}
+dialog input{width:7em}
+.footage{border-top:1px solid var(--line);margin-top:12px;padding-top:8px;font-size:14px}
+#films{margin-top:12px}
+#films .row{padding-block:6px;border-top:1px solid var(--line);font-size:14px}
+#films a{display:block;padding:4px 2px}
+@media(max-width:1110px){
+  .cols{grid-template-columns:1fr}
+  .overview td:first-child{width:32%}
+  .switch-track{display:inline-block;background:transparent;color:var(--green);font-size:13px;border:0;text-decoration:underline;text-underline-offset:3px;padding:4px}
+  .trial-top{grid-template-columns:1fr}.cover{height:185px}
+}
+@media(max-width:800px){
+  .trials{grid-template-columns:1fr}
+  .tools{margin-left:0}
+  #filters input{min-width:0;flex:1 1 60%}
+  #filters select{flex:1 1 45%}
+  #more{display:inline-flex;align-items:center;justify-content:center;min-height:40px}
+  #more[aria-expanded=true]{background:var(--soft)}
+  #more[aria-expanded=false] ~ #extras{display:none}
+  .list,.list tbody,.list tr,.list td{display:block;width:auto!important}
+  .list thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .list td{border:none!important;padding:5px 0}
+  .list td:not(:first-child)::before{content:attr(data-label);font-size:12px;color:var(--muted);display:block}
+  .list tr{padding:15px}
+  .list tr+tr{border-top:1px solid var(--line)}
+  nav button{gap:4px;padding:8px 10px;font-size:14px}
+  .actions{gap:8px 14px}
+}
+@media(max-width:555px){
+  header>div{padding-block:11px;gap:8px}header svg{display:none}
+  header>div>div:first-of-type{display:flex;align-items:center;gap:10px}
+  h1{font-size:clamp(16px,4.7vw,19px)}
+  .brand{letter-spacing:.04em}
+  #summary{padding-block:11px;font-size:13px}
+  .overview .badge::before{content:'站外 '}
+  #scope{font-size:13px;margin-bottom:12px}
+  .tools{font-size:13px;gap:8px}
+  .tools button{padding:5px 8px}
+  nav{padding-top:7px}
+  nav button{padding:7px;line-height:1.4;flex-direction:column;flex:1;min-width:max-content;border-radius:7px}
+  nav button span{font-size:12px}
+  #filters{margin-top:12px;font-size:14px;gap:6px}
+  #filters :is(input,select){padding-inline:7px;min-height:40px}
+  #filters select{flex:1 1 44%}
+  #filters select#state{flex:1 1 58%}
+  .panel>.row{padding:11px 13px}
+  .overview,.overview tbody{display:block}
+  .overview thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .overview tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 9px 9px}
+  .overview tr+tr{border-top:1px solid var(--line)}
+  .overview td{border:none}
+  .overview td:first-child{grid-column:span 3;width:auto;padding-left:0}
+  .overview td:nth-child(2){grid-column:span 2;text-align:right}
+  .overview td:last-child{padding-right:0}
+  .overview td a,.overview td span.empty{padding:5px;display:block}
+  .overview td:nth-child(n+3) :is(a,span)::before{display:block;font-size:12px;color:var(--muted);content:attr(data-label)}
+  article,.other{padding:14px;gap:12px}
+  .trial-top{gap:10px}
+  .cover{min-height:0;height:auto;max-height:168px;aspect-ratio:16/9;justify-self:center;max-width:100%}
+  .cover img{max-height:168px}
+  #filters input::placeholder{font-size:13px}
+  .actions{font-size:14px;gap:8px 12px}
+}
 </style>
-<h1>App 与游戏开发实践库 · 本机索引</h1>
-<p>在 Demo 目录按实现方法、操作、评估结果或改进方向搜索，打开源码和复评记录。在 X 参考的「状态」里选「有本仓试验」，可以操作原型、查看原片与实操对照。站外验证单独统计。</p>
-<nav id="collections" aria-label="同屏评估" hidden><strong>同屏评估</strong></nav>
-<div class="tabs" role="group" aria-label="表格">
-<button type="button" data-mode="posts" aria-pressed="true">X 参考</button>
-<button type="button" data-mode="demos" aria-pressed="false">Demo 目录</button>
-<button type="button" data-mode="clips" aria-pressed="false">本机视频</button>
-</div>
-<div class="export">表格下载：<a href="X-参考总表.csv">X 参考 CSV</a> · <a href="Demo-目录总表.csv">Demo 目录 CSV</a></div>
-<form onsubmit="return false">
-<select aria-label="一级分类" id="track"><option value="">不限方向</option></select>
+</head>
+<body>
+<header><div>
+<svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="#d9f299" stroke-width="2.1" stroke-linejoin="round"><path d="M4 13 20 4 36 13 20 22Z" fill="#d9f299"/><path d="M4 20 20 29 36 20M4 27 20 36 36 27"/></svg>
+<div><div class="brand">本机目录</div><h1>App 与游戏开发实践库</h1></div>
+<div class="tools">
+<button id="movies" type="button" aria-haspopup="dialog">同屏合辑</button>
+<button id="exports" type="button" aria-haspopup="dialog">导出表格</button>
+<button id="server" type="button" aria-haspopup="dialog">展厅端口</button>
+</div></div></header>
+<main>
+<nav aria-label="目录视图">
+<button data-mode="directory">开发方向</button>
+<button data-mode="trials">原型</button>
+<button data-mode="demos">Demo</button>
+<button data-mode="posts">X 参考</button>
+<button data-mode="clips">原片</button>
+</nav>
+<form id="filters" role="search">
+<input id="q" aria-label="搜索" type="search" placeholder="查名称、操作、账号、ID 或文件" autocomplete="off">
+<button id="more" aria-controls="extras" aria-expanded="false" type="button">更多筛选</button>
+<select aria-label="一级分类" id="track"><option value="">全部分类</option></select>
 <select aria-label="二级分类" id="topic"></select>
+<div id="extras">
 <select aria-label="优先级" id="priority"><option value="">全部优先级</option><option>P0</option><option>P1</option><option>P2</option></select>
 <select aria-label="共用能力" id="skill"><option value="">全部标签</option></select>
 <select aria-label="状态" id="state"></select>
-<input type="search" placeholder="搜索名称、作品、账号、帖子 ID 或文件" aria-label="搜索">
+<button id="reset" type="button">清空筛选</button>
+</div>
 </form>
-<output aria-live="polite"></output>
-<div class="table-wrap"><table><thead></thead><tbody></tbody></table></div>
-<script>
-const {tracks,topics,skills,works,posts,clips,workRows,experiments,collections} = /*CATALOG*/;
-const track = document.querySelector('#track'), topic = document.querySelector('#topic'), skill = document.querySelector('#skill'), state = document.querySelector('#state'), search = document.querySelector('input');
-const buttons = [...document.querySelectorAll('[data-mode]')];
-const priority = document.querySelector('#priority');
-let mode='posts';
-const byId = new Map();
-for(const clip of clips) for(const id of clip.sources) {
-  if(!byId.has(id)) byId.set(id,[]);
-  byId.get(id).push(clip);
-}
-const workBySlug = new Map(workRows.map(w=>[w.slug,w]));
-const source = id => 'https://x.com/' + posts[id][0] + '/status/' + id;
-const link=(text,href)=>{const a=document.createElement('a');a.textContent=text;a.href=href;return a;};
-const nav=document.querySelector('#collections');
-for(const [name,page] of collections)nav.append(link(name,page));
-nav.hidden=!collections.length;
-const parts=(nodes)=>nodes.length?nodes.flatMap((x,i)=>i?[' · ',x]:[x]):['—'];
-const label=key=>tracks[topics[key][0]]+' / '+topics[key][1]+' · '+topics[key][3];
-function row(cells) {
-  const tr=document.createElement('tr');
-  for(const cell of cells){const td=document.createElement('td');td.append(...(Array.isArray(cell)?cell:[cell]));tr.append(td);}
-  return tr;
-}
-function inScope(keys){
-  return keys.some(key=>(!track.value || topics[key][0]===track.value) &&
-    (!topic.value || key===topic.value) && (!priority.value || topics[key][3]===priority.value));
-}
-function matches(keys,tags,text,...states){
-  return inScope(keys) && (!skill.value || tags.includes(skill.value)) && (!state.value || states.includes(state.value)) &&
-    text.toLowerCase().includes(search.value.trim().toLowerCase());
-}
-const onlineLink=post=>link(post[6]?'站外操作实测':'站外入口待验证',post[5]);
-function workLinks(linked, ids){
-  const nodes=linked.map(slug=>link(works[slug][0],workBySlug.get(slug).doc));
-  for(const id of ids){
-    const r=experiments[id];
-    if(!r)continue;
-    nodes.push(link('试验 · '+r.title,r.entry),link('动作对照',r.compare));
-    if(r.review)nodes.push(link('实操与反馈',r.review));
-  }
-  return parts(nodes);
-}
-function render(){
-  const body=document.querySelector('tbody'),head=document.querySelector('thead');
-  body.replaceChildren();head.replaceChildren();
-  const th=document.createElement('tr');
-  const headers=mode==='posts'?['X 参考名称','开发方向','共用标签','原帖与外部入口','本机视频','关联 Demo 与试验']:mode==='demos'?['作品','状态','开发方向','本仓评估','共用标签','关联 X 原帖','本机入口']:['参考视频','开发方向','共用标签','原帖与外部入口','关联 Demo 与试验','文件名'];
-  for(const h of headers){const e=document.createElement('th');e.textContent=h;e.scope='col';th.append(e);}
-  head.append(th);
-  if(mode==='posts'){
-    for(const [id,post] of Object.entries(posts)){
-      const [account,title,key,tags,linked,live,trial]=post;
-      const videos=byId.get(id)||[];
-      const verified=topics[key][6]===id;
-      const text=[source(id),account,title,live,trial,experiments[id]?.title,...tags,...linked.map(s=>works[s][0]),...videos.map(c=>c.file)].join(' ');
-      if(!matches([key],tags,text,videos.length?'video':'link',live&&'online',trial?'trial':live&&'untested',verified&&'verified',experiments[id]&&'prototype'))continue;
-      const sources=[link('@'+account,source(id))];
-      if(live)sources.push(onlineLink(post));
-      const entry=parts(sources);
-      if(trial){
-        const note=document.createElement('small');
-        note.textContent=(verified?'站外整项已验证 · ':'')+trial;
-        entry.push(note);
-      }
-      body.append(row([title,label(key),tags.join(' · '),entry,videos.length?parts(videos.map((c,i)=>link('视频 '+(i+1),c.path))):['未登记视频'],workLinks(linked,[id])]));
-    }
-  }else if(mode==='demos'){
-    for(const w of workRows){
-      const review=w.review && inScope(w.review.areas) ? w.review : null;
-      if(!matches(w.keys,w.tags,[w.title,w.slug,w.state,...w.tags,...w.keys.map(label),...w.sources,review?.method,review?.result,review?.use,review?.action,review?.next,review?.skills].join(' '),w.state,review&&'reviewed',review?.sample&&'sample'))continue;
-      const assessment=[];
-      if(review){
-        const note=document.createElement('small');
-        note.textContent=review.areas.map(k=>topics[k][1]).join('、')+' · '+review.result;
-        assessment.push(link((review.sample?'样板 · ':'')+review.method,review.path),note);
-      }
-      const entry=[link('说明',w.doc),link('源码',w.review.file)]; if(w.entry)entry.unshift(link('试玩',w.entry));
-      body.append(row([w.title,w.state,w.keys.map(label).join(' · '),assessment.length?assessment:'—',w.tags.join(' · '),parts(w.sources.map(id=>link('@'+posts[id][0],source(id)))),parts(entry)]));
-    }
-  }else{
-    for(const clip of clips){
-      const refs=clip.sources.map(id=>posts[id]),key=refs[0][2],tags=[...new Set(refs.flatMap(r=>r[3]))],linked=[...new Set(refs.flatMap(r=>r[4]))];
-      const title=refs.map(r=>r[1]).join(' / ');
-      if(!matches([key],tags,[title,clip.file,...clip.links,...clip.sources.map(id=>experiments[id]?.title),...linked.map(s=>works[s][0]),...tags].join(' '),'video'))continue;
-      const sources=refs.flatMap((r,i)=>[link('@'+r[0],clip.links[i]),...(r[5]?[onlineLink(r)]:[])]);
-      body.append(row([[link(title,clip.path)],label(key),tags.join(' · '),parts(sources),workLinks(linked,clip.sources),clip.file]));
-    }
-  }
-  const total=mode==='posts'?Object.keys(posts).length:mode==='demos'?workRows.length:clips.length;
-  document.querySelector('output').textContent='显示 '+body.children.length+' / '+total+(mode==='posts'?' 条 X 参考':mode==='demos'?' 个 Demo 目录（含非上架）':' 段本机视频')+(body.children.length?'':'。请调整筛选。');
-}
-function updateTopics(){
-  topic.replaceChildren(new Option('全部细分方向',''));
-  for(const [key,[parent,name]] of Object.entries(topics))if(!track.value||track.value===parent)topic.add(new Option(name,key));
-  render();
-}
-function setMode(next){
-  mode=next;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
-  state.replaceChildren(new Option('全部状态',''));
-  if(mode==='posts'){
-    for(const [value,name] of Object.entries({prototype:'有本仓试验',online:'有站外入口',trial:'站外有操作实测',verified:'站外整项已验证',untested:'入口待验证',video:'有本机视频',link:'无本机视频'}))state.add(new Option(name,value));
-  }
-  else if(mode==='demos'){
-    for(const s of ['展厅','已下架','仅源码'])state.add(new Option(s,s));
-    state.add(new Option('本仓已复评','reviewed'));
-    state.add(new Option('实践样板','sample'));
-  }
-  state.hidden=mode==='clips';render();
-}
-for(const [key,name] of Object.entries(tracks))track.add(new Option(name,key));
-for(const tag of skills)skill.add(new Option(tag,tag));
-buttons.forEach(b=>{b.textContent+=' '+(b.dataset.mode==='posts'?Object.keys(posts).length:b.dataset.mode==='demos'?workRows.length:clips.length);b.onclick=()=>setMode(b.dataset.mode);});
-track.onchange=updateTopics; topic.onchange=priority.onchange=skill.onchange=state.onchange=search.oninput=render;
-updateTopics(); setMode('posts');
-</script>
+<div id="summary" class="row"><output tabindex="-1" aria-live="polite"></output><a id="back" href="#directory">所有方向</a></div>
+<details id="scope" hidden><summary></summary><p></p></details>
+<div id="content"></div>
+<section id="empty" hidden><h2>没有符合条件的条目</h2><p>可以换个关键词，或清空筛选后再选方向。</p><button class="primary" type="button">清空筛选</button></section>
+<p class="foot"></p>
+</main>
+<dialog id="collections" aria-labelledby="collections-name">
+<div class="row"><h2 id="collections-name">同屏评估合辑</h2><button type="button">关闭</button></div><div id="films"></div>
+</dialog>
+<dialog id="downloads" aria-labelledby="downloads-name">
+<div class="row"><h2 id="downloads-name">导出本机目录</h2><button type="button">关闭</button></div>
+<p class="actions"><a href="X-参考总表.csv" download>X 参考 CSV</a><a href="Demo-目录总表.csv" download>Demo 目录 CSV</a></p>
+<p>导出完整表格，保留来源、关联和验证记录。</p>
+</dialog>
+<dialog id="setup" aria-labelledby="setup-name">
+<div class="row"><h2 id="setup-name">从本机展厅启动 Demo</h2><button type="button">关闭</button></div>
+<p>在仓库目录启动展厅。打开终端打印的本机目录地址会自动带入端口，也可在下方填写实际端口。</p>
+<code>./serve.sh ~/demo-references</code>
+<form><label>端口号 <input type="number" min="1" max="65535" required placeholder="8788"></label><button class="primary">使用端口</button></form>
+<p>原片、同屏复核和原型可直接在本机打开。</p>
+</dialog>
+<script type="application/json" id="catalog">/*CATALOG*/</script>
+<script src="videos.js"></script>
+</body>
 </html>
