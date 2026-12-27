@@ -15,8 +15,9 @@ const video=document.querySelector('video');
 const canvas=el('canvas');
 let current, preview, removeCanvas, objectURL;
 const scenes={day:daylight,ticket:(_,reduce)=>ticket(reduce),game:(_,reduce)=>shards(reduce),
-  trip,vector,beacon,pulse,hearth,sprig,glade,grid,mosaic,loft,leap,reach,album,ledger,bell,dune,relay,coil,rain,postcard,tokens,glance,trace,agenda,actionkeys,satchel,echo,isles};
+  trip,vector,beacon,pulse,hearth,sprig,glade,grid,mosaic,loft,leap,reach,album,ledger,bell,dune,relay,coil,rain,postcard,tokens,glance,trace,agenda,actionkeys,satchel,echo,isles,park,terra,brook,ember,bat,skate,trestle,prism,span,lastlight};
 const artwork={
+  ember:[keeperTexture],
   reach:['art/glen.webp','art/fjord.webp','art/tide.webp'],
   album:['art/covers-a.webp','art/covers-b.webp'],
   tokens:['art/night-studio.webp'],
@@ -58,7 +59,9 @@ const handoff={
 const switcher=el('switcher');
 switcher.onchange=e=>{
   const jump=new URL(location.pathname+'#'+e.target.value,location.href);
-  if(back?.[1])jump.searchParams.set('back',back[1]);
+  const sameTopic=prototypes[e.target.value].category===prototypes[current].category;
+  const origin=sameTopic?back?.[0]:back?.[1];
+  if(origin)jump.searchParams.set('back',origin);
   location.href=jump;
 };
 function run(auto=false, moment=-1) {
@@ -89,7 +92,7 @@ function run(auto=false, moment=-1) {
     for(const btn of el('marks').children)btn.setAttribute('aria-pressed','false');
     el('moment').textContent='';
   }
-  el('how').textContent=sample?handoff[current]:prototypes[current].how;
+  el('how').textContent=sample ? (prototypes[current].handoff || handoff[current]) : prototypes[current].how;
   if(!auto&&!sample) {
     try {store=window.localStorage;} catch { /* private browsing, keep in memory */ }
   }
@@ -121,7 +124,7 @@ function run(auto=false, moment=-1) {
       let frozen=true;
       const {tick,down,key,blur}=view;
       // Do not move the saved target when a mouse crosses the stage on the way to a control.
-      if(current==='dune'&&view.state.aim){
+      if(view.hover && (current!=='dune' || view.state.aim)){
         const {hover}=view;
         view.hover=p=>!frozen&&hover(p);
       }
@@ -129,7 +132,7 @@ function run(auto=false, moment=-1) {
       view.down=p=>{frozen=false;down(p);};
       view.blur=()=>{if(!frozen)blur();};
       view.key=(k,repeat,e)=>{
-        if(frozen && k===' '&&!['beacon','sprig','glade','leap','reach','album','ledger','bell','dune','relay','coil','rain','postcard','tokens','glance','trace','agenda','actionkeys','satchel','echo','isles'].includes(current)&&(current!=='grid'||view.state.mode!=='go')){frozen=false;return true;}
+        if(frozen && k===' '&&['ticket','game','trip','vector','pulse','hearth','grid','mosaic','loft'].includes(current)&&(current!=='grid'||view.state.mode!=='go')){frozen=false;return true;}
         const handled=key(k,repeat,e);
         if(handled)frozen=false;
         return handled;
@@ -141,7 +144,7 @@ function run(auto=false, moment=-1) {
     const tick=view.tick, name=current;
     removeCanvas=mount(canvas,{
       get w(){return view.w;}, get h(){return view.h;},
-      resize:view.resize, draw:view.draw, describe:view.describe,
+      maxDpr:view.maxDpr, resize:view.resize, draw:view.draw, describe:view.describe, dispose:view.dispose,
       down(){run();},move(){},up(){},blur(){},
       key(k){if(k==='Escape')run();return true;},
       tick(dt) {

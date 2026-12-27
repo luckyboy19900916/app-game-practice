@@ -69,7 +69,7 @@ const library = {
 };
 
 const choices = {
-  directory:{single:'单一原型', multiple:'多项原型', pending:'站外待补', verified:'站外已验证', noDemo:'无上架作品'},
+  directory:{paired:'新增对照', multiple:'多项原型', pending:'站外待补', verified:'站外已验证', noDemo:'无上架作品'},
   trials:{review:'有同屏复核', noReview:'缺同屏复核'},
   demos:{展厅:'展厅', 已下架:'已下架', 仅源码:'仅源码', reviewed:'本仓已复评', sample:'实践样板'},
   posts:{prototype:'有本仓试验', online:'有站外入口', trial:'站外有操作实测', verified:'站外整项已验证',
@@ -103,6 +103,8 @@ function restore() {
   const [page, search] = location.hash.slice(1).split('?');
   const params = new URLSearchParams(search);
   mode = Object.hasOwn(choices, page) ? page : 'directory';
+  // Keep old bookmarks on the same ten directions after they gained a second prototype.
+  if (mode === 'directory' && params.get('state') === 'single') params.set('state', 'paired');
   const [group, area] = page.split('/');
   if (topics[area]?.[0] === group) {
     mode = 'trials';
@@ -220,7 +222,7 @@ function related(ids) {
   return actions(links);
 }
 
-function showTrial(r) {
+function showTrial(r, selected) {
   const {id, title, key, moment, marks} = r;
   const shot = element('img');
   shot.alt = title + '，从 ' + moment + ' 秒接手';
@@ -252,7 +254,7 @@ function showTrial(r) {
   card.dataset.key = key;
   content.append(card);
   const area = posts[id][2];
-  if (topic.value === area && alternatives[area] && library.trials.filter(row => row.keys.includes(area)).length === 1) {
+  if (topic.value === area && selected.length > 1 && alternatives[area]?.[0] === id) {
     const [other, time, question] = alternatives[area];
     const file = postFiles(other)[0];
     const preview = element('video');
@@ -260,9 +262,12 @@ function showTrial(r) {
     preview.preload = 'metadata';
     preview.setAttribute('aria-label', posts[other][1] + '，从 ' + time + ' 秒播放');
     preview.src = file.path + '#t=' + time;
-    content.append(element('aside', 'panel other', element('small', '', '同方向 X 参考 · 尚未制作原型'),
+    const paired = selected.filter(row => row.data.key !== key);
+    content.append(element('aside', 'panel other', element('small', '', '对照两种做法 · ' + title),
       element('h3', '', posts[other][1]), element('p', '', question), preview,
-      actions([link('看原片 ' + time + ' 秒处', preview.src), ...sourceLinks(other)])));
+      actions([link(title + ' · ' + time + ' 秒接手', '交互试验.html?mark=' + time + '#' + key),
+        ...paired.map(({data}) => link(data.title + ' · ' + data.moment + ' 秒接手', data.compare)),
+        link('看原片 ' + time + ' 秒处', preview.src), ...sourceLinks(other)])));
   }
 }
 
@@ -356,7 +361,7 @@ function render() {
       demos.filter(w => w.data.review.areas.includes(key)).length, posts.length, videos.length];
     const totalTrials = library.trials.filter(inArea).length;
     const states = [topics[key][6] ? 'verified' : 'pending',
-      totalTrials === 1 && 'single', totalTrials > 1 && 'multiple',
+      alternatives[key] && 'paired', totalTrials > 1 && 'multiple',
       !library.demos.some(w => inArea(w) && w.data.entry) && 'noDemo'];
     const first = trials.length ? 'trials' : demos.length ? 'demos' : posts.length ? 'posts' : 'clips';
     groups.push({key, counts, states, first, demoCount:demos.length});
@@ -392,7 +397,7 @@ function render() {
   if (mode === 'directory') showDirectory(selected);
   else if (mode === 'trials') {
     content.className = 'trials';
-    for (const row of selected) showTrial(row.data);
+    for (const row of selected) showTrial(row.data, selected);
   } else {
     const rows = selected.map(row => mode === 'demos' ? workRow(row.data, reviewed(row))
       : mode === 'posts' ? postRow(row.data) : clipRow(row.data, row.tags));

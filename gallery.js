@@ -188,11 +188,17 @@ function renderGrid() {
       </a>
     </article>`).join('');
 
-  if (selected && matches.length === 1 && !skill.value && !query && alternatives[selected]) {
+  if (selected && matches.length > 1 && !skill.value && !query && alternatives[selected]) {
     const [id, seconds, prompt] = alternatives[selected];
+    const handoffs = matches.map(r => {
+      const time = r.id === id ? seconds : r.moment;
+      return `<a href="${trialLink('index.html?mark=' + time + '#' + r.slug)}" target="_blank" rel="noopener">${r.heading} · ${time} 秒接手 ↗</a>`;
+    });
     lab.insertAdjacentHTML('beforeend', `<details class="other">
-      <summary>同方向 X 参考 · ${posts[id][1]} · ${seconds} 秒</summary>
-      <p>${prompt}</p>${postLink([id, posts[id]])}
+      <summary>两种做法怎么比 · ${topics[selected][1]}</summary>
+      <p>${prompt}</p>
+      <div class="trial-actions">${handoffs.join('')}</div>
+      ${postLink([id, posts[id]])}
     </details>`);
     lab.querySelector('.other').ontoggle = event => {
       if (event.target.open) showVideoNames(event.target);

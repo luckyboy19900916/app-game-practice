@@ -46,12 +46,30 @@ function sceneWidth(wrap){
 function mount(canvas, scene) {
   const c = canvas.getContext('2d');
   const live = document.getElementById('live');
-  let frame, prev, message = '', moved = false;
+  const events = new AbortController();
+  let frame, prev, message = '', moved = false, detached = false, unsupported = false;
   function paint() {
+    if (detached) return;
     moved = false;
     c.setTransform(canvas.width / scene.w, 0, 0, canvas.height / scene.h, 0, 0);
     c.lineJoin = c.lineCap = 'round';
-    scene.draw(c);
+    if (!unsupported) {
+      try { scene.draw(c); }
+      catch (error) {
+        if (error.name !== 'WebGLUnavailable') throw error;
+        // A hidden scene must not handle controls or write a new bookmark.
+        events.abort();
+        unsupported = true;
+      }
+    }
+    if (unsupported) {
+      const size = Math.min(24, scene.w / 23);
+      box(c, 0, 0, scene.w, scene.h, 0, '#172e28');
+      label(c, '此场景需要 WebGL 2', scene.w / 2, scene.h / 2 - size, size, '#fffefa', 600, 'center');
+      label(c, '请开启硬件加速后重试，或查看同屏录屏。', scene.w / 2, scene.h / 2 + size, size * .85, '#d4efce', 500, 'center');
+      live.textContent = '此场景需要 WebGL 2，请开启硬件加速后重试。';
+      return;
+    }
     const next = scene.describe();
     if (next !== message) { live.textContent = message = next; }
   }
@@ -63,7 +81,7 @@ function mount(canvas, scene) {
     const width=wrap.clientWidth;
     if(!width)return;
     canvas.style.aspectRatio = scene.w + ' / ' + scene.h;
-    const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    const dpr = Math.min(scene.maxDpr ?? 2.5, window.devicePixelRatio || 1);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(width * dpr * scene.h / scene.w);
     paint();
@@ -75,7 +93,6 @@ function mount(canvas, scene) {
     const r = canvas.getBoundingClientRect();
     return {id:e.pointerId, shift:e.shiftKey, x:(e.clientX - r.left) * scene.w / r.width, y:(e.clientY - r.top) * scene.h / r.height};
   };
-  const events = new AbortController();
   const listen = (el, type, fn) => el.addEventListener(type, fn, {signal:events.signal});
   listen(canvas, 'pointerdown', e => {
     canvas.focus({preventScroll:true});
@@ -109,9 +126,17 @@ function mount(canvas, scene) {
   function loop(t) {
     const dt = prev === undefined ? 0 : Math.min(.08, (t - prev) / 1000);
     prev = t;
+    if (unsupported || detached) return;
     if (!document.hidden && (scene.tick(dt) || moved)) paint();
     frame = requestAnimationFrame(loop);
   }
   frame = requestAnimationFrame(loop);
-  return () => { detach?.(); events.abort(); watcher.disconnect(); cancelAnimationFrame(frame); };
+  return () => {
+    detached = true;
+    detach?.();
+    events.abort();
+    watcher.disconnect();
+    cancelAnimationFrame(frame);
+    scene.dispose?.();
+  };
 }

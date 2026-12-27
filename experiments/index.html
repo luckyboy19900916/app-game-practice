@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>链接可行性试验 · App 与游戏开发实践库</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23182d28'/%3E%3Cpath fill='%23d4f497' d='M6 7h8v18H6zm12 0 9 9-9 9z'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
 :root{--ink:#182d28;--muted:#53675f;--line:#d2dbd3;--lime:#d4f497;--paper:#fffef9}
@@ -107,9 +108,13 @@ body.solo .play{max-width:calc((100dvh - 77px)*var(--ratio,.533))}
         <option value="trip" data-topic="nav">页面与导航 · 沿途叫车</option>
         <option value="album" data-topic="nav">页面与导航 · 巡音唱片</option>
         <option value="ticket" data-topic="motion">交互动效 · 晚风到岸</option>
+        <option value="park" data-topic="motion">交互动效 · 泊在晚霞里</option>
         <option value="vector" data-topic="creative">创意交互 · 星印工坊</option>
+        <option value="terra" data-topic="creative">创意交互 · 林间一笔</option>
         <option value="loft" data-topic="mood">情绪与氛围 · 炉边夜读</option>
+        <option value="brook" data-topic="mood">情绪与氛围 · 溪岸四时</option>
         <option value="sprig" data-topic="companion">AI 与角色陪伴 · 芽芽远足</option>
+        <option value="ember" data-topic="companion">AI 与角色陪伴 · 夜航听灯</option>
         <option value="day" data-topic="data">数据与信息展示 · 会议室时间轴</option>
         <option value="trace" data-topic="data">数据与信息展示 · 折线实验室</option>
         <option value="hearth" data-topic="device">系统与设备能力 · 庭院灯语</option>
@@ -122,15 +127,21 @@ body.solo .play{max-width:calc((100dvh - 77px)*var(--ratio,.533))}
         <option value="glade" data-topic="play">核心玩法 · 引灯深林</option>
         <option value="grid" data-topic="play">核心玩法 · 熄灯入弯</option>
         <option value="leap" data-topic="feel">操作与手感 · 落地前一刻</option>
+        <option value="bat" data-topic="feel">操作与手感 · 巷口六球</option>
         <option value="coil" data-topic="character">角色与动画 · 绒尾攀架</option>
+        <option value="skate" data-topic="character">角色与动画 · 风轮快递</option>
         <option value="rain" data-topic="world">场景与世界 · 雨巷灯市</option>
+        <option value="trestle" data-topic="world">场景与世界 · 雾杉邮轨</option>
         <option value="pulse" data-topic="fx">光影与特效 · 余波街区</option>
+        <option value="prism" data-topic="fx">光影与特效 · 潮埠灯谱</option>
         <option value="reach" data-topic="camera">镜头与运镜 · 回潮引路</option>
+        <option value="span" data-topic="camera">镜头与运镜 · 星桥放鸢</option>
         <option value="beacon" data-topic="level">关卡与成长 · 折光灯港</option>
         <option value="echo" data-topic="level">关卡与成长 · 回声渡站</option>
         <option value="dune" data-topic="hud">游戏 UI · 赤砂守望</option>
         <option value="satchel" data-topic="hud">游戏 UI · 风盐行囊</option>
         <option value="postcard" data-topic="book">互动叙事与绘本 · 风把信送到</option>
+        <option value="lastlight" data-topic="book">互动叙事与绘本 · 星落观测站</option>
         <option value="bell" data-topic="sound">音效与音乐 · 雪夜铃屋</option>
         <option value="actionkeys" data-topic="sound">音效与音乐 · 榉木琴房</option>
         <option value="relay" data-topic="engine">游戏工程 · 零点中继</option>
@@ -180,6 +191,8 @@ body.solo .play{max-width:calc((100dvh - 77px)*var(--ratio,.533))}
   </div>
   <p class="tip">研究试验 · 各原型独立编写，素材与逻辑均在本地运行。演示会按脚本发送输入，与手动体验分别运行。原片用于观察，不代表已验证作者网站，也不计入展厅上架数。</p>
 </main>
+<script src="three-global.js"></script>
+<script src="stage3d.js"></script>
 <script src="surface.js"></script>
 <script src="ink.js"></script>
 <script src="daylight.js"></script>
@@ -213,6 +226,17 @@ body.solo .play{max-width:calc((100dvh - 77px)*var(--ratio,.533))}
 <script src="satchel.js"></script>
 <script src="echo.js"></script>
 <script src="isles.js"></script>
+<script src="park.js"></script>
+<script src="terra.js"></script>
+<script src="brook.js"></script>
+<script src="keeper-art.js"></script>
+<script src="ember.js"></script>
+<script src="bat.js"></script>
+<script src="skate.js"></script>
+<script src="trestle.js"></script>
+<script src="prism.js"></script>
+<script src="span.js"></script>
+<script src="lastlight.js"></script>
 <script src="replay.js"></script>
 <script src="cases.js"></script>
 <script src="compare.js"></script>

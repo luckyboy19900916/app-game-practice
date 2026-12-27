@@ -110,14 +110,19 @@ for (const [id, label] of Object.entries(tracks)) {
 for (const [key, [, label]] of sections) assert.deepEqual(Object.keys(topics).filter(topicMatcher(label)), [key], label);
 const comparisons = [];
 for (const [key, {track, direction, prototypes}] of coverage) {
-  if (prototypes.length !== 1 || !alternatives[key]) continue;
+  if (!alternatives[key]) continue;
   const [id, seconds, prompt] = alternatives[key];
-  const [[, current]] = prototypes;
-  assert(posts[id]?.[2] === key && !byPost.has(id), '同方向参考失配 ' + key);
+  const paired = prototypes.find(([, r]) => r.id === id);
+  const peers = prototypes.filter(([, r]) => r.id !== id);
+  assert(paired && peers.length, '同方向缺少可操作的对照 ' + key);
+  const [slug, next] = paired;
+  assert(next.marks.some(([time]) => time === seconds), '对照时点不能接手 ' + slug);
   assert(clips.filter(c => c.sources.includes(id)).length === 1 && seconds >= 0, '参考原片定位不唯一 ' + id);
   const [, title, , , , site, trial] = posts[id];
   const link = site ? ' · [' + (trial ? '站外曾实测' : '入口待验证') + '](' + site + ')' : '';
-  comparisons.push(`| ${track} · ${direction} | [${current.heading}](../experiments/${current.compare}) | [${title}](${url(id)}) · ${seconds} 秒${link} | ${prompt} |`);
+  const first = peers.map(([, r]) => `[${r.heading}](../experiments/${r.compare})`).join(' · ');
+  const second = `[${next.heading} · ${seconds} 秒接手](../experiments/index.html?mark=${seconds}#${slug})`;
+  comparisons.push(`| ${track} · ${direction} | ${first} | ${second} | [${title}](${url(id)})${link} | ${prompt} |`);
 }
 const routes = {};
 for (const [key, [track, name]] of sections) {
@@ -135,8 +140,8 @@ const practice = [
   '先看想复用的做法，再按记录复跑。结果包含误触、重试、停点和画面差距。作品能走到结尾，仍需另查画面、手感和真机表现。', '',
   '本仓只记录实际测到的动作。模拟触控、逻辑测试、画面对照和真机试玩分开看。站外达标只依据同一 X 案例的操作记录。关联的 agent-skills 提供复用方法，链接不代表调用或验收通过。', '',
   '## 本仓实践覆盖', '',
-  `本仓实测覆盖 ${directions.filter(d => d.localReviews.length || d.prototypes.length).length} / ${sections.length} 个二级分类。可对照 X 原片接手操作的原型覆盖 ${directions.filter(d => d.prototypes.length).length} 个分类。其中 ${directions.filter(d => d.prototypes.length > 1).length} 个分类有多项原型可比较，${directions.filter(d => d.prototypes.length === 1).length} 个分类各有一项。点击方向看对应作品，点击原型看实测动作与差距。`, '',
-  '「作品复评」只统计实际评过该项能力的作品，可跨方向。原型只归到原帖的主分类。两列分开统计，空白方向仍可能有其他相关作品或站外参考。', '',
+  `本仓实测覆盖 ${directions.filter(d => d.localReviews.length || d.prototypes.length).length} / ${sections.length} 个二级分类。共 ${trials.length} 项原型，${directions.filter(d => d.prototypes.length > 1).length} 个分类可以对照两种以上的做法。点击方向看对应作品，点击原型看实测动作与差距。`, '',
+  '「作品复评」只统计实际评过该项能力的作品，一件作品可覆盖多个方向。「本仓原型」按 X 原帖的主分类统计，每个原型只计一次。', '',
   '| 一级分类 | 二级分类 | 作品复评 | 本仓原型 | 可接手动作 | 原型评估 |',
   '| --- | --- | ---: | ---: | ---: | --- |',
   ...directions.map(({track, direction, localReviews, prototypes}) => {
@@ -144,9 +149,10 @@ const practice = [
     const links = prototypes.map(([key, r]) => `[${r.heading}](../experiments/README.md#${key})`);
     return `| ${track} | ${direction} | ${localReviews.length} | ${prototypes.length} | ${count} | ${links.join(' · ') || '—'} |`;
   }), '',
-  '## 只有一项原型的方向', '',
-  '先操作左侧的本仓原型，再从本机目录的「单一原型」进入该方向，按秒数看另一段原片。表中 X 案例只作对照，不增加本仓原型或站外达标数。站外操作记录只覆盖曾经实测的部分。', '',
-  '| 开发方向 | 本仓接手 | 另一段 X 原片 | 对照问题 |', '| --- | --- | --- | --- |',
+  '<a id="只有一项原型的方向"></a>', '',
+  '## 同一方向的两种做法', '',
+  '这十个方向原先各有一个原型。现在两列都能直接接手操作。本机目录选「新增对照」可查看原片、前后两版实操及触屏模拟。站外一列只记录原作者的入口与已有操作证据。', '',
+  '| 开发方向 | 原有原型 | 新增原型 | 新增案例的 X 原帖与站外入口 | 对照问题 |', '| --- | --- | --- | --- | --- |',
   ...comparisons, '',
   '## 从 X 参考到本仓试验', '',
   '以下原型单独实测，不计入上方作品数量和站外达标数。用本地展厅打开对应方向，或从[试验页](../experiments/index.html)选择时间点接手。', '',
@@ -388,6 +394,8 @@ if (local) {
   ]));
   // The local review pages and their films are optional, separate from the X archive.
   const collections = [
+    ['新增对照 · 10 项', '十个方向-实操与评估.html', '十个方向-原片与实操同屏.mp4'],
+    ['初版与本次 · 一分钟看十处改动', null, '十个方向-一分钟改动复测.mp4'],
     ['目录 · 从查找到接手', '目录实测-自检结果.html', '目录实测-从查找到接手.mp4'],
     ['同类对照 · 8 项', '双例对照-八项实操评估.html', '双例对照-八项实测同屏.mp4'],
     ['开发实测 · 8 项', '八项开发实测-实操与评估.html', '八项开发实测-原片与实操同屏.mp4'],
