@@ -91,7 +91,7 @@
 
 [本仓试验 · 晚风到岸](../experiments/README.md#ticket)　在展开途中接手，双指旋转收起，保留角度。 [7.6 秒对照](../experiments/index.html?mark=7.6#ticket) · [源码](../experiments/ticket.js)
 
-[本仓试验 · 泊在晚霞里](../experiments/README.md#park)　点蓝车调头，看箭带指向哪里。回拖到换挡前，核对切到俯视后车尾还对着哪个车位。 [8.62 秒对照](../experiments/index.html?mark=8.62#park) · [源码](../experiments/park.js)
+[本仓试验 · 泊在晚霞里](../experiments/README.md#park)　从车位预览一直看到停稳。拖慢进度，检查虚车朝向、挡位和切换机位的时机。 [8.62 秒对照](../experiments/index.html?mark=8.62#park) · [源码](../experiments/park.js)
 
 **展厅**　[转一转，江南](../demos/paper-fan/README.md) · [星期六去野餐](../demos/picnic-list/README.md) · [对面也有一颗心](../demos/cocoa-window/README.md) · [小红点去哪儿](../demos/red-dot/README.md) · [候潮 · 岬角观察室](../demos/tide-headland/README.md)
 
@@ -135,7 +135,7 @@
 
 [本仓试验 · 星印工坊](../experiments/README.md#vector)　从三个锚点画起，合并轮廓、减去前景，再导出带透明孔的图标。 [37 秒对照](../experiments/index.html?mark=37#vector) · [源码](../experiments/vector.js)
 
-[本仓试验 · 林间一笔](../experiments/README.md#terra)　在山坡上画路、种草与栽树，再沿刚画出的路走进林中。 [18.24 秒对照](../experiments/index.html?mark=18.24#terra) · [源码](../experiments/terra.js)
+[本仓试验 · 林间一笔](../experiments/README.md#terra)　从一笔地形开始，铺路、成林、移树，再沿刚画出的路走一遍。 [28.27 秒对照](../experiments/index.html?mark=28.27#terra) · [源码](../experiments/terra.js)
 
 **展厅**　[水琴](../demos/water-koto/README.md) · [唱片小镇](../demos/record-town/README.md) · [摇一摇](../demos/snow-globe/README.md) · [转一转，江南](../demos/paper-fan/README.md) · [旧电脑里的小芽](../demos/old-screen/README.md) · [一串会唱歌的果子](../demos/singing-fruit/README.md) · [圆盘里的小池塘](../demos/deer-pond/README.md)
 
@@ -213,7 +213,7 @@
 
 [本仓试验 · 芽芽远足](../experiments/README.md#sprig)　选一只伙伴换装，去草地摇铃，再开车越过山坡。两次回家时核对奖励。 [62.1 秒对照](../experiments/index.html?mark=62.1#sprig) · [源码](../experiments/sprig.js)
 
-[本仓试验 · 夜航听灯](../experiments/README.md#ember)　在守夜人说到一半时打断他，保留半句，自己决定让他续说还是换题。 [32.89 秒对照](../experiments/index.html?mark=32.89#ember) · [源码](../experiments/ember.js)
+[本仓试验 · 夜航听灯](../experiments/README.md#ember)　把两道问题各停在半句，换个语速，再看守夜人能不能分别接回原来的字。 [32.89 秒对照](../experiments/index.html?mark=32.89#ember) · [源码](../experiments/ember.js)
 
 **展厅**　[小狐狸，看这里](../demos/fox-face/README.md)
 
@@ -362,7 +362,7 @@
 
 [本仓试验 · 落地前一刻](../experiments/README.md#leap)　同一次按跳落在两条赛道上，改变下道能记住按键的时长，看是哪一帧改变了结果。 [6 秒对照](../experiments/index.html?mark=6#leap) · [源码](../experiments/leap.js)
 
-[本仓试验 · 巷口六球](../experiments/README.md#bat)　同一球试三次，提前挥板、等双圈合拢再挥、等球过板再挥。看球是贴地滚走、飞上屋顶，还是撞散横木。 [24.4 秒对照](../experiments/index.html?mark=24.4#bat) · [源码](../experiments/bat.js)
+[本仓试验 · 巷口六球](../experiments/README.md#bat)　看黄球弹地和双圈合拢，挥板把球打向不同目标，重练失手的一球。 [24.4 秒对照](../experiments/index.html?mark=24.4#bat) · [源码](../experiments/bat.js)
 
 **展厅**　[走进秋天](../demos/autumn-walk/README.md) · [星光游戏厅](../demos/neon-arcade/README.md) · [月亮船](../demos/moon-boat/README.md) · [冰上的灯](../demos/ice-lantern/README.md) · [太阳，等等我](../demos/hippo-run/README.md) · [小猫挤一挤](../demos/cat-nap/README.md) · [水洼那边](../demos/puddle-hop/README.md) · [星星隧道](../demos/star-tunnel/README.md)
 
@@ -576,7 +576,7 @@
 
 [本仓试验 · 回潮引路](../experiments/README.md#reach)　在磨坊开闸，进廊取火再回头点灯，过桥失败后从桥头继续。 [16.2 秒对照](../experiments/index.html?mark=16.2#reach) · [源码](../experiments/reach.js)
 
-[本仓试验 · 星桥放鸢](../experiments/README.md#span)　从金桥跑进缆车，跃出后把视线交给持鸢的驿使。修正方向落到花廊，再绕身看脚下同一块砖。 [7.23 秒对照](../experiments/index.html?mark=7.23#span) · [源码](../experiments/span.js)
+[本仓试验 · 星桥放鸢](../experiments/README.md#span)　从缆车跃出，低飞越过另一辆车。用指边箭头把预计落点带进花廊的金环。 [7.23 秒对照](../experiments/index.html?mark=7.23#span) · [源码](../experiments/span.js)
 
 **展厅**　[红叶找春天](../demos/red-leaf-spring/README.md) · [末班地铁](../demos/last-train/README.md) · [月亮船](../demos/moon-boat/README.md) · [火星游乐场](../demos/mars-playground/README.md) · [星星隧道](../demos/star-tunnel/README.md) · [天上的大鱼](../demos/sky-fish/README.md) · [开进花树的电车](../demos/blossom-tram/README.md)
 
@@ -658,7 +658,7 @@
 
 [本仓试验 · 风把信送到](../experiments/README.md#postcard)　在一段像素对白里做决定，盖邮戳、放飞回信，翻看两种不同的回执。 [12.5 秒对照](../experiments/index.html?mark=12.5#postcard) · [源码](../experiments/postcard.js)
 
-[本仓试验 · 星落观测站](../experiments/README.md#lastlight)　沿闭校前的山顶校园走一圈，从日晷取回铜针，再读两种回信。 [10.8 秒对照](../experiments/index.html?mark=10.8#lastlight) · [源码](../experiments/lastlight.js)
+[本仓试验 · 星落观测站](../experiments/README.md#lastlight)　穿过观测站庭院，拿到铜针。选择留灯或放纸鸢，再把铜针嵌入星盘，回看不同的回信。 [10.8 秒对照](../experiments/index.html?mark=10.8#lastlight) · [源码](../experiments/lastlight.js)
 
 **展厅**　[红叶找春天](../demos/red-leaf-spring/README.md) · [独钓寒江雪](../demos/snow-river/README.md) · [走进秋天](../demos/autumn-walk/README.md) · [水琴](../demos/water-koto/README.md) · [唱片小镇](../demos/record-town/README.md) · [雨夜便利店](../demos/rain-store/README.md) · [末班地铁](../demos/last-train/README.md) · [星光游戏厅](../demos/neon-arcade/README.md) · [月亮船](../demos/moon-boat/README.md) · [冰上的灯](../demos/ice-lantern/README.md) · [摇一摇](../demos/snow-globe/README.md) · [火星游乐场](../demos/mars-playground/README.md) · [小蜗牛的星球](../demos/moss-ball/README.md) · [五桶蜂蜜](../demos/honey-path/README.md) · [石头巨人睡着了](../demos/stone-giant/README.md) · [嘘，小王子睡着了](../demos/hush-castle/README.md) · [太阳，等等我](../demos/hippo-run/README.md) · [转一转，江南](../demos/paper-fan/README.md) · [云上的小神社](../demos/cloud-shrine/README.md) · [小猫挤一挤](../demos/cat-nap/README.md) · [等末班车](../demos/last-bus/README.md) · [借一点火](../demos/ember-town/README.md) · [旧电脑里的小芽](../demos/old-screen/README.md) · [小红鸟和松树](../demos/snow-pine/README.md) · [水洼那边](../demos/puddle-hop/README.md) · [风来了](../demos/pinwheel-wind/README.md) · [鸟妈妈回家](../demos/beech-nest/README.md) · [星期六去野餐](../demos/picnic-list/README.md) · [海上的大个子](../demos/sea-giant/README.md) · [星星隧道](../demos/star-tunnel/README.md) · [雪地里长出了翅膀](../demos/snow-angels/README.md) · [一串会唱歌的果子](../demos/singing-fruit/README.md) · [天上的大鱼](../demos/sky-fish/README.md) · [开进花树的电车](../demos/blossom-tram/README.md) · [驮着家的老乌龟](../demos/turtle-house/README.md) · [飞机眨眨眼](../demos/dusk-plane/README.md) · [圆盘里的小池塘](../demos/deer-pond/README.md) · [对面也有一颗心](../demos/cocoa-window/README.md) · [小红点去哪儿](../demos/red-dot/README.md) · [小狐狸，看这里](../demos/fox-face/README.md) · [小狗陪我回家](../demos/walk-home/README.md)
 

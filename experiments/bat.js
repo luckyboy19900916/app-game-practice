@@ -22,12 +22,20 @@ function bat(store,reduced=false){
   const contact=()=>hit()?s.swing+travel:arrival()+.28;
   const age=()=>s.time-contact();
   const duration=()=>hit()?(award()===1 ? .79:goal().time):.18;
+  const hold=()=>award()===1 ? .033:.116;
   const isSix=()=>award()===6;
-  const fadeStart=.76;
+  const fadeStart=.81;
   const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-  const spin=t=>(reduced ? .68:14.7)*(1-Math.exp(-3.16*t));
+  const spin=t=>(reduced ? .68:14.7)*(1-Math.exp(-1.28*t-1.36*t*t));
   const sin=Math.sin,cos=Math.cos;
-  function launch(retry){
+  // Only a second tap on the button that started this delivery belongs
+  // to the old screen. Keyboard starts and taps in the field have no button.
+  const serveButton=p=>p.x>=14&&p.x<=197&&p.y>=h-63&&p.y<=h-17;
+  const retryButton=p=>p.y>=h-84&&p.x<155;
+  const nextButton=p=>p.y>=h-84&&p.x>=155;
+  let launchButton=null;
+  function launch(retry,button=null){
+    launchButton=button;
     if(retry)s.records.length=s.round;
     else if(s.mode==='result'){
       if(s.round===5){s.round=0;s.records=[];}
@@ -67,11 +75,15 @@ function bat(store,reduced=false){
       return;
     }
     if(s.paused)return;
-    if(s.mode==='result'){
-      if(p.y<h-84)return;
-      if(p.x<155)launch(true);
-      else strike();
-    }else if(s.mode==='ready'||p.y>96||p.x>175)strike();
+    if(s.mode==='ready'){
+      launch(false,serveButton(p)?serveButton:null);
+    }else if(s.mode==='result'){
+      if(retryButton(p))launch(true,retryButton);
+      else if(nextButton(p))launch(false,nextButton);
+    }else if(s.mode==='pitch'&&(p.y>96||p.x>175)){
+      if(s.time<release&&launchButton?.(p))return;
+      strike();
+    }
   }
   function up(p,cancel=false){
     if(held!==p.id)return;
@@ -105,14 +117,16 @@ function bat(store,reduced=false){
   }
   function describe(){
     const lead='第 '+(s.round+1)+' 球，'+goal().name+'，'+speed()+' 公里/时，';
-    const line=score()+' 分，失门 '+wickets()+' 次';
-    const state=s.mode==='ready'?'点场内发球，双圈重合时再点挥板':
+    const final=s.mode==='result'&&s.round===5;
+    const line=(final?'六球共 ':'')+score()+' 分，失门 '+wickets()+' 次';
+    const state=s.mode==='ready'?'点场内或按空格发球，双圈重合时再按一次挥板':
       s.mode==='result'?(s.round===5?'六球结束':'本球结束')+'，本球 +'+award()+'，可重练或'+(s.round===5?'再开一局':'下一球'):
-      s.mode==='out'?'横木落地':s.mode==='drive'?(award()===1?'贴地滚出':'追球'):
-      hit()?'挥板中':s.time<release?'投手起势':relative()<-.38?'来球':offsetMs()<-sweet?'弹地':offsetMs()<=sweet?'双圈重合':'球已过板';
-    const hint=s.mode==='pitch'&&s.swing===null&&offsetMs()<-sweet?'，'+pitchHint:
-      s.mode==='result'&&award()>1?['，叶片带动窗扇','，支杆弯下回弹','，球飞过屋脊'][s.round%3]:'';
-    return (s.paused?'暂停，按 P 继续，':'')+lead+line+'，'+(s.judgement?s.judgement+'，'+timing()+'，':'')+state+hint;
+      s.mode==='out'?'横木落地':s.mode==='drive'?(age()<hold()?'球板触球':award()===1?'贴地滚出':'追球'):
+      hit()?'挥板中':s.swing!==null?'已挥板，等球过门':s.time<release?'投手起势':relative()<-.38?'来球':offsetMs()<-sweet?'弹地':offsetMs()<=sweet?'双圈重合':'球已过板';
+    const hint=s.paused?'':s.mode==='pitch'&&s.swing===null&&offsetMs()<-sweet?'，'+pitchHint:
+      state==='双圈重合'?'，现在挥板':
+      s.mode==='result'&&award()>1?['，叶片带动窗扇','，支杆弯下回弹','，球飞过屋脊，六分标记亮起'][s.round%3]:'';
+    return (s.paused?'暂停，按 P 继续，':'')+lead+line+'，'+(final?'末球':'')+(s.judgement?s.judgement+'，'+timing()+'，':'')+state+hint;
   }
 
   // The last few metres slow down. Even at opposite ends of the sweet
@@ -135,13 +149,13 @@ function bat(store,reduced=false){
     if(!hit())return [-.26+.54*t,Math.max(.09,.595+.72*t-6*t*t),-4.53+2.35*Math.min(t,.65)];
     // A six scores as it clears the near parapet. The same parabola
     // continues for another second as the camera coasts over the roofs.
-    const start=incoming(s.swing+travel-arrival()),span=duration()-.085;
-    const u=clamp(t-.085,0,span+(isSix()?1:0))/span;
+    const start=incoming(s.swing+travel-arrival()),span=duration()-hold();
+    const u=clamp(t-hold(),0,span+(isSix()?1:0))/span;
     if(award()===1){
       return [mix(start[0],1.53,u),u<.22?mix(start[1],.09,(u/.22)**1.4):.09+.33*Math.abs(sin((u-.22)*10))*(1-u),mix(start[2],-13.6,1-(1-u)**1.4)];
     }
     const end=goal().at,arc=u*(1-u),a=s.round%3;
-    return [mix(start[0],end[0],u)+(a===2?7.3*arc:0),mix(start[1],end[1],u)+arc*[3.85,7.4,10.7][a],mix(start[2],end[2],u)];
+    return [mix(start[0],end[0],u)+(a===2?7.3*arc:0),mix(start[1],end[1],u)+arc*[3.85,12.58,10.7][a],mix(start[2],end[2],u)];
   }
 
   let stage,world,exposure;
@@ -284,6 +298,7 @@ function bat(store,reduced=false){
     // Faded street furniture and parapets give a scale cue on lofted drives.
     const leaf=new T.IcosahedronGeometry(1,0);
     const plaster=[0x089f98,0xffc827,0xffcf9e,0x9357c1,0xe86751,0x28b995,0xea5674,0x57adce];
+    let terrace;
     for(let row=0;row<5;row++)for(let col=-5;col<=5;col++){
       if(!row&&!col)continue;
       const x=col*6.28+.32*rand(),z=-39.2-6.2*row+.45*rand();
@@ -323,6 +338,29 @@ function bat(store,reduced=false){
       // The water tank and two storeys of shutters give the ball a
       // recognisable landmark to clear beyond the last close terrace.
       if(tower){
+        terrace=group(scene,x+.75,top+.085,z+.86);
+        // Painted parapet, timber drying frame and a woven basket.
+        block(x,top+.087,z+2.883,6.12,.15,.13,base);
+        for(const d of [-1,1])block(x+2.97*d,top+.193,z,.14,.394,5.92,base);
+        block(x,top+.193,z-2.88,6.1,.394,.156,base);
+        for(let i=0;i<5;i++)block(x-2.5+i*1.25,top+.391,z+2.87,.74,.05,.22,cream);
+        for(let i=0;i<4;i++){
+          const a=x-2.28+.61*i;
+          block(a,top+.084,z+1.53,.61,.03,.69,0xb87763);
+          block(a,top+.09,z+.79,.57,.03,.28,i%2?berry:cream);
+        }
+        for(const d of [-1,1])rod([x+2.41,top,z+d*1.43],[x+2.41,top+1.55,z+d*1.43],.04,wood);
+        rod([x+2.41,top+1.48,z-1.43],[x+2.41,top+1.48,z+1.43],.022,navy);
+        for(const d of [-1,1]){
+          block(x+2.44,top+.94,z+d*.611,.078,1.08,.97,d>0?0xffba39:0x148b91,[0,0,.08]);
+          for(let j=0;j<2;j++)block(x+2.363,top+.5+.093*j,z+d*.611,.038,.045,.969,cream);
+        }
+        for(let i=0;i<5;i++)solid(cyl,x+.05,top+.135+i*.077,z+1.42,.283+i*.022,.088,.283+i*.022,i%2?0xa9502a:0xdf8c27);
+        ball(x+.05,top+.48,z+1.42,.316,.122,.318,cream);
+        ball(x-.023,top+.53,z+1.46,.287,.144,.129,0x0b8898);
+        // Contact shadows outside the lane's shadow map.
+        solid(cyl,x-1.19,top+.08,z+.13,.614,.02,.57,0xb46760);
+        solid(cyl,x+.975,top+.08,z+1.023,.659,.02,.351,0xb46760,[0,-.52,0]);
         block(x,top-2.37,z+3.01,6.16,.11,.26,cream);
         for(let j=-1;j<=1;j++){
           const a=x+j*1.82;
@@ -408,6 +446,34 @@ function bat(store,reduced=false){
         }
       }
     }
+    // Two lower tiers soften into the hills beyond the red house.
+    // Keep the taller pavilions either side of the departing ball.
+    for(let i=0;i<19;i++){
+      const rear=i%2,x=-43.7+3.89*i,z=rear?-116:-94;
+      const flank=i<7||i>12;
+      const top=flank?(rear?11.2:8.25)+3.07*(.5+.5*sin(i*2.52)):
+        [6.45,7.77,11.12,8.64,8.29,8.49][i-7];
+      const tint=[0xa76864,0xa2798b,0x775679,0xc17b65,0x528591][i%5];
+      block(x,top/2,z,7.53,top,7.4,tint);
+      block(x,top,z,7.63,.196,7.53,0xffcc9a);
+      block(x,top-.182,z+3.72,7.53,.252,.07,0x724457);
+      for(let j=-2;j<=2;j++){
+        const a=x+j*1.35;
+        block(a,top-1.281,z+3.719,.649,1.19,.08,0x543655);
+        block(a,top-.671,z+3.808,.868,.097,.241,0xffba7b);
+        block(a,top+.204,z+3.551,.617,.319,.186,tint);
+      }
+      if(flank&&i%3===0){
+        const a=x-.715;
+        for(const d of [-1,1])block(a+d*.828,top+.813,z+1,.18,1.56,1.62,0xd78f7c);
+        block(a,top+1.633,z+1,2.447,.214,2.404,0xffc798);
+        ball(a,top+1.744,z+1,1.042,1.112,1.042,i%2?0xa64b5b:0x317079);
+        solid(cyl,a,top+3,z+1,.041,.508,.041,0xbe642d);
+      }else if(flank){
+        block(x+1.364,top+.746,z+.619,2.783,1.242,2.874,tint);
+        block(x+1.364,top+1.415,z+.619,2.976,.179,3,cream);
+      }
+    }
     // The lane continues through the old gate. The open arch frames a
     // second stretch of sunlit paving behind the bowler.
     block(0,3.39,-32.91,6.8,.72,.69,0xeba04f);
@@ -429,6 +495,33 @@ function bat(store,reduced=false){
     }
     block(0,-.52,-41,145,.7,86,0xd7b684);
     finish();
+    // A real rooftop score line stands in the gap between the first
+    // two clotheslines. Its depth is the plane at which a six is booked.
+    const line=group(scene,0,9.92,goals[2].at[2]);
+    for(const d of [-1,1]){
+      const x=d*2.68;
+      solid(cyl,x,-1.89,0,.052,4.27,.052,wood);
+      solid(cyl,x,-3.884,0,.117,.278,.117,navy);
+      ball(x,.296,0,.101,.108,.101,gold);
+      rod([x,-.24,-.03],[x,-4,-1.896],.017,navy);
+    }
+    finish(line);
+    const flagPaint=new T.MeshBasicMaterial({vertexColors:true,fog:false});
+    block(0,0,0,5.403,.398,.077,0x9b2143);
+    for(const side of [-1,1]){
+      block(0,side*.18,.046,5.403,.059,.028,0xffdb50);
+      for(let j=0;j<3;j++)block(side*(1.512+j*.443),0,.054,.184,.296,.023,cream,[0,0,-side*.41]);
+    }
+    finish(line,flagPaint);
+    for(const [z,r,tint] of [[.082,.922,navy],[.11,.847,0xffcd39],[.133,.739,0xcc1844]]){
+      solid(cyl,0,0,z,r,.034,r,tint,[Math.PI/2,0,0]);
+    }
+    const six=[[.246,.366],[.111,.459],[-.066,.451],[-.217,.334],[-.297,.143],[-.293,-.168],[-.224,-.334],[-.092,-.421],[.109,-.411],[.246,-.308],[.286,-.149],[.239,.017],[.099,.089],[-.081,.084],[-.226,.018],[-.267,-.077]];
+    for(let j=0;j<six.length;j++){
+      if(j)rod([...six[j-1],.192],[...six[j],.192],.097,0xfffee4);
+      solid(cyl,...six[j],.192,.097,.192,.097,0xfffee4,[Math.PI/2,0,0]);
+    }
+    finish(line,flagPaint).scale.set(1.49,1.49,1);
     function flowers(x,y,z,scale=1){
       solid(cyl,x,y+.095*scale,z,.12*scale,.19*scale,.12*scale,0xdf512e);
       solid(cyl,x,y+.18*scale,z,.15*scale,.06*scale,.15*scale,0xf6854f);
@@ -439,6 +532,7 @@ function bat(store,reduced=false){
       }
     }
     const panels=[];
+    let petals;
     function shutter(x,y,z,tall,accent){
       block(x,y,z,.41,tall+.08,.087,accent);
       for(let i=-2;i<3;i++)block(x,y+i*.21,z+.05,.316,.145,.05,accent,[.23,0,0],.63);
@@ -459,28 +553,28 @@ function bat(store,reduced=false){
     // Occlusion painted into the plaster stays visible on the shaded side
     // of the street, where a sun shadow would not reach the wall.
     function shadeUnder(x,y,width,drop,wall){
-      const tint=new T.Color(wall).multiplyScalar(.31).getHex();
+      const tint=new T.Color(wall).multiplyScalar(.25).getHex();
       block(x,y-drop/2,.021,width,drop,.006,tint,null,2.78);
     }
-    function balcony(x,y,width,wall,cloth){
+    function balcony(x,y,width,wall,cloth,depth=1){
       shadeUnder(x,y-.13,width+.06,.84,wall);
-      block(x,y-.07,.42,width+.16,.17,.93,cream);
-      block(x,y-.19,.28,width+.08,.105,.72,0xad6a51);
+      block(x,y-.07,.42*depth,width+.16,.17,.93*depth,cream);
+      block(x,y-.19,.28*depth,width+.08,.105,.72*depth,0xad6a51);
       for(const d of [-1,1]){
-        block(x+d*width*.38,y-.36,.22,.14,.12,.87,cream,[-.62,0,0]);
-        block(x+d*width*.5,y+.395,.41,.075,.79,.075,navy);
-        block(x+d*width*.5,y+.79,.42,.071,.089,.86,navy);
+        block(x+d*width*.38,y-.36,.22*depth,.14,.12,.87*depth,cream,[-.62,0,0]);
+        block(x+d*width*.5,y+.395,.41*depth,.075,.79,.075,navy);
+        block(x+d*width*.5,y+.79,.42*depth,.071,.089,.86*depth,navy);
       }
-      block(x,y+.77,.849,width+.08,.085,.081,navy);
-      block(x,y+.145,.849,width+.03,.045,.056,navy);
+      block(x,y+.77,.849*depth,width+.08,.085,.081,navy);
+      block(x,y+.145,.849*depth,width+.03,.045,.056,navy);
       const bars=Math.round(width/.19);
-      for(let k=0;k<=bars;k++)block(x+width*(k/bars-.5),y+.41,.85,.042,.82,.045,cream);
+      for(let k=0;k<=bars;k++)block(x+width*(k/bars-.5),y+.41,.85*depth,.042,.82,.045,cream);
       if(cloth){
         const a=x-width*.19;
         block(a,y+.485,.909,.676,.66,.054,cloth,null,.65);
         block(a,y+.793,.833,.68,.054,.21,cloth);
         for(const k of [.212,.28,.67])block(a,y+k,.943,.674,.031,.011,cream);
-      }else flowers(x+width*.29,y,.55,1.08);
+      }else flowers(x+width*.29,y,.55*depth,1.08);
     }
     function stall(x,wide,color){
       block(x,1.38,.105,wide,2.45,.19,0x472544);
@@ -498,9 +592,9 @@ function bat(store,reduced=false){
         block(a,2.17,1.26,wide/8,.205,.06,j%2?cream:color);
       }
     }
-    const glints=[];
+    const glints=[],windowWall=3.89;
     const houses=[
-      [-1,-2,-13.48,3.28,6.58,0],[-1,-13.48,-19.1,3.65,6.05,2],[-1,-19.1,-24.9,3.42,6.73,4],
+      [-1,-2,-13.48,3.28,6.58,0],[-1,-13.48,-19.1,windowWall,6.05,2],[-1,-19.1,-24.9,3.42,6.73,4],
       [-1,-24.9,-29.4,3.32,5.75,5],[-1,-29.4,-35.6,3.68,7.4,7],
       [1,-2,-13.41,3.24,5.91,1],[1,-13.41,-18.62,3.55,6.39,3],[1,-18.62,-23.9,3.67,6.77,0],
       [1,-23.9,-28.7,3.39,5.85,2],[1,-28.7,-35.6,3.44,6.67,6]
@@ -522,7 +616,11 @@ function bat(store,reduced=false){
         if(y===top)block(0,y+.024,-2.61,width,.14,5.25,cream);
       }
       const cols=Math.floor(width/.4);
-      for(let i=0;i<cols;i++)block((i-(cols-1)/2)*width/cols,top+.36,-.081,.218,.56,.14,color===1?wall:cream);
+      for(let i=0;i<cols;i++){
+        const x=(i-(cols-1)/2)*width/cols;
+        block(x,top+.36,-.081,.218,.56,.14,color===1?wall:cream,null,.73);
+        block(x,top+.553,-.007,.219,.069,.015,color===1?0xc27a25:0xd9af8a);
+      }
       block(0,top+.635,-.083,width+.07,.105,.261,cream);
       for(const a of [-1,1]){
         block(a*(width/2-.046),top/2,.016,.099,top,.09,wall);
@@ -537,10 +635,11 @@ function bat(store,reduced=false){
       }
       const shift=side>0?-1:1;
       if(color===1||color===0&&side===-1){
-        const d=shift*(width*.5-1.67);
+        const d=shift*(width*.5-(side<0?2.54:1.67));
         shutters(d,1.56,.04,1.08,1.27,accent,false);
         shutters(d,4.36,.04,1.13,1.53,accent,false);
-        balcony(d,3.14,2.49,wall,side>0?0x286587:0);
+        if(side<0)balcony(d,3.14,1.86,wall,0,.56);
+        else balcony(d,3.14,2.49,wall,0x286587);
         shutters(d-3*shift,4.36,.04,1.37,1.66,accent,false);
         flowers(d+side*.21,.866,.24,side>0 ? .87:1.04);
         if(side>0)flowers(d-1.16,.104,.36,1.51);
@@ -559,17 +658,24 @@ function bat(store,reduced=false){
           }
         }else flowers(a,1.026,.43,1.12);
       }else if(end){
-        shutters(-.89,4.52,.045,1.51,1.66,0xe0433b,true);
+        shutters(-.89,4.52,.045,1.51,1.66,0xb51e38,true);
+        block(-.89,5.251,.145,1.49,.171,.035,0x1e1837);
+        for(const d of [-1,1])block(-.89+.706*d,4.52,.143,.08,1.64,.036,0x1e1837);
         shutters(1.54,4.38,.035,.87,1.71,accent,false);
         balcony(1.58,3.03,1.92,wall);
-        // The spindle sits in a brass shoe on the extended window sill.
-        block(-.85,3.53,.39,.39,.115,.81,wood);
-        block(-.85,3.606,.635,.21,.128,.203,gold);
+        // The sill projects far enough for the vanes to fold back
+        // without clipping the wall or the open shutters.
+        const shoe=windowWall+goals[0].at[0]-.061;
+        block(-.85,3.53,shoe*.59,.39,.115,shoe+.173,wood);
+        block(-.85,3.606,shoe,.21,.128,.203,gold);
         block(-.85,3.31,.097,.18,.43,.115,navy);
-        rod([-.85,3.17,.085],[-.85,3.49,.681],.04,navy);
+        rod([-.85,3.17,.085],[-.85,3.49,shoe],.04,navy);
         shadeUnder(-.89,3.532,1.81,.37,wall);
         shutters(-1.35,1.69,.035,1.05,1.15,accent,false);
-        flowers(-1.35,1.12,.25);
+        finish(house,paint,true);
+        flowers(0,0,0,1.22);
+        petals=finish(house);
+        petals.position.set(-1.35,1.083,.25);
         block(-1.28,.53,.54,2.65,.13,.56,wood);
         for(const a of [-2.4,-.23])block(a,.3,.54,.106,.53,.49,navy);
         for(const a of [-1.18,-.9])block(a,.604,.54,.17,.025,.5,berry);
@@ -607,7 +713,7 @@ function bat(store,reduced=false){
         block(a,.125,.32,1.72,.23,.69,cream);
         block(a,.06,.65,1.89,.12,.34,0xc97f58);
       }
-      if(color===0||color===4||color===2){
+      if(color===0&&side<0||color===4||color===2){
         const a=width*.25;
         block(a,top+.44,-1.62,1.82,.81,1.85,wall);
         solid(cyl,a,top+1.46,-1.62,.73,1.38,.73,navy);
@@ -618,17 +724,29 @@ function bat(store,reduced=false){
         for(let i=0;i<4;i++)flowers(-width*.28+i*.71,top+.11,-.45,.9);
         block(-1.2,top+.72,-3.39,2.01,1.39,2.85,wall);
         block(-1.2,top+1.42,-3.39,2.16,.14,3,cream);
+        block(-1.2,top+.148,-1.948,2.014,.133,.05,0x653d6d);
+        block(-1.2,top+1.304,-1.958,2.02,.108,.028,0x623163);
+        for(let i=0;i<4;i++){
+          block(-1.8+i*.402,top+1.066,-1.937,.261,.127,.067,0x443359);
+          block(-1.8+i*.402,top+1.142,-1.9,.282,.046,.109,0xf2bb8a);
+        }
       }
       finish(house,paint,true);
       if(end)for(const side of [-1,1]){
-        // The spindle kicks both leaves out of their recess. The nearer
-        // one catches the gust first. Each rotates at its own brass hinge.
-        const hinge=group(house,-.89+side*.8,4.52,.119);
-        shutter(.205*side,0,0,1.66,0xe0433b);
+        // A red louvred face and pale diagonal brace on the reverse
+        // show which side of the shutter has swung into the light.
+        const hinge=group(house,-.89+side*.8,4.52,.139);
+        const a=.287*side;
+        block(a,0,0,.574,1.728,.083,0x94203d,null,.64);
+        block(a,0,-.045,.475,1.611,.022,0x663141);
+        block(a,0,-.074,.08,1.337,.043,0xfbc67e,[0,0,-.277*side]);
+        for(let i=-2;i<=2;i++)block(a,i*.229,.054,.472,.158,.055,0xe53c3b,[.32,0,0],.49);
+        block(.537*side,0,.045,.054,1.672,.037,0xf3533c);
         for(const d of [-1,1]){
-          block(.194*side,.661*d,.048,.367,.057,.032,0x9b2b36);
+          block(a,.661*d,.048,.543,.077,.032,0x621932);
+          block(a,.661*d,-.067,.559,.093,.041,0xe39c51);
           solid(cyl,0,.661*d,.04,.034,.166,.034,gold);
-          ball(.309*side,.661*d,.064,.03,.03,.025,gold);
+          ball(.442*side,.661*d,.064,.035,.035,.025,gold);
         }
         finish(hinge);
         panels.push({hinge,side});
@@ -637,23 +755,18 @@ function bat(store,reduced=false){
     // Clotheslines run at different heights and depths. Each cloth pivots
     // around its own pegs, independent of the camera and of the other lines.
     const cloths=[],flags=[0x07c58d,0x2081ef,0xff4639,0xffcb25,0xf34f94,0x178cc1];
-    const wires=[[-9.17,6.57,1.54,.18],[-8.75,6.59,-1.34,.235],[-21.45,6.44,-.86,.52],[-26.5,6.28,1.31,.76]];
-    for(const [z,y,slope,sag] of wires){
-      let prev;
-      for(let j=0;j<=16;j++){
-        const f=j/16,t=[mix(-3.7,3.7,f),y-sag*sin(Math.PI*f),z+slope*(.5-f)];
-        if(prev)rod(prev,t,.012,navy);
-        prev=t;
-      }
-    }
-    finish();
-    for(const [z,y,count,sag,shift] of [[-11.94,5.87,6,.35,0],[-18.97,5.62,9,.48,2],[-25.51,5.82,10,.53,5],[-31.75,5.41,12,.69,3]]){
+    for(const [z,y,count,sag,shift] of [[-11.94,5.87,6,.35,0],[-18.97,5.62,8,.952,2],[-25.51,5.82,10,.53,5],[-31.75,5.41,12,.69,3]]){
       const onLine=t=>[mix(-3.52,3.52,t),y-sag*sin(Math.PI*t),z+.53*(t-.5)];
       for(let j=0;j<20;j++)rod(onLine(j/20),onLine((j+1)/20),.013,navy);
       finish();
       for(let j=0;j<count;j++){
-        const [px,py,pz]=onLine(.061+.878*(j+.5)/count);
-        const b=5.56/count,d=count===6&&j===3 ? .56:b*(.91+.32*rand()),color=flags[(j+shift)%flags.length];
+        // The middle of the second line sags between two groups of
+        // laundry, leaving the raised six in view all the way up the lane.
+        const split=count===8;
+        const [px,py,pz]=onLine(split?(j<4 ? .083:.656)+.087*(j%4):.061+.878*(j+.5)/count);
+        const b=split ? .567:5.56/count;
+        const d=count===6&&(j===2||j===3) ? .612:b*(.91+.32*rand());
+        const color=split&&j<2?[0x537387,0x709a9d][j]:flags[(j+shift)%flags.length];
         block(0,-d/2,0,b,d,.023,color,null,.79);
         block(0,-d*.924,.013,b,.034,.013,cream);
         block(-.34*b,0,.022,.035,.104,.04,wood);
@@ -682,11 +795,12 @@ function bat(store,reduced=false){
       solid(g,0,0,0,1,1,1,color);
     }
     const vanes=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
-    const mills=[],roofJoints=[];
+    const mills=[],roofJoints=[],sheets=[];
+    let ribbon;
     for(const i of [0,1]){
       const root=group(scene,...goals[i].at);
-      root.rotation.y=i?-.43:1.04;
-      const rad=i ? .827:.716;
+      root.rotation.y=i?-.43:.68;
+      const rad=i ? .86:.773;
       const length=i?1.47:.969;
       block(0,-length+.083,-.083,.11,.162,.109,gold);
       let hub=root;
@@ -707,20 +821,71 @@ function bat(store,reduced=false){
           link=group(link,0,step,0);
         }
         hub=group(link,0,0,.078);
+        // A forked ribbon hangs from a knot midway up the cane.
+        // Each bend in the paper has a separate face for the skylight.
+        ball(0,0,0,.085,.098,.086,berry);
+        finish(roofJoints[2]);
+        const top=[[0,.082,0],[-.37,.086,.084],[-.78,.154,-.03],[-1.28,.181,.078]];
+        const bottom=[[0,-.078,0],[-.37,-.163,.084],[-.78,-.125,-.03],[-1.31,-.183,.078]];
+        for(let j=0;j<2;j++){
+          triangle(top[j],top[j+1],bottom[j],j?0xe13227:0xff5d3d);
+          triangle(bottom[j],top[j+1],bottom[j+1],j?0xff4928:0xe63426);
+        }
+        const fork=[-.979,.004,.03];
+        triangle(top[2],top[3],fork,0xff653b);
+        triangle(top[2],fork,bottom[2],0xff352a);
+        triangle(bottom[2],fork,bottom[3],0xd72528);
+        ribbon=finish(roofJoints[2],vanes);
       }else block(0,-length*.5,-.078,.069,length,.07,wood);
       ball(0,0,0,.144,.144,.116,0x732243);
       finish(hub);
-      for(let j=0;j<8;j++){
-        const point=(a,r,z)=>[rad*r*cos((j+a)*Math.PI/4),rad*r*sin((j+a)*Math.PI/4),z];
-        const shade=[berry,gold,mint,0x3e84eb][j%4];
-        triangle([0,0,0],point(-.51,1,-.068),point(.17,.95,.092),shade);
-        triangle([0,0,0],point(.17,.95,.092),point(.46,.51,.015),j%2?0xffd789:cream);
-        triangle(point(-.34,.83,-.021),point(-.19,.66,.041),point(.018,.85,.076),cream);
+      const count=i?8:4;
+      const rotor=i?hub:group(hub,0,0,0);
+      for(let j=0;j<count;j++){
+        const point=(a,r,z)=>[rad*r*cos((j+a)*tau/count),rad*r*sin((j+a)*tau/count),z];
+        if(!i){
+          // Four sheets folded around a teal tack. Leave the dark
+          // window visible between the orange face and the next fold.
+          const pin=[0,0,.03],corner=point(-.45,1,-.065);
+          const tip=point(.067,.955,.068),curl=point(.326,.53,.128);
+          const seam=point(-.04,.595,.066);
+          triangle(pin,corner,seam,0xffbe3a);
+          triangle(seam,corner,tip,0xff831d);
+          triangle(pin,seam,curl,0xffd871);
+          triangle(seam,tip,curl,0xfffce6);
+          triangle(pin,curl,point(.389,.354,-.046),0xf66822);
+          triangle(corner,point(-.365,.958,-.025),seam,0xffeba1);
+          const a=(j-.128)*tau/count;
+          sheets.push({sheet:finish(rotor,vanes),axis:V(-sin(a),cos(a),0)});
+        }else{
+          // Narrow enameled fins, white end caps and copper spokes.
+          const rootA=point(-.084,.229,0),rootB=point(.094,.229,.034);
+          const tipA=point(-.286,1,-.051),tipB=point(.212,.963,.061);
+          const edgeA=point(-.274,.83,-.039),edgeB=point(.207,.8,.059);
+          rod([0,0,0],point(0,.348,.016),.031,0xd78947);
+          triangle(rootA,edgeA,edgeB,0x253587);
+          triangle(rootA,edgeB,rootB,0x4b6ae7);
+          triangle(edgeA,tipA,tipB,0xfff7df);
+          triangle(edgeA,tipB,edgeB,0xeeefff);
+          triangle(rootB,edgeB,point(.29,.632,-.018),0x6ab4ff);
+        }
       }
-      ball(0,0,.11,.142,.142,.091,gold);
-      ball(0,0,.19,.075,.075,.053,berry);
-      mills.push(finish(hub,vanes));
+      ball(0,0,.086,.162,.162,.073,i?0xc7662e:0xffd96c);
+      ball(0,0,.134,.116,.116,.067,i?0xffb352:0x075261);
+      ball(0,0,.183,.059,.059,.038,i?0x7d2f25:0x0fa8a3);
+      const cap=finish(rotor,vanes);
+      mills.push(i?cap:rotor);
     }
+
+    // Curled scraps sit behind the moving leaves until the gust carries
+    // them clear of the sill. The strips share one geometry and draw call.
+    const scrap=new T.PlaneGeometry(1,1,4,1),fold=scrap.attributes.position;
+    for(let i=0;i<fold.count;i++)fold.setZ(i,.174*sin(tau*fold.getX(i)));
+    const paper=new T.InstancedMesh(scrap,new T.MeshBasicMaterial({side:T.DoubleSide}),30);
+    const strip=new T.Object3D(),paperColors=[0xff3244,0xfffcdd,0x55eedb,0xffd532,0xfff9d1,0x8acbff,0xfffcdd];
+    for(let i=0;i<paper.count;i++)paper.setColorAt(i,new T.Color(paperColors[i%paperColors.length]));
+    paper.frustumCulled=false;
+    scene.add(paper);
 
     const shadeSize=64,shadowPixels=new Uint8Array(shadeSize*shadeSize*4);
     for(let i=0;i<shadeSize*shadeSize;i++){
@@ -739,20 +904,39 @@ function bat(store,reduced=false){
     }
     const skin=0xb65a35,hair=0x291e34;
     const crowd=[];
-    for(const [x,z,shirt,turn,k] of [[.38,-21.99,berry,0,1],[-2.25,-15.04,gold,.48,.94],[2.28,-17.29,0x22b574,-.53,.96],[-2.37,-23.7,0xf4768c,.84,1],[1.97,-26.2,0x5246be,-.55,.87]]){
+    for(const [x,z,shirt,turn,k] of [[.38,-21.99,berry,0,1],[-2.25,-15.39,gold,.48,.94],[2.28,-17.29,0x22b574,-.53,.96],[-2.37,-23.7,0xf4768c,.84,1],[1.97,-26.2,0x5246be,-.55,.87]]){
       const spectator=group(scene,x,0,z);
       spectator.rotation.y=turn;spectator.scale.setScalar(k);
-      const arms=[],isPitcher=!crowd.length;
+      const arms=[],isPitcher=!crowd.length,windowFan=crowd.length===1;
+      let backFoot;
       for(const d of [-1,1]){
-        rod([d*.11,.69,0],[d*.167,.082,.047],.061,skin);
-        rod([d*.11,.695,0],[d*.134,.4,.018],.091,navy);
-        ball(d*.165,.077,.089,.092,.067,.153,cream);
+        const z=isPitcher?d*.215:.047;
+        rod([d*.11,.69,0],[d*.167,.082,z],.061,skin);
+        rod([d*.11,.695,0],[d*.134,.4,z*.48],.091,navy);
+        ball(d*.165,.077,z+.048,.092,.067,.153,cream);
+        if(isPitcher&&d<0){
+          backFoot=group(spectator,-.11,.69,0);
+          finish(backFoot).position.set(.11,-.69,0);
+        }
       }
       shape([[.601,.185,.126],[.64,.204,.155],[1.088,.231,.137],[1.156,.136,.109],[1.171,.051,.056]],shirt);
       block(0,.944,.143,.32,.052,.025,cream);
+      if(windowFan||isPitcher){
+        shape([[1.088,.234,.141],[1.118,.191,.132]],navy);
+        shape([[.619,.21,.157],[.654,.21,.157]],isPitcher?cream:0xe96626);
+      }
       finish(spectator);
       ball(0,.157,0,.191,.209,.179,skin);
       ball(0,.275,-.031,.207,.142,.181,hair);
+      if(windowFan){
+        for(const d of [-1,1]){
+          ball(d*.181,.142,0,.05,.063,.045,0xd97542);
+          block(d*.074,.238,.157,.075,.016,.018,hair,[0,0,.23*d]);
+        }
+        for(let j=0;j<5;j++)ball(.071*(j-2),.302,.086,.073,.064,.067,hair);
+        ball(0,.09,.158,.046,.026,.023,hair);
+        ball(0,.103,.17,.036,.011,.017,cream);
+      }
       if(isPitcher||turn<0){
         ball(0,.317,0,.217,.141,.184,cream);
         ball(0,.299,.14,.23,.033,.183,shirt);
@@ -763,18 +947,22 @@ function bat(store,reduced=false){
       for(const d of [-1,1]){
         rod([0,0,0],[0,-.456,.056],.054,skin);
         rod([0,.045,0],[0,-.174,.02],.085,shirt);
+        if(isPitcher||windowFan){
+          rod([0,-.14,.017],[0,-.17,.019],.088,cream);
+          rod([0,-.392,.049],[0,-.435,.056],.063,cream);
+        }
         ball(0,-.481,.072,.077,.082,.071,skin);
         const arm=finish(spectator);
         arm.position.set(d*.215,1.096,0);arm.rotation.z=d*.18;
         arms.push(arm);
       }
       shadow(x,z,1.21,.78,.39);
-      crowd.push({spectator,arms,face,turn});
+      crowd.push({spectator,arms,face,turn,backFoot});
     }
     // A flexed two-bone chain leaves the feet planted and both gloves on
     // the same moving handle throughout the cross-batted follow-through.
-    function limb(){
-      const part=finish();
+    function limb(parent=scene){
+      const part=finish(parent);
       return (from,to)=>{
         const delta=to.clone().sub(from);
         part.position.copy(from);
@@ -786,6 +974,54 @@ function bat(store,reduced=false){
       const axis=b.clone().sub(a).normalize();
       pole.addScaledVector(axis,-axis.dot(pole)).normalize();
       return a.clone().lerp(b,.5).addScaledVector(pole,bend);
+    }
+    // At the last house a neighbour pauses the washing, shields her
+    // eyes with one hand and follows the ball over her shoulder.
+    const watcher=group(terrace,0,.69,0);
+    const brim=group(watcher,0,.54,0);
+    for(const d of [-1,1]){
+      rod([d*.119,.71,0],[d*.201,.092,.081*d],.096,navy);
+      ball(d*.201,.071,.081*d+.062,.113,.068,.181,0x552d43);
+    }
+    finish(terrace);
+    shape([[-.166,.275,.178],[.029,.221,.173],[.391,.261,.146],[.473,.185,.151],[.521,.096,.117]],0x008d87);
+    shape([[-.157,.279,.182],[-.103,.268,.181]],0x72dfd1);
+    solid(cyl,0,.494,0,.095,.193,.094,skin);
+    shape([[.411,.262,.152],[.472,.207,.159],[.513,.117,.127]],berry);
+    block(.11,.221,.162,.116,.476,.066,berry,[0,0,.244]);
+    // A folded linen sheet draped over the other arm.
+    rod([.213,.415,0],[.341,.121,.046],.077,0x058781);
+    rod([.341,.121,.046],[.284,.186,.292],.063,skin);
+    ball(.283,.177,.289,.076,.087,.078,skin);
+    block(.39,-.012,.161,.306,.477,.094,0xffcf54,[.09,0,.2]);
+    for(let i=0;i<2;i++)block(.426-i*.015,-.196+i*.062,.209,.312,.032,.016,berry,[.09,0,.2]);
+    finish(watcher);
+    ball(0,.161,0,.205,.226,.199,skin);
+    ball(0,.182,-.056,.228,.226,.212,hair);
+    ball(0,.121,-.256,.136,.147,.128,hair);
+    for(const d of [-1,1]){
+      ball(d*.083,.169,.177,.021,.028,.021,hair);
+      ball(d*.195,.093,.045,.031,.041,.024,gold);
+    }
+    solid(cyl,0,.278,.032,.386,.049,.374,0xffe6a2,[.116,0,0]);
+    ball(0,.33,0,.249,.202,.253,cream);
+    solid(cyl,0,.352,.013,.254,.067,.253,berry,[.116,0,0]);
+    finish(brim);
+    shape([[0,.087,.083],[.64,.087,.081],[.66,.067,.067],[1,.062,.059]],0x008681);
+    const shadeArm=limb(watcher);
+    shape([[0,.067,.069],[.91,.053,.054],[1,.044,.047]],skin);
+    shape([[.78,.061,.061],[.88,.059,.059]],gold);
+    const shadeWrist=limb(watcher);
+    ball(0,0,0,.077,.054,.099,skin);
+    const palm=finish(watcher);
+    const shoulder=V(-.218,.402,0);
+    function watchBall(extra){
+      const lift=ease((extra-.12)/.394),turn=ease((extra-.366)/.481);
+      watcher.rotation.y=.29-1.42*turn;
+      brim.rotation.set(-.089-.68*lift+.47*turn,-.771*turn,.21*lift,'YXZ');
+      palm.position.set(-.39,-.016,.12).lerp(V(-.171,.237,.305).applyQuaternion(brim.quaternion).add(brim.position),lift);
+      const elbow=joint(shoulder,palm.position,V(-1,.11,.41),.171+.089*lift);
+      shadeArm(shoulder,elbow);shadeWrist(elbow,palm.position);
     }
     const top=0x21bfab,welt=0x095977,sole=0x27365b;
     const torso=group(scene,0,0,0),head=group(scene,0,0,0);
@@ -874,13 +1110,15 @@ function bat(store,reduced=false){
       const ready=s.mode==='ready',swing=s.swing===null?-1:s.time-s.swing;
       // Do not wind up twice if a swing was attempted before the bounce.
       const prep=ease(((s.swing??s.time)-arrival()+.51)/.38);
-      const frozen=hit()?clamp(swing-travel,0,.082):0;
+      const frozen=hit()?clamp(swing-travel,0,hold()):0;
       const elapsed=swing-frozen;
-      const drive=ease(elapsed/travel),follow=ease((elapsed-travel)/.212),rest=ease((elapsed-.41)/.44);
+      const drive=swing<0?0:.045+.955*ease(elapsed/travel),follow=ease((elapsed-travel)/.212),rest=ease((elapsed-.41)/.44);
       const weight=1-rest,twist=(drive*.46+follow*.73)*weight;
       const bend=prep*(1-follow)*weight,bob=(ready ? .014:.006)*sin(t*3.4);
       const glance=hit()?0:ease((age()-.105)/.39);
-      const step=s.judgement==='擦边' ? .138*drive*(1-follow):0;
+      const skim=s.judgement==='擦边';
+      const early=s.judgement==='太早',late=s.judgement==='太晚';
+      const step=(skim ? .206:early ? .123:.071)*drive*(1-follow);
       torso.position.set(-.86+.044*bend+.068*twist,.696-.032*bend+.038*twist+bob,-5.17-.067*twist);
       torso.position.z-=step;
       torso.rotation.set(-.105-.126*bend+.19*follow*weight,-.47-.43*bend+twist-.81*glance,-.055-.067*bend+.171*twist);
@@ -888,14 +1126,21 @@ function bat(store,reduced=false){
       head.rotation.set(-.045-.139*bend+.19*twist-.33*glance,-.245+.21*twist-1.6*glance,.037+.071*twist);
       sash.rotation.set(-.11-.18*sin(5*t)-.61*twist,.18*sin(4*t),.04+.103*cos(7*t)+.21*twist);
       const grip=V(-.487,1.025+bob,-5.253).lerp(V(-.431,1.113,-5.256),prep*weight);
-      const axis=V(.65,.39,.69).lerp(V(.18,.96,.29),prep*weight).normalize();
-      const p=V(...incoming(hit()?s.swing+travel-arrival():travel));
-      const contactDir=V(.62,-.639,-.452).normalize();
-      const at=p.addScaledVector(contactDir,-.637);
-      grip.lerp(at,drive*weight).lerp(V(-.877,1.256,-5.635),follow*weight);
-      axis.lerp(contactDir,drive*weight).lerp(V(-.794,.609,-.107),follow*weight);
-      axis.x+=.66*sin(drive*Math.PI)*weight;
-      axis.z-=1.4*sin(follow*Math.PI)*weight;
+      const axis=V(.49,.59,.65).lerp(V(.18,.96,.29),prep*weight).normalize();
+      // An early pull cuts across at shoulder height, over the bounce.
+      // Late swings chase a ball already behind the hitting plane. Only
+      // a scored shot aims at the ball, with the toe grazing a short cut.
+      if(swing>=0&&weight>0){
+        const reach=early?ease((s.error+424)/90):1;
+        const contactDir=(early?V(.48,.35,-.805).lerp(V(.859,-.084,-.521),reach):
+          late?V(.706,-.383,-.571):skim?V(.695,-.495,-.515):V(.62,-.639,-.452)).normalize();
+        const at=early?V(-.704+.12*reach,1.168,-5.457):late?V(-.582,1.14,-5.39):
+          V(...incoming(s.swing+travel-arrival())).addScaledVector(contactDir,skim?-.934:-.637);
+        grip.lerp(at,drive*weight).lerp(V(-.877,skim ? .898:1.256,-5.635),follow*weight);
+        axis.lerp(contactDir,drive*weight).lerp(V(-.794,skim ? .082:.609,-.107),follow*weight);
+        axis.x+=(early ? mix(-.115,.167,reach):.66)*sin(drive*Math.PI)*weight;
+        axis.z-=1.4*sin(follow*Math.PI)*weight;
+      }
       axis.lerp(V(.81,-.38,.22),glance);
       grip.y-=.151*glance;
       axis.normalize();
@@ -940,33 +1185,41 @@ function bat(store,reduced=false){
     solid(cyl,0,0,0,.092,.008,.092,0xfffa93);
     const cricket=finish(scene,pure);
     const patch=shadow(0,0,.45,.28,.52);
-    const project=p=>{
-      const v=V(...p).project(camera);
+    const project=(p,view=camera)=>{
+      const v=V(...p).project(view);
       return [(v.x+1)*w/2,(1-v.y)*h/2,v.z];
     };
     const shutterCamera=camera.clone();
     function aim(camera,elapsed,point,loft){
       // The bat holds at contact before the camera moves. Aim along the
       // physical arc, banking slightly toward the balcony or the rooftop.
-      const a=s.round%3,u=clamp((elapsed-.085)/(duration()-.085),0,1);
-      const kick=reduced||elapsed<0?0:loft?ease(elapsed/.045)*(1-ease((elapsed-.058)/.204)):
+      const a=s.round%3,u=clamp((elapsed-hold())/(duration()-hold()),0,1);
+      const kick=reduced||elapsed<0?0:loft?ease((elapsed-.043)/.064)*(1-ease((elapsed-hold())/.165)):
         ease(elapsed/.04)*Math.max(0,1-elapsed/.27);
       const longDrive=loft&&a===2&&!reduced;
       const push=hit()?ease((u-.046)/.954):0;
+      const settle=ease((elapsed-duration()+.17)/.633);
+      const sweepLeft=ease((elapsed-duration()+.082)/1.035);
       camera.position.set(0,2.44,0);
       if(!reduced){
         if(longDrive){
           // Duck beneath the first line at 12 m, crest the second at 19 m,
           // then carry the camera past the arch after the ball scores.
-          const run=41*ease((elapsed-.107)/(duration()+.303))+4.7*ease((elapsed-1.42)/.92);
-          camera.position.set(-.42*sin(run*.263)*ease(run/7),
+          const run=41*ease((elapsed-.107)/(duration()+.303))+4.7*ease((elapsed-1.42)/.92)+6.61*sweepLeft;
+          camera.position.set(-.42*sin(run*.263)*ease(run/7)-2.89*sweepLeft,
             2.44+ease(run/16)+4.85*ease((run-9.5)/13.7)+2.31*ease((run-12)/11)+3.8*ease((run-18.1)/15),-run);
         }else if(hit()){
-          const end=award()===1?V(.17,2.1,-.55):a?V(1.32,8.22,-9.76):V(.36,3.8,-11.22);
+          const end=award()===1?V(.17,2.1,-.55):a?V(1.32,7.44,-9.76):V(.36,3.8,-11.22);
           camera.position.lerp(end,push);
-          if(loft)camera.position.z-=.29*ease((elapsed-duration()+.18)/.83);
+          if(loft&&a===1)camera.position.z-=.29*ease((elapsed-duration()+.18)/.83);
+          if(loft&&a===0){
+            // Pull back to include the sill and the reaching hand below.
+            camera.position.x+=.38*settle;
+            camera.position.y-=.53*settle;
+            camera.position.z+=.77*settle;
+          }
         }
-        camera.position.z+=kick*(loft?1.14:hit() ? .22:.056);
+        camera.position.z+=kick*(loft ? .83:hit() ? .137:.056);
         camera.position.x+=kick*.053*sin(86*elapsed);
         camera.position.y+=kick*.036*sin(58*elapsed);
       }
@@ -980,16 +1233,19 @@ function bat(store,reduced=false){
           look.y-=.151*ease((u-.09)/.46)+.026*ease((u-.65)/.27);
           // Ease out of tracking at the crest so the falling ball can
           // pull away across the skyline instead of hanging in the frame.
-          look.lerp(V(-.216,-.132,-1),ease((elapsed-duration()+.22)/.73));
+          look.lerp(V(-.227,-.132-.077*sweepLeft,-1),ease((elapsed-duration()+.22)/.73));
         }else if(loft&&a===1&&!reduced){
           // Keep the lane in the left of the frame to show the drop
           // beneath the roof and leave room for the spindle to buckle.
           look.x-=.112*push;
           look.y-=.111*push;
+        }else if(loft&&!a&&!reduced){
+          look.y-=push*(.125+.053*settle);
+          look.x+=.044*settle;
         }else if(loft)look.y-=push*(a===0 ? .125:a===1 ? .065:.023);
       }
-      const widen=longDrive?9.8*ease(u/.46)-13*ease((u-.69)/.39):push*(a===0?5:4);
-      camera.fov=62.5+(loft?14.6:1.6)*kick+(reduced||!loft?0:widen);
+      const widen=longDrive?9.8*ease(u/.46)-13*ease((u-.69)/.39)-3.4*sweepLeft:push*(a===0?5+2.7*settle:4);
+      camera.fov=62.5+(loft?11.8:1.6)*kick+(reduced||!loft?0:widen);
       camera.lookAt(look.add(camera.position));
       if(!reduced)camera.rotateZ((a===0?1:-1)*.044*sin(Math.PI*push)+kick*.013*sin(75*elapsed));
       camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -1037,40 +1293,91 @@ function bat(store,reduced=false){
         node.rotation.y=-.09+.091*cos(t*2+j*.45);
       });
       const gust=loft&&!a?extra:0,impact=loft&&a===1?extra:0;
-      const bend=(reduced ? .31:2.27)*Math.exp(-3.65*impact)*sin(10.7*impact);
+      line.visible=a===2&&(s.mode==='pitch'&&s.swing===null||isSix());
+      const lit=isSix()&&s.mode==='result'?(reduced?1:1-ease(extra/.415)):0;
+      flagPaint.color.setRGB(1+lit*.72,1+lit*17.65,1+lit*.39);
+      terrace.visible=loft&&a===2;
+      if(terrace.visible)watchBall(reduced?0:extra);
+      const rustle=Math.max(0,gust-.166);
+      petals.rotation.z=reduced?0:.35*sin(29*rustle)*Math.exp(-6.2*rustle);
+      petals.rotation.x=reduced?0:.18*sin(22*rustle)*Math.exp(-4.3*rustle);
+      const buckle=Math.max(0,impact-.033);
+      const bend=(reduced ? .31:2.27)*Math.exp(-3.65*buckle)*sin(10.7*buckle);
+      const lag=Math.max(0,buckle-.071);
+      ribbon.rotation.z=.546+.079*sin(4*t)+(reduced?0:1.04*sin(11*lag)*Math.exp(-4.21*lag));
+      ribbon.rotation.y=.118*sin(4.5*t)-.4*bend;
       roofJoints.forEach((node,j)=>{
         const arc=(4-j)*bend*.1;
-        node.rotation.set(-.91*arc,0,.42*arc);
+        node.rotation.set(-.73*arc,0,.544*arc);
       });
       panels.forEach(({hinge,side})=>{
-        const f=Math.max(0,gust-(side<0 ? .009:.054));
-        hinge.rotation.y=-side*(reduced ? .21:1.55)*(1-cos(18*f))*Math.exp(-4.25*f);
+        const f=Math.max(0,gust-(side<0 ? .012:.075));
+        const swing=(1-cos(16*f))*Math.exp(-2.34*f)*(1-ease((f-.65)/.293));
+        hinge.rotation.y=-side*swing*(reduced ? .16:side<0?1.313:1.52);
       });
-      mills[0].rotation.z=-.35*t-spin(gust);
+      // The folded tips deflect behind the pivot before it spins.
+      const press=reduced?0:1.71*Math.exp(-9*gust)*sin(23*gust);
+      for(const {sheet,axis} of sheets)sheet.quaternion.setFromAxisAngle(axis,.591*press);
+      mills[0].position.z=-.064*press;
+      mills[0].rotation.set(-.206*press,.46*press,.73-.35*t-spin(Math.max(0,gust-.042)));
       mills[1].rotation.z=.35*t+(reduced ? .21:1.72)*(1-Math.exp(-5*impact))+.58*bend;
-      crowd.forEach(({spectator,arms,face,turn},i)=>{
+      crowd.forEach(({spectator,arms,face,turn,backFoot},i)=>{
         const reaction=elapsed-[.13,.052,.189,.251,.33][i];
-        const track=loft?ease(reaction/.22)*(1-ease((extra-.14)/.73)):0;
+        const reaching=i===1&&loft&&!a;
+        const reach=reaching?ease((gust-.34)/.446)*(1-ease((gust-.99)/.429)):0;
+        const track=loft?ease(reaction/.22)*(1-ease((extra-(reaching ? .36:.14))/.73)):0;
         const dx=point[0]-spectator.position.x,dz=point[2]-spectator.position.z;
         const yaw=clamp(Math.atan2(dx,Math.max(.35,dz))-turn,-1.23,1.23);
-        face.rotation.y=track*yaw;
-        face.rotation.x=-track*clamp(Math.atan2(point[1]-1.28,Math.hypot(dx,dz)),-.24,1.02);
+        const tilt=clamp(Math.atan2(point[1]-1.28,Math.hypot(dx,dz)),-.24,1.02);
+        face.rotation.set(mix(-track*tilt,-.45,reach),mix(track*yaw,-.66,reach),0,'YXZ');
         const jump=(reaction-.162)/(.31+i*.023);
-        spectator.position.y=reduced||!loft||!i?0:.139*Math.max(0,4*jump*(1-jump));
-        const toss=i||s.mode==='ready'?0:sin(Math.PI*clamp((s.time-.09)/.65,0,1));
-        spectator.rotation.x=.026*sin(3*t+i)+.139*toss;
-        if(!i)spectator.rotation.y=-.23*toss;
-        const wind=s.mode==='ready'?0:ease(s.time/release);
-        arms.forEach((arm,j)=>{
-          const cheer=loft?ease((reaction-.042-.071*((i+j)%2))/.265)*(1-ease(extra/.93)):0;
-          arm.rotation.z=(j?1:-1)*(.19+.067*sin(2*t+j+i)+cheer*(2.42+.26*sin(7*t+i+2*j)));
-          if(!i&&!j){
-            arm.rotation.z=-.064;
-            arm.scale.y=1.255;
-            arm.rotation.x=-2.83-.25*wind+2.6*ease((s.time-release)/.25);
+        spectator.position.y=reduced||!loft||!i||reaching?0:.139*Math.max(0,4*jump*(1-jump));
+        spectator.rotation.x=.026*sin(3*t+i);
+        if(!i){
+          // A straight arm rises behind the shoulder, passes over the
+          // cap and follows through across the chest. The release pose
+          // puts the centre of the hand on incoming()'s starting point.
+          const wind=ease(s.time/release),sweep=ease((s.time-release)/.264);
+          const recover=ease((s.time-release-.268)/.346);
+          const lean=sin(Math.PI*clamp((s.time-release)/.502,0,1));
+          spectator.rotation.set(.195*lean,-.234*lean,.044*lean);
+          backFoot.rotation.x=.91*lean;
+          arms[0].scale.y=1.27;
+          arms[0].rotation.set(.44+2.956*wind+2.71*sweep+.24*recover,
+            .91*(1-wind)-.64*sweep*(1-recover),-.38*(1-wind)+.517*sweep*(1-recover),'YXZ');
+          arms[1].rotation.set(-2.31+2.07*wind+.695*lean,0,.331-.29*wind+.186*recover);
+          if(s.time<release){
+            arms[0].localToWorld(V(0,-.481,.072)).toArray(point);
           }
+          return;
+        }
+        arms.forEach((arm,j)=>{
+          const cheer=loft&&!reaching?ease((reaction-.042-.071*((i+j)%2))/.265)*(1-ease(extra/.93)):0;
+          arm.rotation.z=(j?1:-1)*(.19+.067*sin(2*t+j+i)+cheer*(2.42+.26*sin(7*t+i+2*j)));
+          arm.rotation.x=(j?-.31:.21)*reach;
+          arm.rotation.z+=reach*(j ? .814:-2.259);
         });
       });
+      paper.visible=!reduced&&gust>0&&gust<1.064;
+      if(paper.visible){
+        const hand=crowd[1].arms[0].localToWorld(V(0,-.481,.072));
+        for(let i=0;i<paper.count;i++){
+          const a=i*2.399,f=Math.max(0,gust-.009-(i%5)*.021);
+          const gustTravel=1-Math.exp(-7.3*f);
+          const drift=.168*sin(13*f+a)*gustTravel;
+          strip.position.set(-windowWall+.181+(1.687+.94*sin(a))*gustTravel+drift,
+            4.46+.266*cos(2.42*a)+(.169+.487*cos(3.55*a))*gustTravel-4.9*f*f,
+            -15.4+.33*sin(2*a)+1.545*sin(a*1.72)*gustTravel);
+          if(!i)strip.position.lerp(hand,ease((f-.28)/.612));
+          const end=i ? .711+.186*sin(a*1.67)**2:.995;
+          const extent=ease(f/.024)*(1-ease((f-end)/.074));
+          strip.scale.set((i%3 ? .139:i ? .261:.302)*extent,(i ? .08:.095)*extent,.16*extent);
+          strip.rotation.set(a+f*(7+4*sin(a)),.63*sin(f*16-a),a+f*(9*cos(3*a)-2));
+          strip.updateMatrix();
+          paper.setMatrixAt(i,strip.matrix);
+        }
+        paper.instanceMatrix.needsUpdate=true;
+      }
       poles.forEach((pole,i)=>{
         pole.rotation.x=[.18,1.39,.24][i]*ease(fall/.306);
         pole.rotation.z=[.149,-.98,-.27][i]*ease(fall/.316);
@@ -1095,8 +1402,19 @@ function bat(store,reduced=false){
         motion=sweep(elapsed);
       }
       const ballRadius=.09*camera.projectionMatrix.elements[5]*h/(-2*cricket.position.clone().applyMatrix4(camera.matrixWorldInverse).z);
-      const target=project(a===1?mills[1].getWorldPosition(V()).toArray():goal().at);
-      return {point,project,ballRadius,motion,direction:camera.getWorldDirection(V()),target};
+      const target=project(a===2?goal().at:mills[a].getWorldPosition(V()).toArray());
+      let mark;
+      if(s.mode==='drive'&&elapsed<.54){
+        const start=trajectory(0);
+        aim(shutterCamera,0,start,loft);
+        mark=project(start,shutterCamera);
+      }else if(isSix()&&s.mode==='result'&&extra<.81&&!reduced){
+        // The camera is about to overfly the flags. Start the score
+        // at the actual crossing, even when seeking straight to it.
+        aim(shutterCamera,duration(),goal().at,loft);
+        mark=project(line.position.toArray(),shutterCamera);
+      }
+      return {point,project,ballRadius,motion,direction:camera.getWorldDirection(V()),target,mark};
     }
     return {frame};
   }
@@ -1144,40 +1462,68 @@ function bat(store,reduced=false){
     g.addColorStop(0,center);g.addColorStop(1,edge);oval(c,x,y,r,r,g);
   }
   function burst(c,x,y,time,good){
-    const u=time/.335;
+    const u=time/.29;
     if(u<0||u>=1||reduced)return;
-    const r=37+57*Math.sqrt(u);
+    const r=31+47*Math.sqrt(u);
     c.save();c.translate(x,y);
     c.globalAlpha=1-u;
-    glow(c,0,0,r,good?'#fffbd9':'#ffc88b',good?'#ffcd3100':'#fd522300');
-    for(let i=0;i<15;i++){
-      const a=i*2.399,b=4*(1-u),tail=(8+u*r),tip=tail+(17+29*cos(i*61)**2)*(1-u);
+    glow(c,0,0,r,good?'#fff3ae8a':'#ffc88bbb',good?'#ffcd3100':'#fd522300');
+    for(let i=0;i<12;i++){
+      const a=i*2.399,b=2.77*(1-u),tail=13+u*r,tip=tail+(13+23*cos(i*61)**2)*(1-u);
       c.save();c.rotate(a);
       path(c,[tail,-b,tip,0,tail,b],null,0,i%3?shell:good?yellow:coral);
       c.restore();
     }
-    const p=[];
-    for(let i=0;i<22;i++){
-      const a=i*tau/22+u*.36,b=(i%2?14:28+23*sin(17*i)**2)*(1-u)**1.5;
-      p.push(b*cos(a),b*sin(a));
-    }
-    path(c,p,null,0,shell);c.restore();
+    const b=(1-u)**1.5;
+    path(c,[-15*b,0,-3*b,-3*b,0,-19*b,3*b,-3*b,15*b,0,3*b,3*b,0,19*b,-3*b,3*b],null,0,shell);
+    c.restore();
   }
-  function drawPitch(c,{project,point,ballRadius,target}){
+  function impactLight(c,project,t){
+    // Let the player see the hands on the blade first. The longest
+    // streak points up the shot. Leave the wrist and the stumps clear.
+    const [x,y]=project(trajectory(0)),[tx,ty]=project(trajectory(hold()+.061));
+    const bearing=Math.atan2(ty-y,tx-x);
+    const flare=ease((t-.028)/.057),after=ease((t-.151)/.128);
+    const r=23+42*flare+17*after;
+    c.save();c.translate(x,y);
+    c.globalAlpha=(1-after)*(.36+.64*flare);
+    glow(c,7,-6,r*.68,'#fff5b0d6','#ffab1900');
+    // As the ball clears the willow, fade the light all the way to its
+    // centre so that no dark opening remains over the paving stones.
+    if(t>hold()){
+      c.save();c.globalAlpha*=ease((t-hold())/.028);
+      glow(c,0,0,r*.42,'#fffdeb','#ffd43100');
+      c.restore();
+    }
+    for(let i=0;i<11;i++){
+      const a=i===0?bearing:-1.994+.315*(i-1)+.052*sin(i*3.9);
+      if(i&&Math.abs(a-bearing)<.23||a>.317&&a<.86)continue;
+      const inner=12+8*after,tip=i?r*(.61+.56*sin(i*2.113+3.75)**2):1.38*r;
+      if(tip<=inner)continue;
+      const size=(1.74+3.07*flare)*(1-.78*after);
+      c.save();c.rotate(a);
+      path(c,[inner,-size,tip,0,inner,size],null,0,i%3?'#fffbdc':'#ffce36');
+      path(c,[inner,-size*.54,tip*.94,0,inner,size*.54],null,0,'#fffffb');
+      c.restore();
+    }
+    arc(c,0,0,r*.79,-1.23,.055,'#ffe055',3.3);
+    arc(c,0,0,r*.79,-1.12,-.124,shell,1.7);
+    c.restore();
+  }
+  function drawPitch(c,{project,point,ballRadius,target,mark}){
     const active=s.mode==='pitch',ready=s.mode==='ready',d=relative(),t=age();
     const [cx,cy]=project(incoming(travel));
     const [bx,by]=project(point);
-    const v=reduced?0:s.world;
     if((active||ready||s.mode==='drive')&&s.round%3!==2&&award()!==1){
       const [x,y]=target;
       const r=Math.abs(x-project([goal().at[0]+1,goal().at[1],goal().at[2]])[0]);
-      const rr=Math.max(26,r*(s.round%3 ? .95:.82));
+      const rr=Math.max(24,r*(s.round%3 ? .77:.71)),n=rr*.47;
       c.save();
-      c.globalAlpha=clamp(1.05-.56*t,0,1)*.86;
-      for(let j=0;j<4;j++){
-        const a=v*1.25+j*tau/4;
-        arc(c,x,y,rr,a,a+.95,'#a55620b3',3.9);
-        arc(c,x,y,rr,a,a+.95,'#fff37c',2.45);
+      c.globalAlpha=s.mode==='drive' ? .91*ease((t-hold())/.153)*ease((duration()-t-.09)/.214):1-ease((d+.38)/.201);
+      for(const sign of [-1,1]){
+        const corner=[x+sign*n,y+sign*rr,x+sign*rr,y+sign*rr,x+sign*rr,y+sign*n];
+        path(c,corner,'#793115bb',4.9);
+        path(c,corner,'#fff582',2.55);
       }
       c.restore();
     }
@@ -1201,33 +1547,52 @@ function bat(store,reduced=false){
       }
       c.restore();
     }
-    if(ready||active&&offsetMs()<=sweet){
-      const missed=s.judgement==='太早',locked=offsetMs()>=-sweet&&!missed;
+    // The rebound and the last two marks count in the same 380 ms on
+    // every delivery. Leave the incoming ball's side of the dial open.
+    if(ready||active&&s.swing===null&&offsetMs()<=sweet){
+      const locked=offsetMs()>=-sweet;
       const left=Math.max(0,-d-sweet/1000);
       const r=ready?84:24+171*(left<=.45?left:.45+.3*(1-Math.exp((.45-left)/.3)));
       c.save();
       c.globalAlpha=ready ? .79:1;
       c.shadowColor='#18284a99';c.shadowBlur=6;
-      oval(c,cx,cy,23.5,23.5,locked?'#72ffd34c':'#28305d12','#fffeee',3.05);
-      const color=missed?coral:locked?green:'#ffe74a';
+      oval(c,cx,cy,23.5,23.5,locked?'#72ffd339':'#28305d12','#fffeee',3.05);
+      const color=locked?green:'#ffe74a';
       c.globalAlpha*=ready ? .73:ease((s.time-.12)/.345);
       c.shadowBlur=11;c.shadowColor=color;
       if(ready){
         for(let j=0;j<4;j++)arc(c,cx,cy,r,.26+j*tau/4,.95+j*tau/4,'#ffe069',2.9);
+      }else if(locked){
+        oval(c,cx,cy,r,r,null,color,7.2);
+        oval(c,cx,cy,r,r,null,'#edfff8',1.81);
+        c.shadowBlur=0;
+        if(!s.paused)type(c,'挥！',cx+72,cy+4,25,green,ink,4.6);
       }else{
-        oval(c,cx,cy,r,r,null,color,locked?7:4.2);
-        oval(c,cx,cy,r,r,null,locked?'#edfff8':missed?'#ffdab9':'#fff9b4',1.64);
-        for(let i=0;i<4;i++){
-          const angle=v*.93+i*tau/4,dx=cos(angle),dy=sin(angle);
-          path(c,[cx+(r+3)*dx,cy+(r+3)*dy,cx+(r+9)*dx,cy+(r+9)*dy],color,2.4);
+        const bounce=ease((d+.471)/.091);
+        const beat=ease((d+.38)/.098)+ease((d+.24)/.098);
+        const gap=.494*bounce;
+        arc(c,cx,cy,r,-.48+gap,tau-.48-gap,color,4.2);
+        arc(c,cx,cy,r,-.48+gap,tau-.48-gap,'#fff9b4',1.64);
+        c.shadowBlur=0;
+        // A mirrored pair of short ticks closes in on each beat. Keep
+        // them below the incoming ball and clear of the upper handle.
+        if(d>=-.38)for(const side of [-1,1]){
+          c.save();c.translate(cx,cy);c.scale(side,1);c.rotate(.372);
+          const reach=r+10-3.5*beat;
+          for(let j=0;j<(d<-.24?1:2);j++){
+            const line=[reach,j*8,reach+12-j*2,j*8];
+            path(c,line,ink,7.5);path(c,line,j?shell:yellow,4.36);
+          }
+          c.restore();
         }
       }
       c.restore();
     }
     const beyond=t-duration(),carry=isSix()&&s.mode==='result'&&beyond<1;
     const visibility=carry?1-ease((beyond-fadeStart)/(1-fadeStart)):1;
-    if(!reduced&&award()>1&&t>.085&&(s.mode==='drive'||carry||beyond<.025)){
-      const glowTime=clamp((t-.085)*13,0,1),flight=isSix()?visibility:clamp((.025-beyond)*21,0,1);
+    if(!reduced&&award()>1&&t>=0&&t<.279)impactLight(c,project,t);
+    if(!reduced&&award()>1&&t>hold()&&(s.mode==='drive'||carry||beyond<.025)){
+      const glowTime=clamp((t-hold())*17,0,1),flight=isSix()?visibility:clamp((.025-beyond)*21,0,1);
       const step=.007+.006*ease((beyond-.19)/.29);
       const tail=clamp(ballRadius/8,.29,1);
       c.save();c.globalAlpha=glowTime*flight;
@@ -1241,13 +1606,18 @@ function bat(store,reduced=false){
       glow(c,bx,by,22*tail,'#feffac','#ffb43300');
       c.restore();
     }
-    if(active||s.mode==='drive'||carry){
-      const radius=clamp(ballRadius,active?3:carry&&!reduced?1.52:2.38,11);
+    const low=!active&&award()===1;
+    if(active||s.mode==='drive'||carry||low){
+      const radius=clamp(ballRadius,active?3:low?4.1:carry?2.77:2.55,11);
       c.save();c.globalAlpha=visibility;
+      if(low){
+        const [gx,gy]=project([point[0],.02,point[2]]);
+        oval(c,gx+radius*.52,gy+1,radius*1.72,radius*.46,'#4c1f3b78');
+      }
       glow(c,bx,by,radius*2.45,active&&offsetMs()<-sweet?'#ffe95838':'#ffe9588c','#ffc21b00');
-      if(!active&&award()>1&&t>.085){
+      if(!active&&hit()){
         const r=radius;
-        oval(c,bx,by,r,r,'#ffd12d','#5f2a28',clamp(.19*r,.73,1.65));
+        oval(c,bx,by,r,r,'#ffd12d',low?'#371833':'#5f2a28',clamp(.19*r,low?1.54:.73,1.65));
         oval(c,bx-.15*r,by-.21*r,r*.63,r*.62,'#fff888');
         oval(c,bx-.31*r,by-.38*r,r*.31,r*.26,'#fffef1');
       }else if(active&&s.time>=release){
@@ -1257,7 +1627,18 @@ function bat(store,reduced=false){
       c.restore();
     }
     if(award()===1&&t>=0&&!reduced){
-      for(const bounce of [0,.24,.46,.68]){
+      // The short glancing streaks travel with the cut. Only raise
+      // dust when the low shot actually touches a paving stone.
+      if(t<.168){
+        const [x,y]=project(trajectory(0)),u=t/.168;
+        c.save();c.globalAlpha=1-u;
+        for(let i=0;i<3;i++){
+          const dx=13+u*(24+i*7);
+          path(c,[x+dx,y+4*i-5,x+dx+16,y+7*i-13],i===1?shell:yellow,2.44);
+        }
+        c.restore();
+      }
+      for(const bounce of [.2,.438,.675]){
         const f=(t-bounce)/.232;
         if(f<0||f>1)continue;
         const [x,y]=project(trajectory(bounce));
@@ -1269,28 +1650,33 @@ function bat(store,reduced=false){
         c.restore();
       }
     }
-    if(t>=0&&t<.35){
-      if(!reduced&&award()>1&&t<.142){
-        c.save();c.globalAlpha=.33*(1-ease(t/.142));
-        box(c,0,0,w,h,0,'#fff0c1');c.restore();
-      }
+    if(!hit()&&t>=0&&t<.29){
       const [x,y]=project(trajectory(0));
-      if(award()!==1)burst(c,x,y,t,hit());
+      burst(c,x,y,t,false);
     }
     if(award()>1&&s.mode==='result'){
       const f=beyond,a=s.round%3;
       const [x,y]=target;
-      if(a!==2)burst(c,x,y,f*2.1,true);
-      if(f<.845&&!reduced){
+      if(a===0)burst(c,x,y,f*2.1,true);
+      if(a===1&&f<.186&&!reduced){
+        const u=f/.186,r=16+44*ease(u);
+        c.save();c.globalAlpha=1-ease((f-.065)/.121);
+        glow(c,x,y,r*1.84,'#fff8cbdf','#ffc44100');
+        oval(c,x,y,r,r,null,'#ffba39',6.9-4*u);
+        oval(c,x,y,r,r,null,'#ffffea',3.24-1.6*u);
+        arc(c,x,y,r+6,-2.541,-1.053,shell,2.33);
+        c.restore();
+      }
+      if(f<1.084&&!reduced){
         const [cx,cy]=project(goal().at);
         c.save();
-        if(a===0&&f<.53){
-          const turn=spin(f);
-          c.globalAlpha=ease(f/.064)*(1-ease((f-.16)/.37));
-          for(let j=0;j<4;j++){
-            const start=turn+j*tau/4;
-            arc(c,x,y,j%2?81:76,start,start+.87,shell,2.5);
-            arc(c,x,y,j%2?86:81,start+.28,start+.74,yellow,1.44);
+        if(a===0&&f<.39){
+          const turn=spin(Math.max(0,f-.042));
+          c.globalAlpha=.78*ease(f/.079)*(1-ease((f-.155)/.235));
+          for(let j=0;j<2;j++){
+            const start=turn+j*Math.PI;
+            arc(c,x,y,76,start,start+.76,shell,2.43);
+            arc(c,x,y,82,start+.28,start+.68,yellow,1.44);
           }
         }else if(a===1&&f<.36){
           c.globalAlpha=ease(f/.03)*(1-ease((f-.093)/.267));
@@ -1300,22 +1686,12 @@ function bat(store,reduced=false){
             c.strokeStyle=j===1?shell:yellow;c.lineWidth=j===1?2.7:1.75;c.stroke();
           }
         }
-        if(a===0){
-          c.globalAlpha=1-ease((f-.29)/.54);
-          const radius=64*ease(f/.079);
-          for(let i=1;i<=18;i++){
-            const angle=i*2.401,dist=(86+122*Math.abs(sin(i*47)))*(1-Math.exp(-4.3*f));
-            c.save();
-            c.translate(x+dist*cos(angle)+radius*sin(angle),y+dist*sin(angle)-radius*cos(angle)+249*f*f-39*f);
-            c.rotate(angle+f*(6+4*sin(i)));
-            box(c,-3.22,-1.7,6.45,3.8+2*sin(31*f+i),.42,[shell,green,yellow,'#ff4965','#53c8ff'][i%5]);
-            c.restore();
-          }
-        }
-        if(f>.05){
+        if(f>.05&&f<.8){
           const k=ease((f-.05)/.69);
           c.globalAlpha=ease((f-.05)/.089)*(1-ease((f-.56)/.24));
-          type(c,'+'+award(),a===2?277:cx+(a?73:-76),a===2?390-54*k:cy-65-29*k,27,yellow,ink,4.2);
+          const px=a===2?mix(mark[0],288,k):a===1?334:34;
+          const py=a===2?mix(mark[1],329,Math.sqrt(k)):a===1?cy-67-26*k:cy-17-26*k;
+          type(c,'+'+award(),px,py,27,yellow,ink,4.2);
         }
         c.restore();
       }
@@ -1344,7 +1720,7 @@ function bat(store,reduced=false){
     label(c,text,width*.5+11,23.8,17.6,ink,830,'center');
     c.restore();
   }
-  function hud(c){
+  function hud(c,mark){
     const ready=s.mode==='ready',playing=s.mode==='pitch',result=s.mode==='result';
     const u=age()-duration(),d=offsetMs(),now=Math.abs(d)<=sweet;
     // The six chips are the scorecard itself. Retrying withdraws only
@@ -1374,36 +1750,42 @@ function bat(store,reduced=false){
     }
     if(ready){
       box(c,0,h-94,w,94,0,ramp(c,h-94,94,['#15254a00','#15254a91']));
-      button(c,23,h-63,146,'点按发球',true,'bat');
-      type(c,'合圈再挥，圈外也行',269,h-40,15,shell,ink,3.5);
+      button(c,14,h-63,183,'点按或空格发球',true,'bat');
+      type(c,'合圈再挥，圈外也行',292,h-40,15.6,shell,ink,3.5);
     }else if(playing){
       // The bat takes 65 ms to reach the ball after a successful input.
       // Reveal the judgement with the impact flash below.
-      if(!hit()){
+      if(!hit()&&(!now||s.swing!==null)){
         const swung=s.swing!==null;
         const text=swung?s.judgement==='太早'?'出手太早':'出手太晚'
-          :now?'现在挥板':d>sweet?'球已过板':pitchHint;
-        const color=swung||d>sweet?coral:now?green:shell;
-        type(c,text,mid,h-39,now?23:18,color,ink,4.2);
+          :d>sweet?'球已过板':pitchHint;
+        if(swung||d>sweet)type(c,text,284,527,19,coral,ink,4.1);
+        else if(d< -380){
+          c.save();c.globalAlpha=ease((-d-380)/114);
+          type(c,text,mid,h-39,18,shell,ink,4.2);
+          c.restore();
+        }
       }
     }else if(!result){
       const k=ease((age()+.02)/.11)*(1-ease((age()-.34)/.2));
       if(k>0){
-        c.save();c.translate(286,624-19*k);c.rotate(-.061);
+        c.save();
+        c.translate(mark?Math.min(mark[0]+82,293):265,mark?mark[1]+83:597);c.rotate(-.061);
         const zoom=reduced?1:.73+.27*k;
         c.scale(zoom,zoom);c.globalAlpha=reduced?1:k;
-        type(c,hit()?s.judgement+'！':'失门！',0,0,29,hit()?yellow:coral,ink,4.6);
+        type(c,hit()?s.judgement+'！':'失门！',0,0,27,hit()?yellow:coral,ink,4.6);
         c.restore();
       }
     }else{
       const last=s.round===5;
-      const title=hit()?(award()===1?'擦边滚出':goal().name)+'  +'+award():s.judgement+' · 失门';
-      const hint=(last?'六球共 '+score()+' 分':hit()?s.judgement:'本球 0 分')+' · '+timing();
-      c.save();c.translate(mid,133);c.rotate(-.041);
+      const shot=hit()?(award()===1?'擦边滚出':goal().name)+'  +'+award():s.judgement+' · 失门';
+      const title=last?'六球共 '+score()+' 分 · 失门 '+wickets()+' 次':shot;
+      const hint=last?'末球 '+(hit()?shot:'失门')+' · '+timing():(hit()?s.judgement:'本球 0 分')+' · '+timing();
+      c.save();c.translate(reduced&&award()===10?144:mid,133);c.rotate(-.041);
       const bounce=reduced?1:1+.104*sin(Math.min(1,u/.23)*Math.PI);
       c.scale(bounce,bounce);
-      type(c,title,0,-12,31,hit()?yellow:'#ff8870',ink,5.5);
-      type(c,hint,0,22,last?15:16,shell,ink,3.9);
+      type(c,title,0,-12,last?27:31,last||hit()?yellow:'#ff8870',ink,5.5);
+      type(c,hint,0,22,16,last&&!hit()?'#ff9b86':shell,ink,3.9);
       c.restore();
       box(c,0,h-110,w,110,0,ramp(c,h-110,110,['#15254a00','#132141ae']));
       button(c,14,h-67,135,'重练本球',false,'again');
@@ -1470,7 +1852,7 @@ function bat(store,reduced=false){
     c.drawImage(renderer.domElement,0,0,w,h);
     if(frame.motion)drawRush(c,renderer.domElement,frame);
     drawPitch(c,frame);
-    hud(c);
+    hud(c,frame.mark);
     c.restore();
   }
   return {get w(){return w;},get h(){return h;},state:s,resize(){},draw,tick,down,move(){},up,key,blur,describe,replay,

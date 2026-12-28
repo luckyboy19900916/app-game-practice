@@ -8,26 +8,50 @@ function park(store,reduced=false){
     get camera(){return viewAt().name;},
     get gear(){return s.vehicle.gear;}
   };
-  let w,h,small,stage,world,press,hot,alert,flash=0,age=0,turn=0;
-  let from=0,to=0,spin=0,fromView=0;
-  const shift=4.21,backing=4.39,hold=.09;
+  let w,h,small,stage,world,press,hot,alert,contact,flash=0,age=0;
+  let from=0,to=0,spin=0,fromView=0,align=0,depart=0;
+  const spinTime=.78,departTime=.28,cutTime=.08;
+  const overheadAt=3.48,shift=4.21,backing=4.39,hold=.09;
+  const entryAt=()=>s.out?4.97:4.58;
+  const shots=['跟车','俯视','入位'];
+  const shotAt=t=>t<overheadAt?0:t<entryAt()?1:2;
   const smooth=u=>(u=clamp(u,0,1),u*u*(3-2*u));
   const between=(v,a,b)=>smooth((v-a)/(b-a));
   const target=()=>lots[Math.max(0,s.slot)];
   const cruising=()=>s.phase==='drive';
+  // Keep the last turn visible if Start interrupts it. Sample the remaining
+  // arc from drive time so pause and resume cannot drift from the vehicle.
+  const aligning=()=>cruising()&&align>0&&s.rate>0&&s.time<align+.13;
+  const spinAt=()=>aligning()?mix(spin,spinTime,Math.min(1,s.time/align)):spin;
+  const turn=()=>reduced||cruising()&&!aligning()?to:mix(from,to,between(spinAt(),0,spinTime));
+  const ghostYaw=()=>target().side===1?PI-turn():turn();
+  const ghostScale=()=>1-.13*sin(turn());
   const end=()=>s.out?8.35:7.45;
   const duration=()=>end()+1.15;
   const reached=()=>cruising()&&s.time>=end();
-  const near=()=>s.phase==='select'||s.phase==='aim'&&age<.84;
+  // When leaving a parked pose the wheels move immediately. Ease the
+  // lights and indicator out of the stationary tail on that same clock.
+  const settleAt=()=>s.time+(s.rate<0?depart*between(s.time,end()-departTime,end()):0);
+  const readout=()=>s.playing?settleAt():s.time;
+  // The lights can still be settling when Pause has already become Depart.
+  const controlMode=()=>reached()&&s.rate>0?'parked':s.phase;
+  const currentPress=q=>q.action==='reset'||q.action==='scrub'||q.mode===controlMode();
+  const near=()=>s.phase==='select'||(s.phase==='aim'||aligning())&&age<.84;
   const preview=()=>s.phase==='aim'&&s.out&&!near()?(reduced?1:between(spin,.735,1.13)):0;
   const widen=()=>reduced?+s.out:mix(fromView,+s.out,s.out?between(spin,.44,1.03):between(spin,0,.61));
-  const fine=()=>press?.held>=hold;
+  const ruler=()=>press?.held>=hold;
+  const fine=()=>small&&ruler();
+  function nextShot(){
+    if(!ruler()||!press.direction)return -1;
+    const next=shotAt(s.time+press.direction*.22);
+    return next===shotAt(s.time)?-1:next;
+  }
   const onShift=()=>s.out&&abs(s.time-shift)<=.018;
   const showShift=()=>small&&!s.playing&&onShift();
   const expandedWidth=336;
   function resize(width){
     const narrow=width<660;
-    if(narrow!==small){if(press)up(press,true);hot=null;}
+    if(narrow!==small){if(press)up(press,true);hot=contact=null;}
     small=narrow;w=small?390:1280;h=small?730:720;
   }
 
@@ -92,45 +116,65 @@ function park(store,reduced=false){
   }
   function viewAt(){
     const t=s.time,lot=target(),car=carAt(t);
-    const overhead=t>=3.48&&t<(s.out?4.97:4.58);
+    const shot=shotAt(t);
     let tx,ty,tz,d,b,p,f,name;
     // Focal length in logical pixels. The portrait camera is reframed at each cut.
     if(near()){
       name='全景';
-      const a=s.phase==='aim'&&!reduced?between(age,0,.86):0;
+      const a=!reduced?between(age,0,.86):0;
       [tx,ty,tz,d,b,p,f]=small?[6.15,.38,6.45,16.9,.05,.67,352]:
         [5.95,.51,7.33,15.15-.24*a,.240+.012*a,.266,907];
     }else{
-      if(s.phase==='aim'){
+      if(s.phase==='aim'||aligning()){
         name='预览';
         // Ease back after the blue car turns so the approach fits below it.
         const k=reduced?0:between(age,.9,4.3),a=widen();
-        [tx,ty,tz,d,b,p,f]=small?[.44+1.36*a,.69+.13*a,.1-.70*a,8.35+1.28*a,1.04+.095*k+.258*a,.24+.062*a,519-25*a]:
-          [.28+.99*a,.68+.07*a,.23+.43*a,8.45-.36*k+2.71*a,.81+.05*k+.211*a,.177-.016*a,986+94*a];
-      }else if(overhead){
-        name='俯视';
+        [tx,ty,tz,d,b,p,f]=small?[.44+1.36*a,.69+.13*a,.1-.70*a,9.03+.86*a,1.04+.095*k+.258*a,.24+.062*a,519-25*a]:
+          [.28+.99*a,.65+.10*a,.23+.43*a,9.34-.28*k+2.20*a,.89+.05*k+.131*a,.193-.032*a,986+94*a];
+      }else if(shot===1){
+        name=shots[shot];
         const u=between(t,3.42,s.out?4.92:4.59);
-        [tx,ty,tz,d,b,p,f]=small?[s.out?2.98:2.79,.16,s.out?-1.38:.56,24.5,s.out?-.46:.34,1.43,s.out?888:833]:
-          [mix(3.84,3.43,u),.12,s.out?mix(.24,-.17,u):1.2,22.94-.60*u,.073+.080*u,1.46,1360];
-      }else if(t<3.48){
-        name='跟车';
+        // A forward approach cuts earlier in the turn. Keep the rear axle
+        // above the ruler as the driver approaches from either row.
+        const lead=car.cz-1.10;
+        [tx,ty,tz,d,b,p,f]=small?[s.out?3.29:2.79+.30*lead,.16,s.out?-1.96:.56+.85*lead,24.5,s.out?-.46:.34,1.43,s.out?805:833]:
+          [mix(3.84,3.43,u),.12,s.out?mix(.24,-.17,u):1.2+.61*lead,22.94-.60*u,.073+.080*u,1.46,s.out?1360:1170];
+      }else if(shot===0){
+        name=shots[shot];
         const u=between(t,0,3.5),bend=PI/2-(lot.side===1?car.yaw:PI-car.yaw);
         const b0=mix(.50,.232,u)-bend*.79;
         if(small){
-          [tx,ty,tz,d,b,p,f]=[car.cx+.065,1.02,car.cz-.61,9.52+.40*u,.311-bend*.78,.201+.045*u,603];
+          const pass=s.out?between(t,1.64,3.44):0;
+          [tx,ty,tz,d,b,p,f]=[car.cx+.065-1.09*pass,1.02-.52*pass,car.cz-.61,9.52+.40*u+.36*pass,.311-bend*.78,.201+.045*u+.05*pass,603];
         }else{
           [tx,ty,tz,d,b,p,f]=[car.cx+.54,.82,car.cz-.51,7.85+.80*u,b0,.096+.079*u,1035];
         }
       }else{
-        name='入位';
-        const u=between(t,s.out?5:4.58,end()),look=between(t,s.out?5.56:5.24,end());
+        name=shots[shot];
+        const u=between(t,entryAt(),end()),look=between(t,s.out?5.56:5.24,end());
+        // Frame the near bumper together with the blue bay at either cut.
+        const room=s.out?0:(1-u)**2,wide=s.out?1-between(t,entryAt(),6.59):0;
         if(small){
-          [tx,ty,tz,d,b,p,f]=[mix(3.21,.25,look),.75,mix(-.83,0,look),mix(10.85,8.18,u),.94+.35*u,.27-.143*u,502];
+          [tx,ty,tz,d,b,p,f]=[mix(3.21,.25,look)+.89*wide,.75-.48*wide-.64*room,mix(-.83,0,look)+.31*room-1.01*wide,
+            mix(10.85,8.18,u)+.41*room+1.25*wide,.94+.35*u,.27-.143*u+.039*wide+.056*room,502-69*wide];
         }else{
-          [tx,ty,tz,d,b,p,f]=[mix(1.85,.55,look),.731-.081*u,mix(-.47,-.492,look),mix(8.76,7.84,u),.70+.44*u,.132-.032*u,971];
+          // Keep the paired reflections above the control strip as the nose swings in.
+          const close=s.out?between(t,6.52,end()):0;
+          [tx,ty,tz,d,b,p,f]=[mix(2.03,.55,look)+.47*room+wide,.61-.145*u-.16*sin(PI*u)-.092*close-.51*room,
+            mix(-.43,-.34,look)+.23*room-wide,mix(9.18,8.09,u)+2.49*room+1.1*wide-.59*close,
+            .70+.44*u-.151*close,.128-.032*u-.014*close+.044*room,971+34*close];
         }
       }
       tx=lot.x+lot.side*tx;tz+=lot.z;b*=lot.side;
+      // Bridge adjacent shots in 3D only while the ruler is held. Time,
+      // wheel angles and gear stay at the exact sample under the finger.
+      if(press?.origin){
+        const o=press.origin,k=between(press.elapsed,0,cutTime);
+        tx=mix(o.tx+car.x-o.car.x,tx,k);ty=mix(o.ty,ty,k);tz=mix(o.tz+car.z-o.car.z,tz,k);
+        b=mix(o.b,b,k);p=mix(o.p,p,k);d=mix(o.d,d,k);
+        // Widen through the middle of the arc to clear the ruler.
+        f=mix(o.f,f,k)*(1-(s.out?.26:.60)*k*(1-k));
+      }
     }
     const eyeX=tx+d*sin(b)*cos(p),eyeY=ty+d*sin(p),eyeZ=tz+d*cos(b)*cos(p);
     return {car,tx,ty,tz,eyeX,eyeY,eyeZ,d,b,p,f,name};
@@ -148,29 +192,38 @@ function park(store,reduced=false){
   }
   // Keep the marker and hit target together on the aisle side of the stall.
   const slotPoint=(v,lot)=>project(v,lot.x+.51*lot.side,.86,lot.z);
+  const lastRow=x=>x===0?3:x===lane?4:6;
+  const sections=[1.49,1.31,1.13,.95,.79,.63,.47,.31,.15];
   function available(p){
     const v=viewAt();
+    // Rays above the horizon would hit a section behind the camera.
+    if(p.y<=h/2-v.f*Math.tan(v.p))return '';
     if(near()){
       for(const [i,lot] of lots.entries()){
         const [px,py]=slotPoint(v,lot);
         if(Math.hypot(p.x-px,p.y-py)<(small?25:32))return 'lot'+i;
       }
     }
-    if(!near()){
-      const q=target();
-      const [x,y]=project(v,q.x,.79,q.z);
-      if(Math.hypot((p.x-x)/(small?114:174),(p.y-y)/(small?56:90))<=1)return 'flip';
-    }
-    for(const level of [.56,.08]){
-      const [x,z]=ground(v,p,level);
-      for(const [i,q] of lots.entries()){
-        if(abs(x-q.x)<2.78&&abs(z-q.z)<1.50)return 'lot'+i;
+    // Intersect the touch ray from the roof down to separate the moving
+    // wheels from the neighbouring car behind them.
+    const lot=target(),scale=ghostScale(),a=ghostYaw(),c=cos(a),d=sin(a);
+    for(const y of sections){
+      const [x,z]=ground(v,p,y);
+      if(s.phase==='aim'){
+        const gx=((x-lot.x)*c-(z-lot.z)*d)/scale;
+        const gz=((x-lot.x)*d+(z-lot.z)*c)/scale;
+        const roof=Math.max(0,(y-.04)/scale-.92);
+        if(roof<.63&&abs(gx+.39*roof)<2.43-2.41*roof&&abs(gz)<.985-.40*roof)return 'flip';
       }
+      const row=x< -2.82?-5.64:x<lane/2?0:x<lane+2.82?lane:lane+5.64;
+      const j=Math.round(z/pitch);
+      if(j< -7||j>lastRow(row)||row===0&&j===0||row===lane&&j===1)continue;
+      const roof=Math.max(0,y-.96);
+      if(abs(x-row)<2.39-1.77*roof&&abs(z-j*pitch)<.96-.38*roof)return {x:row,z:j*pitch};
     }
-    const [x,z]=ground(v,p,.82);
-    for(const row of [-5.64,0,lane,lane+5.64]){
-      const slot=Math.round(z/pitch);
-      if(abs(x-row)<2.5&&slot>=-7&&slot<=6)return {x:row,z:slot*pitch};
+    const [x,z]=ground(v,p,.08);
+    for(const [i,q] of lots.entries()){
+      if(abs(x-q.x)<2.78&&abs(z-q.z)<1.50)return 'lot'+i;
     }
     return '';
   }
@@ -199,41 +252,43 @@ function park(store,reduced=false){
     return available(p);
   }
   function select(index){
-    flash=0;s.note='';
+    flash=0;s.note='';contact=null;
     if(!cruising()&&s.slot===index){
-      fromView=widen();
+      fromView=widen();from=turn();
       s.out=!s.out;
-      from=turn;to=s.out?PI:0;spin=0;
-      if(reduced)turn=to;
+      to=s.out?PI:0;spin=0;
       return;
     }
     s.slot=index;s.phase='aim';s.out=false;s.time=0;s.playing=false;s.rate=1;
-    age=turn=spin=from=to=fromView=0;
+    age=spin=from=to=fromView=align=depart=0;
   }
   function act(action){
     if(!action)return;
-    flash=0;s.note='';
+    flash=0;s.note='';contact=null;
     if(typeof action==='object'){
       alert=action;flash=1.2;s.note='该位已占用';return;
     }
     if(action==='reset'){
       s.slot=-1;s.phase='select';s.time=0;s.playing=false;s.out=false;s.rate=1;
-      age=turn=spin=from=to=fromView=0;return;
+      age=spin=from=to=fromView=align=depart=0;return;
     }
     if(action==='lot0'||action==='lot1'){select(+action.slice(3));return;}
     if(action==='flip'){if(s.slot>=0&&!cruising())select(s.slot);return;}
     if(!cruising()){
       if(s.slot<0){flash=1.2;alert=null;s.note='请先点选 A 或 B 位';return;}
-      s.phase='drive';s.playing=true;s.time=0;s.rate=1;turn=to;
+      align=abs(turn()-to)>.02?Math.min(.29,spinTime-spin):0;
+      s.phase='drive';s.playing=true;s.time=0;s.rate=1;
       return;
     }
-    if(action==='again'){s.time=0;s.rate=1;s.playing=true;return;}
+    if(action==='again'){align=depart=s.time=0;s.rate=1;s.playing=true;return;}
     if(reached()&&s.rate>0){
       // The final second only settles the lights. Depart directly from the
       // stopped pose, preserving position and switching gear in this event.
+      depart=reduced?0:s.time-end();
       s.time=end();s.rate=-1;s.playing=true;return;
     }
     if(action==='reverse'){
+      depart=0;
       s.rate=s.time<=0?1:-s.rate;
       s.playing=true;return;
     }
@@ -254,27 +309,32 @@ function park(store,reduced=false){
       if(x<edge)time*=smooth(x/edge);
       if(x>w-edge)time=mix(duration(),time,smooth((w-x)/edge));
       if(s.out&&abs(time-shift)<.14)time=time<shift?shift-1/60:shift;
+      if(x===press.x)time=press.anchor;
     }
-    if(press.held!=null&&x===press.x)time=press.anchor;
+    if(ruler()&&!reduced&&shotAt(s.time)!==shotAt(time)){
+      press.origin=abs(time-s.time)<.9?viewAt():null;
+      press.elapsed=0;
+    }
     s.rate=press.rate;seek(time);
   }
   function down(p){
     if(press)return false;
     const action=hit(p);
-    press={...p,action,t:s.time,rate:s.rate};
+    press={...p,action,mode:controlMode(),t:s.time,rate:s.rate};
     if(action==='scrub'){
       const {a,b}=controls();
-      press.at=p.x;
+      press.at=p.x;press.direction=0;
       if(!small||abs(p.x-mix(a,b,s.time/duration()))>16)scrub(p.x);
-      if(small){press.held=0;press.anchor=s.time;s.playing=false;}
+      press.held=0;press.anchor=s.time;s.playing=false;
     }
     return true;
   }
   function move(p){
     if(!press||p.id!==press.id)return false;
     if(press.action==='scrub'){
+      if(p.x!==press.at)press.direction=Math.sign(p.x-press.at);
       press.at=p.x;
-      if(press.held==null||fine())scrub(p.x);
+      if(!small||fine())scrub(p.x);
     }
     else if(Math.hypot(p.x-press.x,p.y-press.y)>10)press.drag=true;
     return true;
@@ -284,14 +344,17 @@ function park(store,reduced=false){
     const q=press;
     if(q.action==='scrub'){
       if(cancel){seek(q.t);s.rate=q.rate;}
-      else scrub(p.x??q.at);
-    }else if(!cancel&&!q.drag&&Math.hypot((p.x??q.x)-q.x,(p.y??q.y)-q.y)<=10)act(q.action);
+      else {scrub(p.x??q.at);depart=0;}
+    }else if(!cancel&&!q.drag&&currentPress(q)&&Math.hypot((p.x??q.x)-q.x,(p.y??q.y)-q.y)<=10){
+      act(q.action);
+      if(!reduced&&q.action==='flip'&&q.y<controls().y-31)contact={x:q.x,y:q.y,t:0};
+    }
     press=null;
     return true;
   }
   function blur(){
     if(press)up(press,true);
-    hot=null;s.playing=false;
+    hot=contact=null;s.playing=false;
   }
   function key(k,repeat){
     if(k==='ArrowLeft'||k==='ArrowRight'){
@@ -308,20 +371,26 @@ function park(store,reduced=false){
     return true;
   }
   function tick(dt){
-    const changing=flash>0||s.phase==='aim'&&(age<4.4||spin<1.2)||turn!==to||s.playing;
+    if(press?.origin){
+      if((press.elapsed+=dt)>=cutTime)press.origin=null;
+      return true;
+    }
+    const changing=flash>0||!!contact||s.phase==='aim'&&(age<4.4||spin<1.2)||s.playing;
+    if(contact&&(contact.t+=dt)>=.27)contact=null;
     if(press?.held<hold){
       press.held+=dt;
-      if(fine()){scrub(press.at);return true;}
+      if(ruler()){if(small)scrub(press.at);return true;}
     }
     if(flash>0&&(flash=Math.max(0,flash-dt))===0)s.note='';
     if(s.phase==='aim'){
       age+=dt;spin+=dt;
-      if(turn!==to)turn=mix(from,to,between(spin,0,.78));
     }else if(cruising()&&s.playing){
       s.time=clamp(s.time+dt*s.rate,0,duration());
+      if(!aligning())align=0;
+      if(s.time<=end()-departTime)depart=0;
       if(s.rate>0?s.time>=duration():s.time<=0){
         s.playing=false;
-        if(!s.time){s.phase='aim';age=1;s.rate=1;}
+        if(!s.time){s.phase='aim';age=1;spin=1.13;s.rate=1;}
       }
     }
     return changing;
@@ -626,8 +695,10 @@ function park(store,reduced=false){
     // Materials below work in display RGB. Both the reflected and the direct pass use
     // the same analytic dusk sky, strip lights and building at the end of the lane.
     const carVertex=`
+      invariant gl_Position;
       attribute float part;
       varying vec3 wp,wn,paint;
+      varying vec3 localPos,localEye;
       varying float partId,roughness;
       uniform vec3 tint;
       void main(){
@@ -636,23 +707,35 @@ function park(store,reduced=false){
         roughness=.16;
         #ifdef USE_INSTANCING
           m=m*instanceMatrix;
-          roughness=.29+.42*fract(dot(instanceMatrix[3].xz,vec2(.373,.438)));
+          roughness=.18+.59*fract(dot(instanceMatrix[3].xz,vec2(.373,.438)));
           #ifdef USE_INSTANCING_COLOR
             paint=instanceColor;
           #endif
         #endif
         vec4 p=m*vec4(position,1.);
-        wp=p.xyz;wn=mat3(m)*normal;partId=part;
+        // The entire pane shares the incidence angle of this car, including
+        // each parked instance and the view from the reflected camera.
+        vec3 ray=normalize(cameraPosition-m[3].xyz-vec3(0.,1.,0.));
+        localEye=vec3(dot(ray,m[0].xyz),ray.y,dot(ray,m[2].xyz));
+        wp=p.xyz;wn=mat3(m)*normal;partId=part;localPos=position;
         gl_Position=projectionMatrix*viewMatrix*p;
       }`;
     const carFragment=`
       varying vec3 wp,wn,paint;
+      varying vec3 localPos,localEye;
       varying float partId,roughness;
       uniform vec3 lamp;
+      uniform vec3 signal;
       uniform float opacity;
       uniform vec4 vehicle;
+      uniform vec3 scan;
       float lobe(vec3 eye,vec3 source,float power){
         return pow(max(0.,dot(eye,normalize(source))),power);
+      }
+      float panel(vec2 p,vec2 size,float blur){
+        vec2 d=abs(p)-size;
+        float edge=max(d.x,d.y);
+        return .72*(1.-smoothstep(-blur,blur,edge))+.28*exp(-max(edge,0.)/(blur+.16));
       }
       void main(){
         vec3 view=normalize(cameraPosition-wp),n=normalize(wn);
@@ -661,13 +744,40 @@ function park(store,reduced=false){
         float rim=pow(1.-min(1.,facing),3.0);
         float id=floor(partId+.5);
         #ifdef GHOST
-          vec3 beam=mix(vec3(.35,.71,.985),vec3(.83,.99,1.),rim+.19*n.y);
-          float alpha=.50+.37*rim+.021*cos(111.*wp.y);
-          if(id==1.){beam*=1.08;alpha-=.06;}
-          if(id==2.||id==9.||id==4.){beam*=vec3(.55,.79,.99);alpha-=.11;}
-          if(id==6.){beam=vec3(1.,.51,.59);alpha=.98;}
-          if(id==7.){beam=vec3(.81,1.,1.);alpha=.96;}
-          if(id==5.||id==3.)alpha=.68;
+          // Keep the outline and tyre legible while passing the neighbour's
+          // silhouette and the direction markers through the panels.
+          float top=smoothstep(.72,1.51,wp.y);
+          float edge=smoothstep(.22,.91,rim);
+          vec3 beam=mix(vec3(.177,.525,.893),vec3(.70,.963,1.),top);
+          beam+=vec3(.132,.169,.108)*max(n.y,0.);
+          float alpha=.43+.065*top;
+          if(id==1.){
+            float glass=smoothstep(.18,.48,abs(n.x));
+            beam=vec3(.198,.554,.821)+vec3(.383,.375,.182)*top;
+            alpha=.65-.10*top+.21*glass;
+          }
+          if(id==2.||id==9.){beam=mix(vec3(.077,.271,.571),beam,.72*top);alpha=.64;}
+          if(id==4.){
+            float tyre=smoothstep(.301,.349,length(localPos.xy));
+            beam=mix(vec3(.063,.157,.413),vec3(.245,.611,1.),tyre);alpha=.77;
+          }
+          if(id==5.||id==3.){beam=vec3(.435,.799,1.);alpha=.71;}
+          if(id==6.||id==12.){beam=vec3(1.,.34,.49);alpha=1.;}
+          if(id==7.){beam=vec3(.95,1.,1.);alpha=1.;}
+          float lines=cos(113.*wp.y)*smoothstep(.027,.12,gl_FragCoord.w);
+          if(id<=1.){
+            // A continuous pale return along the roof rail and both ends
+            // keeps parked wheels from reading as a third axle in the glass.
+            float rail=smoothstep(.57,.74,abs(localPos.z))*smoothstep(.92,1.22,localPos.y);
+            float nose=smoothstep(1.74,2.37,abs(localPos.x))*smoothstep(.54,.91,localPos.y);
+            float screen=smoothstep(.47,1.12,abs(localPos.x))*smoothstep(.77,1.02,localPos.y);
+            edge=max(edge,max(.75*max(rail,nose),.49*screen));
+            beam=mix(beam,vec3(.848,.987,1.),edge)+.029*lines;
+            alpha=mix(alpha,.90,edge);
+            alpha=mix(alpha,.34,smoothstep(.60,.91,view.y));
+          }
+          float pulse=scan.z*exp(-abs(wp.x-scan.y)*4.);
+          beam+=vec3(.44,.33,.15)*(pulse+scan.x*top*.75);
           // Retract the hologram where the arriving car covers the bay.
           vec2 delta=wp.xz-vehicle.xy;
           vec2 covered=abs(vec2(dot(delta,vehicle.zw),dot(delta,vec2(-vehicle.w,vehicle.z))))-vec2(2.36,.94);
@@ -677,8 +787,8 @@ function park(store,reduced=false){
           vec3 r=reflect(-view,n);
           vec3 sky=mix(vec3(1.,.68,.54),vec3(.37,.32,.54),smoothstep(.0,.47,r.y));
           sky=mix(vec3(.07,.045,.097),sky,smoothstep(-.13,.126,r.y));
-          float glint=lobe(r,vec3(-.93,.36,-.22),mix(67.,18.,roughness));
-          float sun=lobe(r,vec3(-.93,.36,-.22),mix(390.,92.,roughness));
+          float glint=lobe(r,vec3(-.93,.36,-.22),mix(86.,16.,roughness));
+          float sun=lobe(r,vec3(-.93,.36,-.22),mix(455.,87.,roughness));
           float cool=lobe(r,vec3(.69,.32,-.67),65.);
           float crown=lobe(r,vec3(-.2,.87,.82),118.);
           vec3 gleam=vec3(1.,.82,.57)*(glint*.60+sun*1.12)+vec3(.59,.82,1.)*cool*.54+crown*.36;
@@ -692,9 +802,9 @@ function park(store,reduced=false){
           q=vec2(.51*q.x,1.31*(q.y-.31*q.x+.062*q.x*q.x));
           float key=exp(-dot(p,p)/(.96+1.64*roughness)),fill=exp(-dot(q,q)/(.82+1.58*roughness));
           gleam+=smoothstep(.38,.86,r.y)*(vec3(.81,.694,.535)*key+vec3(.29,.386,.524)*fill);
-          float hood=lobe(r,vec3(-.82,.572,.044),mix(105.,26.,roughness));
-          float screen=lobe(r,vec3(-.563,.826,.047),mix(58.,18.,roughness));
-          gleam+=vec3(1.,.876,.707)*(.82*hood+.59*screen);
+          float hood=lobe(r,vec3(-.82,.572,.044),mix(201.,57.,roughness));
+          float screen=lobe(r,vec3(-.563,.826,.047),mix(233.,59.,roughness));
+          gleam+=vec3(1.,.876,.707)*(.55*hood+.39*screen);
           float sunset=smoothstep(-.4,.74,-r.x)*exp(-abs(r.y-.13)*12.);
           float rimLight=pow(max(0.,dot(r,normalize(vec3(-.42,.235,-.88)))),155.);
           gleam+=vec3(1.,.712,.473)*(.35*sunset+.89*rimLight);
@@ -713,19 +823,98 @@ function park(store,reduced=false){
           float lift=smoothstep(.03,.85,wp.y);
           vec3 c=paint*shade*(.50+.55*lift)+vec3(.034,.009,.034);
           float shine=.075+.26*rim+.079*high;
-          c+=sky*shine+gleam*(.48+.38*rim);
-          c+=rim*vec3(.18,.111,.16);
-          c+=vec3(.19,.132,.093)*smoothstep(.84,1.,rim)*smoothstep(.75,1.3,wp.y);
-          if(id==1.)c=vec3(.023,.026,.057)+sky*(.128+.36*rim)+gleam*(.91+.18*rim);
+          float low=1.-smoothstep(.24,.57,abs(localEye.y));
+          vec3 amber=vec3(1.,.774,.513);
+          #ifdef HERO
+            float clearcoat=smoothstep(.84,1.54,localPos.x)*high;
+            c+=sky*shine*.5+gleam*(.215+.31*rim)*(1.-.63*clearcoat);
+            c*=1.-.22*clearcoat;
+            c+=rim*vec3(.123,.057,.083);
+            // A strip of warm sky runs over the curved edge of the canopy.
+            // At a glancing view its reflection reaches the A pillar, then
+            // widens on the hood. Both sides follow the local line of sight.
+            float x=localPos.x,z=localPos.z*sign(localEye.z);
+            float turn=smoothstep(-.16,.83,localEye.x);
+            float front=smoothstep(.26,.86,localEye.x);
+            float arch=x-mix(-1.57,.63,turn);
+            float rail=z-(.68+.043*arch*arch);
+            float canopy=exp(-abs(rail)*21.-abs(arch)*1.35)*smoothstep(.98,1.24,wp.y);
+            float sweep=low*smoothstep(-.57,-.09,localEye.x);
+            float seam=z-(mix(.09,.63,smoothstep(.46,.93,localEye.x))+.103*(x-.54));
+            float glazing=smoothstep(.22,.61,x)*smoothstep(.48,.82,n.y);
+            float band=exp(-abs(seam)*13.);
+            if(id==1.){
+              c=vec3(.024,.022,.054)+sky*(.073+.221*rim)+gleam*(.37-.16*glazing+.14*rim);
+              c+=amber*(.159*rim+sweep*front*glazing*(.51*band+.174*exp(-abs(seam)*2.6)));
+              float rear=smoothstep(.54,.91,-localEye.x);
+              float sideLight=exp(-abs(x+.66+1.6*localEye.x+.53*(wp.y-1.11))*5.);
+              float backlight=exp(-abs(x+.37+.78*abs(localEye.z)+.59*z*z)*8.);
+              c+=amber*low*((.11+.46*rear)*sideLight*smoothstep(.63,.78,abs(localPos.z))+.29*rear*backlight*high);
+            }
+            c+=amber*sweep*(.92*canopy+front*clearcoat*(.46*band+.23*exp(-abs(seam)*3.1)));
+          #else
+            c*=1.-.15*high*smoothstep(.19,.87,paint.r);
+            c+=sky*shine+gleam*(.29+.32*rim);
+            c+=rim*vec3(.18,.111,.16);
+            c+=vec3(.19,.132,.093)*smoothstep(.84,1.,rim)*smoothstep(.75,1.3,wp.y);
+            if(id==1.)c=vec3(.023,.026,.057)+sky*(.115+.28*rim)+gleam*(.73-.30*roughness+.14*rim);
+            // A low strip source bends across the crown and hood of each
+            // parked car. A rougher finish spreads the reflection further.
+            float x=localPos.x,z=localPos.z+.94*localEye.z-.5*roughness;
+            float warm=low*smoothstep(.63,.992,localEye.x)*high*(1.-.66*paint.r);
+            float width=.092+.197*roughness;
+            float trace=x-.224-.38*localEye.z+.275*z*z;
+            float crest=exp(-abs(trace)/width)*smoothstep(1.02,1.41,wp.y);
+            float lip=x-1.718-.237*z+.465*localEye.z;
+            float edge=exp(-abs(lip)/(width*1.52));
+            c+=amber*warm*(.21+.79*exp(-z*z*2.15))*(.84*crest+.61*edge);
+            // The moving vehicle paints a separate pool on nearby panels.
+            vec2 delta=wp.xz-vehicle.xy;
+            float lon=dot(delta,vehicle.zw);
+            float lat=abs(dot(delta,vec2(-vehicle.w,vehicle.z)))-.66;
+            float reach=max(0.,abs(lon)-2.36);
+            float spill=exp(-.14*reach*reach-.61*lat*lat-2.85*abs(wp.y-.71))*smoothstep(1.16,2.51,abs(lon));
+            c+=spill*(lon>0.?vec3(.39,.397,.41)*signal.y:
+              vec3(.174,.023,.021)*signal.x+vec3(.21,.205,.207)*signal.z);
+          #endif
+          // Project two rows of luminaires onto the curved clear coat.
+          // The reflected ray moves with the car, even when the camera is
+          // almost directly above it. Glass gives a sharper image than paint.
+          float above=smoothstep(.62,.89,localEye.y);
+          if(above>0.&&id<=1.){
+            vec2 lights=wp.xz+(5.-wp.y)*r.xz/max(.27,r.y);
+            vec2 grid=lights+.21*vec2(lights.y,-lights.x);
+            vec2 pearl=mod(grid-vec2(5.5,-3.39)+vec2(2.84,2.38),vec2(5.68,4.76))-vec2(2.84,2.38);
+            vec2 gold=grid-vec2(2.95,-1.02);
+            gold.y-=.40*gold.x;
+            gold=mod(gold+vec2(2.94,2.66),vec2(5.88,5.32))-vec2(2.94,2.66);
+            float blur=.083+.35*roughness+(id==1.?0.:.25);
+            float coolPane=panel(pearl,vec2(.91,.437),blur);
+            float warmPane=panel(gold,vec2(.873,.342),blur);
+            float frame=panel(vec2(pearl.x,pearl.y-.68),vec2(.92,.032),blur);
+            vec3 panes=vec3(.617,.715,.845)*(coolPane+.44*frame)+vec3(1.,.845,.604)*warmPane;
+            float reflection=above*smoothstep(.28,.65,r.y)*(1.-.35*roughness);
+            c+=panes*reflection*(id==1.?.98:.44);
+            #ifdef HERO
+              float nose=smoothstep(2.17,2.34,localPos.x)*smoothstep(.51,.68,wp.y);
+              c+=above*vec3(.95,.918,.875)*nose;
+            #endif
+          }
           if(id==2.)c=vec3(.025,.022,.042)+sky*(.055+.13*rim)+gleam*.38;
           if(id==3.)c=.16+.55*sky+gleam;
           if(id==4.)c=vec3(.033,.031,.047)+.035*high+.047*rim+.055*gleam;
-          if(id==5.)c=vec3(.46,.48,.56)*(.72+.21*face)+.16*sky+gleam*.7;
+          if(id==5.){
+            c=vec3(.46,.48,.56)*(.72+.21*face)+.16*sky+gleam*.7;
+            #ifndef HERO
+              c*=.59;
+            #endif
+          }
           // The running light retains a bright, fine core. The brake signal
           // changes the halo and wet-road spill independently of that core.
           if(id==6.)c=lamp.x>0.?mix(vec3(1.,.409,.346),vec3(1.,.852,.684),lamp.x)+.177*gleam+.047*rim:
             vec3(.235,.024,.044)+gleam*.21;
-          if(id==7.)c=mix(vec3(.102,.097,.14)+gleam*.46,vec3(.827,.87,.933),lamp.y);
+          if(id==7.)c=mix(vec3(.102,.097,.14)+gleam*.46,
+            mix(vec3(.736,.827,.91),vec3(1.),smoothstep(.31,.60,abs(localPos.z))),lamp.y);
           if(id==8.)c=mix(vec3(.15,.16,.18),vec3(1.),lamp.z);
           if(id==9.)c=vec3(.024,.017,.031);
           if(id==10.)c=vec3(.38,.343,.383);
@@ -734,17 +923,17 @@ function park(store,reduced=false){
           if(id==13.)c=vec3(.082,.092,.127)+sky*.32+gleam*.81;
           // Let the glass and clear coat roll off before the lights clip.
           if(id<=5.||id==13.){
-            vec3 peak=max(c-.68,vec3(0.));
-            c-=peak*peak/(peak+.35);
+            vec3 peak=max(c-.62,vec3(0.));
+            c-=peak*peak/(peak+.31);
           }
-          c=mix(c,vec3(.52,.37,.45),.23*smoothstep(9.,47.,distance(cameraPosition,wp)));
+          c=mix(c,vec3(.396,.30,.409),mix(.36,.14,above)*smoothstep(9.,40.,distance(cameraPosition,wp)));
           gl_FragColor=vec4(c,1.);
         #endif
       }`;
-    const lamps={value:vec()},opacity={value:1},vehicle={value:new T.Vector4()};
-    const heroMat=shader(carVertex,carFragment,{tint:{value:vec(.613,.013,.038)},lamp:lamps});
-    const fleetMat=shader(carVertex,carFragment,{tint:{value:vec()},lamp:{value:vec()}});
-    const ghostMat=shader(carVertex,carFragment,{tint:{value:vec()},opacity,vehicle},
+    const lamps={value:vec()},opacity={value:1},vehicle={value:new T.Vector4()},scan={value:vec()};
+    const heroMat=shader(carVertex,carFragment,{tint:{value:vec(.608,.008,.038)},lamp:lamps},{defines:{HERO:1}});
+    const fleetMat=shader(carVertex,carFragment,{tint:{value:vec()},lamp:{value:vec()},vehicle,signal:lamps});
+    const ghostMat=shader(carVertex,carFragment,{tint:{value:vec()},opacity,vehicle,scan},
       {defines:{GHOST:1},transparent:true,depthWrite:false,forceSinglePass:true});
     const ghostMask=shader(carVertex,'void main(){gl_FragColor=vec4(0.);}',{tint:{value:vec()}},
       {transparent:true,colorWrite:false,depthWrite:true,forceSinglePass:true});
@@ -757,12 +946,12 @@ function park(store,reduced=false){
       add(o,g,ghostMat).renderOrder=6;
       return o;
     }
-    hologram(designs[0]);
+    hologram(mainBody);
     for(const x of [-axle,axle])for(const side of [-1,1]){
       const wheelMesh=add(hero,mainRim,heroMat);
       wheelMesh.position.set(x,wheel,.815*side);
       wheels.push({wheelMesh,side,x});
-      const g=hologram(fleetRim);g.position.copy(wheelMesh.position);
+      const g=hologram(mainRim);g.position.copy(wheelMesh.position);
       g.rotation.y=side<0?PI:0;
     }
     const colors=[[.097,.089,.147],[.816,.812,.838],[.145,.187,.246],[.54,.497,.564],
@@ -772,7 +961,11 @@ function park(store,reduced=false){
     for(const x of [-21.5,-5.64,0,lane,lane+5.64,33.9]){
       const cars=[];
       for(let j=-7;j<=6;j++){
-        if((x===0&&j===0)||(x===lane&&j===1)||j>3&&(x===0||x===lane))continue;
+        if((x===0&&j===0)||(x===lane&&j===1)||j>lastRow(x))continue;
+        if(x===lane&&j===4){
+          cars.push({style:1,tint:[.60,.65,.749],theta:PI,x,z:j*pitch});
+          continue;
+        }
         if(abs(x-6)>25&&random()<.11)continue;
         const lot=lots.find(q=>q.x===x),neighbor=lot?j-lot.z/pitch:100;
         let tint=colors[Math.floor(random()*colors.length)],style=Math.floor(random()*3);
@@ -791,6 +984,9 @@ function park(store,reduced=false){
         if(x===0&&j===2){style=1;tint=colors[5];direction=-1;}
         if(x===0&&j===3){style=3;tint=colors[2];direction=1;}
         if(x===lane&&j===3){style=0;tint=colors[5];direction=1;}
+        if(x===-5.64&&j===0||x===lane+5.64&&j===1){
+          style=3;tint=colors[0];direction=x<0?-1:1;
+        }
         cars.push({style,tint,theta:direction>0?0:PI,x:x+(random()-.5)*.24,z:j*pitch+(random()-.5)*.16});
       }
       for(const [style,geo] of designs.entries()){
@@ -869,31 +1065,81 @@ function park(store,reduced=false){
       attribute vec3 dye;
       attribute float bulb;
       uniform vec3 lamp;
+      uniform float opacity;
       varying vec2 cell;
       varying vec3 energy;
       varying float source;
       void main(){
-        vec4 pos=modelMatrix*vec4(hub,1.);
+        vec3 mount=hub;
+        if(bulb==5.||bulb==9.){
+          // A moving specular point runs along the near shoulder. Both
+          // parking sides use the same local ray, including while seeking.
+          vec3 toEye=normalize(cameraPosition-modelMatrix[3].xyz);
+          float facing=dot(toEye,modelMatrix[0].xyz);
+          if(bulb==5.){
+            float sweep=smoothstep(.03,.81,facing);
+            mount.x=mix(-1.72,1.96,sweep);
+            mount.y=.947-.057*sweep-.10*smoothstep(1.43,1.96,mount.x);
+          }else{
+            // The softer reflection follows the roof rail down the screen.
+            float hood=smoothstep(.73,.955,facing);
+            mount.x=-1.52+2.01*smoothstep(-.05,.842,facing)+.89*hood;
+            float arc=mount.x+.238;
+            mount.y=1.467-.165*arc*arc-.08*max(0.,mount.x);
+            mount.z=sign(hub.z)*(.71+.085*hood);
+          }
+        }
+        vec4 pos=modelMatrix*vec4(mount,1.);
         vec3 dir=normalize(cameraPosition-pos.xyz);
-        float aim=dot(dir,normalize(modelMatrix[0].xyz));
+        vec3 axis=normalize(modelMatrix[0].xyz);
+        float aim=dot(dir,axis),side=dot(dir,normalize(modelMatrix[2].xyz));
+        float horizontal=aim/max(.001,length(dir.xz));
         float a=1.;
-        if(bulb>3.5){
+        vec2 radius=position.xy;
+        vec3 color=dye;
+        if(bulb==10.){
+          a=lamp.y*smoothstep(.71,.95,dir.y);
+        }else if(bulb==9.){
+          a=smoothstep(.04,.31,side*sign(hub.z))*smoothstep(-.23,.17,horizontal);
+          a*=1.-smoothstep(.24,.54,abs(dir.y));
+        }else if(bulb>6.5){
+          float facing=bulb==7.?-horizontal:horizontal;
+          a=opacity*smoothstep(-.16,.52,facing)*(.55+.45*smoothstep(.27,.92,facing));
+        }else if(bulb==5.){
+          a=smoothstep(.40,.79,side*sign(hub.z))*smoothstep(-.115,.28,aim);
+          a*=1.-smoothstep(.59,.79,aim);
+        }else if(bulb>3.5){
           vec3 lightDir=normalize(vec3(.81,.125,.568));
           float edge=dot(dir,lightDir);
-          a=smoothstep(.909,.996,edge);
-          if(bulb>4.5)a=smoothstep(.966,.999,edge)*smoothstep(.51,.89,aim);
-          if(bulb>5.5)a=smoothstep(.925,.998,dot(dir,normalize(vec3(1.,.104,-.041))));
+          a=.74*smoothstep(.909,.996,edge);
+          if(bulb>5.5){
+            vec3 axisLight=normalize(vec3(sign(6.2-hub.x),.055,.019));
+            a=.85*smoothstep(.917,.998,dot(dir,axisLight));
+          }
+        }else if(bulb==2.){
+          // The near projector catches the lens first. From overhead only
+          // the small emitter remains, leaving the road arrows readable.
+          float low=1.-smoothstep(.34,.83,abs(dir.y));
+          float facing=smoothstep(.08,.88,horizontal);
+          float falloff=smoothstep(-.13,.14,horizontal);
+          float nearSide=smoothstep(-.91,.24,side*sign(hub.z));
+          a=lamp.y*mix(.57,falloff*(.29+.79*facing),low);
+          a*=mix(.67,1.,nearSide);
+          radius*=mix(vec2(.42,.34),vec2(.68,.41)+vec2(.36,.65)*facing,low);
+          if(cameraPosition.y<0.)a*=.24;
         }else if(bulb>.5){
-          float rear=bulb<1.5||bulb>2.5?1.:-1.;
-          a=smoothstep(.03,.76,-aim*rear+.75*abs(dir.y));
-          a*=bulb<1.5?lamp.x:bulb<2.5?lamp.y:lamp.z;
+          a=smoothstep(.03,.76,-aim+.75*abs(dir.y));
+          if(bulb==1.){
+            float glint=exp(-19.*abs(hub.z-1.42*side))*smoothstep(.78,.97,-aim);
+            color=color*lamp.x+vec3(.69,.46,.39)*glint;
+          }else a*=lamp.z;
         }
-        energy=dye*a;cell=uv;source=bulb;
+        energy=color*a;cell=uv;source=bulb;
         vec4 p=viewMatrix*pos;
         // Keep the glare on the lens, in front of the curved bumper, without
         // shifting its projected centre when the car rotates under the camera.
-        float lift=bulb>3.5?1.26:bulb>.5?.79:.085;
-        p.xy=(p.xy+position.xy)*(1.-lift/max(.21,-p.z));p.z+=lift;
+        float lift=(bulb>6.5||bulb==5.)?.29:bulb>3.5?1.26:bulb>.5?.79:.085;
+        p.xy=(p.xy+radius)*(1.-lift/max(.21,-p.z));p.z+=lift;
         gl_Position=projectionMatrix*p;
       }`;
     const glowMat=shader(haloVertex,`
@@ -902,20 +1148,23 @@ function park(store,reduced=false){
       varying float source;
       void main(){
         float q=dot(cell,cell);
+        float kind=floor(source+.5);
         float amount;
-        if(source>1.5&&source<2.5){
-          // A narrow horizontal emitter with a soft, wide secondary bloom.
-          vec2 core=cell*vec2(10.4,19.);
-          amount=.109*exp(-q*3.8)+.138*exp(-q*12.)+.19*exp(-dot(core,core));
-          amount+=.104*exp(-abs(cell.y)*111.-abs(cell.x)*6.2);
-        }else if(source>3.5){
+        if(kind==2.){
+          vec2 core=cell*vec2(7.6,17.);
+          amount=.143*exp(-q*5.1)+.224*exp(-q*31.)+.55*exp(-dot(core,core));
+          amount+=.28*exp(-abs(cell.y)*87.-abs(cell.x)*4.5);
+        }else if(kind==5.||kind==7.||kind==8.){
+          amount=.21*exp(-q*5.8)+.53*exp(-q*36.)+.61*exp(-q*212.);
+          amount+=.37*exp(-abs(cell.y)*85.-abs(cell.x)*5.);
+        }else if(kind>3.5){
           amount=.168*exp(-q*3.9)+.236*exp(-q*17.)+.286*exp(-q*79.);
         }else{
           amount=.136*exp(-q*4.5)+.28*exp(-q*22.)+.55*exp(-q*132.);
           amount+=.38*exp(-abs(cell.y)*126.-abs(cell.x)*5.);
         }
         gl_FragColor=vec4(energy*amount,1.);
-      }`,{lamp:lamps},{transparent:true,blending:T.AdditiveBlending,depthWrite:false,forceSinglePass:true});
+      }`,{lamp:lamps,opacity},{transparent:true,blending:T.AdditiveBlending,depthWrite:false,forceSinglePass:true});
     function glowSheet(parent,spots){
       const xy=[],uv=[],hub=[],dye=[],bulb=[],idx=[];
       for(const [x,y,z,rx,ry,col,kind] of spots){
@@ -930,24 +1179,33 @@ function park(store,reduced=false){
         g.setAttribute(name,new T.Float32BufferAttribute(array,n));
       g.setIndex(idx);const m=add(parent,g,glowMat);m.frustumCulled=false;m.renderOrder=9;
     }
-    const halo=[];
+    const halo=[],previewLamps=[];
     for(const sign of [-1,1]){
-      halo.push([2.42,.65,.637*sign,1.98,1.34,[.946,.965,1.01],2]);
-      halo.push([2.43,.616,.488*sign,.93,.406,[.416,.409,.416],2]);
+      halo.push([2.397,.646,.641*sign,1.93,1.53,[1.16,1.124,1.079],2]);
+      halo.push([2.418,.628,.52*sign,1.01,.64,[.464,.477,.533],2]);
       halo.push([-2.36,.394,.69*sign,.49,.42,[1.23,1.16,1.07],3]);
       halo.push([-2.395,.744,.69*sign,1.45,1.37,[1.47,.15,.105],1]);
+      halo.push([0,.92,.968*sign,.77,.49,[1.15,.88,.667],5]);
+      halo.push([0,1.43,.71*sign,.94,.75,[.83,.613,.414],9]);
+      previewLamps.push([-2.392,.74,.665*sign,.65,.39,[.97,.13,.245],7]);
+      previewLamps.push([2.403,.64,.65*sign,.74,.48,[.633,.84,1.],8]);
     }
-    for(let i=-4;i<=4;i++)halo.push([-2.42,.729,.158*i,.68,.59,[.621,.094,.046],1]);
-    halo.push([2.431,.636,0,1.92,.56,[.143,.154,.168],2]);
-    halo.push([.63,1.39,.69,1.68,1.46,[1.38,1.14,.90],5]);
+    for(let i=-4;i<=4;i++){
+      halo.push([-2.42,.729,.158*i,.68,.59,[.621,.094,.046],1]);
+      halo.push([2.43-.005*i*i,.706,.158*i,.56,.52,[.519,.54,.56],10]);
+    }
+    halo.push([2.431,.636,0,1.66,.47,[.114,.118,.121],2]);
     glowSheet(hero,halo);
+    glowSheet(ghost,previewLamps);
 
     const site=builder(),dots=[];
     for(const z of [-3.47,2.52]){
       dots.push([.808,z<0?1.303:1.34,z,1.68,1.41,[1.22,1.04,.81],4]);
     }
-    dots.push([1.62,1.022,3.05,1.97,1.19,[.94,.823,.63],6]);
-    dots.push([.684,1.407,3.12,1.71,1.23,[.62,.534,.40],6]);
+    dots.push([1.66,1.003,2.88,1.94,.92,[.95,.813,.61],6]);
+    dots.push([.31,1.535,3.17,1.42,.84,[.71,.626,.48],6]);
+    dots.push([lane-1.47,1.002,6.23,1.43,.76,[.705,.617,.526],6]);
+    dots.push([lane-.39,1.507,5.82,1.21,.85,[.78,.642,.47],6]);
     function block(kind,x,y,z,a,b,c){
       for(let j=0;j<3;j++)for(const side of [-.5,.5]){
         site.patch(kind,1,1,(u,v)=>{
@@ -969,7 +1227,7 @@ function park(store,reduced=false){
     block(3,13,4.585,-32.57,57.1,.091,.14);
     for(let i=0;i<=33;i++)block(2,-14.32+i*1.655,2.128,-32.832,.129,3.852,.20);
     for(const x of [-2.83,15.23,-21.5,34]){
-      for(const z of [-19.5,-4.5,10.5,25.5]){
+      for(const z of x===-2.83?[-22.5,-7.5,7.5,22.5]:[-19.5,-4.5,10.5,25.5]){
         const ht=6.7+random()*.5;
         block(2,x,ht/2,z,.088,ht,.088);block(6,x,.334,z,.3,.668,.3);
         block(2,x,ht,z,.128,.088,3.46);
@@ -995,13 +1253,13 @@ function park(store,reduced=false){
           site.line(2,[mid.toArray(),tip.toArray()],.013,3,[1,0,0]);
           for(let k=0;k<4;k++){
             const light=mid.clone().lerp(tip,(k+.27)/4);
-            dots.push([...light.toArray(),.111,.111,[1.54,1.38,1.08]]);
+            dots.push([...light.toArray(),.124,.124,[1.13,.97,.79]]);
           }
         }
       }
     }
     for(let x=-37;x<=45;x+=7.15)tree(x,-29.4+random()*.61);
-    for(let z=-24;z<33;z+=7.36){tree(-25.8,z);tree(38.5,z);}
+    for(let z=-24;z<33;z+=7.36){tree(-25.8,z+1.2);tree(38.5,z);}
     glowSheet(scene,dots);
     const siteMat=shader(`
       attribute float part;
@@ -1024,7 +1282,7 @@ function park(store,reduced=false){
           if(wp.y<height&&wp.y>.63&&fract(xx)<.73)c*=vec3(.715,.693,.64);
           c*=.93+.043*cos(wp.x*3.761);
         }
-        if(id==2.)c=vec3(.047,.036,.065)+.047*smoothstep(.5,6.8,wp.y);
+        if(id==2.)c=vec3(.047,.036,.065)+.047*smoothstep(.5,6.8,wp.y)+.16*smoothstep(12.,37.,distance(cameraPosition,wp));
         if(id==3.)c=vec3(.85,.96,1.);
         if(id==4.){
           vec2 uv=vec2((wp.x+wp.z)*.625,wp.y*.65);
@@ -1033,6 +1291,7 @@ function park(store,reduced=false){
           c=vec3(.044,.045,.097)+wp.y*.004;
           if(n>.79&&f.x>.13&&f.x<.56&&f.y>.46&&f.y<.71)
             c=mix(vec3(.989,.806,.544),vec3(.581,.742,1.),hash(-floor(uv)))*(.58+.27*n);
+          c=mix(c,vec3(.394,.281,.37),.14);
         }
         if(id==5.)c=vec3(1.,.96,.79);
         if(id==6.)c=vec3(.268,.224,.255);
@@ -1043,14 +1302,15 @@ function park(store,reduced=false){
 
     const roadUniforms={
       reflected:{value:pool.texture},field:skyUniform,screen:{value:new T.Vector2()},
-      vehicle,target:{value:new T.Vector4()},occupied:{value:vec()},lamp:lamps
+      vehicle,target:{value:new T.Vector4()},occupied:{value:vec()},lamp:lamps,scan,
+      touch:{value:vec()}
     };
     const groundMat=shader(passVertex,`
       varying vec3 wp;
       uniform sampler2D reflected,field;
       uniform vec2 screen;
       uniform vec4 vehicle,target;
-      uniform vec3 lamp,occupied;
+      uniform vec3 lamp,occupied,scan,touch;
       float rect(vec2 p,vec2 size,float r){
         vec2 d=abs(p)-size+r;
         return min(max(d.x,d.y),0.)+length(max(d,0.))-r;
@@ -1090,7 +1350,8 @@ function park(store,reduced=false){
         float reflectivity=(1.-smoothstep(.071,.63,view.y))*(.337+.476*puddle)*(.98-.52*paint);
         vec3 c=mix(tar,wet*vec3(.91,.853,.90)+grain,reflectivity);
         float empty=max(step(length(vec2(p.x*.5,p.y)),1.54),step(length(vec2((12.4-p.x)*.5,p.y-3.)),1.54));
-        float parked=(1.-empty)*step(-22.5,p.y)*step(p.y,19.5)*(1.-step(10.49,p.y)*step(x,2.81));
+        float last=mix(${(lastRow(0)+.5)*pitch},${(lastRow(lane)+.5)*pitch},step(6.2,p.x));
+        float parked=(1.-empty)*step(-22.5,p.y)*step(p.y,19.5)*(1.-step(last,p.y)*step(x,2.81));
         float under=rect(vec2(xx,z),vec2(2.156,.819),.34);
         c*=1.-parked*(.71-.71*smoothstep(-.13,.53,under));
         vec2 delta=p-vehicle.xy;
@@ -1114,17 +1375,30 @@ function park(store,reduced=false){
         hit+=ripple*14.;
         // Stretch low-angle reflections along the line of sight. The two
         // bright contacts stay attached to their respective lamps.
-        float strip=exp(-abs(hit.x)*(5.4+6.8*puddle))*(1.-smoothstep(.61,.946,abs(hit.y)));
-        float pair=spot(vec2(hit.x*2.69,(abs(hit.y)-.624)*5.4));
-        vec2 ray=eye/max(.01,length(eye));
-        vec2 shine=hit-vec2(0.,clamp(hit.y,-.62,.62));
+        // Dry ridges break the reflection in world space. Only the lamp
+        // footprint moves when the car rotates or the playhead is dragged.
+        float pools=smoothstep(.33,.63,.54*grit.b+.38*ridges.b+.23*sand.b);
+        float broken=.13+.87*pools;
+        float strip=exp(-abs(hit.x)*(7.8+9.4*puddle))*(1.-smoothstep(.55,.893,abs(hit.y)));
+        vec2 lensCentre=vec2(mix(-2.41,2.40,front),sign(hit.y)*.64);
+        vec2 ray=normalize(eye-lensCentre);
+        vec2 shine=hit-vec2(0.,lensCentre.y);
         float along=dot(shine,ray),across=dot(shine,vec2(-ray.y,ray.x));
-        float spread=spot(vec2(along/(.57+.58*(1.-facing)),across*1.8));
-        float lens=(.282*strip+.251*pair+.167*spread)*(.38+.65*puddle)*smoothstep(.25,.81,facing);
-        c+=mix(vec3(1.,.17,.145)*lamp.x,vec3(.91,.935,1.)*lamp.y,front)*lens;
+        float pair=spot(vec2(along*4.68,across*4.18));
+        float spread=spot(vec2(along/(.70+.39*(1.-facing)),across*3.35));
+        float lens=.085*strip*broken+mix(.74,.455,front)*pair*(.61+.39*broken)+.31*spread*(.17+.83*broken);
+        lens*=(.55+.53*puddle)*smoothstep(.19,.81,facing);
+        lens*=mix(1.,(.52+.60*smoothstep(.04,.90,ray.x))*mix(.69,1.,smoothstep(-.88,.18,ray.y*sign(hit.y))),front);
+        float gap=1.-smoothstep(.20,.56,abs(hit.y));
+        c*=1.-front*(.39*(1.-pools)+.38*gap)*strip;
+        c+=mix(vec3(1.,.19,.137)*lamp.x,vec3(1.,.934,.852)*lamp.y,front)*lens;
         float highlight=lineGlow(p-target.xy)*target.z;
         float freeSlots=(lineGlow(p)+lineGlow(p-vec2(12.4,3.)))*target.w;
         c+=vec3(.417,.791,1.)*(freeSlots+highlight);
+        vec2 corner=abs(p-touch.xy);
+        float corners=smoothstep(1.86,2.37,corner.x)*smoothstep(.63,1.10,corner.y);
+        c+=vec3(.49,.86,1.)*touch.z*corners*lineGlow(p-touch.xy);
+        c+=vec3(.42,.79,.97)*scan.z*exp(-abs(p.x-scan.y)*2.63)*highlight;
         c+=vec3(.035,.178,.36)*target.z*(1.-smoothstep(-.14,.38,rect(p-target.xy,vec2(2.57,1.28),.18)));
         c+=vec3(.91,.353,.068)*lineGlow(p-occupied.xy)*occupied.z;
         gl_FragColor=vec4(c,1.);
@@ -1193,7 +1467,7 @@ function park(store,reduced=false){
       }
       const reverse=car.gear==='R',driving=cruising();
       const leaving=s.rate<0;
-      const bright=1-between(t,end()+.18,end()+.89);
+      const settle=settleAt()-end(),bright=1-between(settle,.18,.89);
       // The brake catches the eye before the overhead cut at 3.48 s and
       // stays lit through the pause at the D → R change.
       const brake=Math.max(1-between(t,.13,.48),
@@ -1201,11 +1475,18 @@ function park(store,reduced=false){
         leaving?0:between(t,end()-.68,end()-.20));
       lamps.value.set(.075+.925*brake*(.095+.905*bright),.64+.36*bright,reverse?1:0);
       ghost.position.set(lot.x,.04,lot.z);
-      ghost.rotation.y=lot.side===1?PI-turn:turn;
-      ghost.scale.setScalar(1-.13*sin(turn));
-      opacity.value=driving?1-between(t,s.out?5.9:4.71,s.out?7.34:6.11):between(age,.043,.4);
+      ghost.rotation.y=ghostYaw();
+      ghost.scale.setScalar(ghostScale());
+      opacity.value=driving?1-between(t,s.out?5.9:4.71,s.out?7.34:6.11):reduced?1:between(age,.043,.4);
       ghost.visible=picked&&opacity.value>.002;
-      const strength=driving?1-between(t,end()+.055,end()+.79):between(age,0,.135);
+      const strength=driving?1-between(settle,.055,.79):reduced?1:between(age,0,.135);
+      const down=press&&!press.drag?press.action:'';
+      const focus=down==='lot0'?lots[0]:down==='lot1'?lots[1]:down==='flip'?lot:null;
+      const turning=(s.phase==='aim'||aligning())&&from!==to&&!reduced,rotation=spinAt();
+      const sweepX=lot.x+lot.side*(s.out?1:-1)*mix(-2.39,2.52,between(rotation,.02,.72));
+      scan.value.set(down==='flip'?1:0,sweepX,turning?1-between(rotation,.54,.79):0);
+      const corners=focus||lot;
+      roadUniforms.touch.value.set(corners.x,corners.z,focus?1:s.phase==='aim'?1-strength:0);
       roadUniforms.vehicle.value.set(car.x,car.z,cos(car.yaw),-sin(car.yaw));
       roadUniforms.target.value.set(lot.x,lot.z,picked?strength:0,picked?0:.32);
       roadUniforms.occupied.value.set(alert?.x||0,alert?.z||0,alert?Math.min(1,flash*2.7):0);
@@ -1259,6 +1540,7 @@ function park(store,reduced=false){
     if(s.phase==='aim')return name+(s.out?' · 先驶过，再倒入':' · 再点蓝车切换朝向');
     if(s.time>=end()&&s.rate>0)return name+'已停稳';
     if(!s.playing)return name+' · 已暂停'+(small&&!fine()?' · '+(onShift()?frameLabel():'按住滑块精调'):'');
+    if(aligning())return name+(s.out?' · 车头朝外':' · 车头朝内');
     if(s.rate<0)return s.time>shift?'正在驶出 '+name:'正在返回起点';
     if(s.out){
       const car=s.vehicle;
@@ -1271,7 +1553,7 @@ function park(store,reduced=false){
     const fg='#f8fbff',accent='#86dcff',edge='#edf8ff40';
     const {left,y,a,b,time,reverse,play,back}=controls();
     const text=(str,x,y,px,color=fg,weight=580)=>label(c,str,x,y,px,color,weight,'center');
-    const active=id=>press?.action===id&&!press.drag||hot===id;
+    const active=id=>press?press.action===id&&!press.drag&&currentPress(press):hot===id;
     const ring=(x,y,r,fill,line,width)=>oval(c,x,y,r,r,fill,line,width);
     function plate(x,y,width,height,r,fill){
       c.save();c.shadowColor='#080a195c';c.shadowBlur=15;c.shadowOffsetY=3;
@@ -1290,12 +1572,24 @@ function park(store,reduced=false){
     const shade=c.createRadialGradient(w/2,h*.46,h*.36,w/2,h*.46,Math.hypot(w/2,h*.59));
     shade.addColorStop(0,'#08081800');shade.addColorStop(1,'#08071849');
     c.fillStyle=shade;c.fillRect(0,0,w,h);
+    // When a second tap interrupts the turn, point to the requested nose
+    // while the actual shell catches up. The full arc remains interactive.
+    if(!reduced&&!near()&&(s.phase==='aim'||aligning())&&from>0&&from<PI&&spinAt()<spinTime){
+      const {x,z,side}=target(),top=1.38*ghostScale();
+      const [cx,cy]=project(v,x,top,z),[nx,ny]=project(v,x+side*(s.out?1:-1),top,z);
+      const r=small?8:11;
+      c.save();c.translate(cx,cy);c.rotate(Math.atan2(ny-cy,nx-cx));
+      c.globalAlpha=1-between(spinAt(),.57,spinTime);
+      c.shadowColor='#10395c';c.shadowBlur=6;
+      for(const x of [-r,0])path(c,[x,-r*.78,x+r*.82,0,x,r*.78],fg,small?3:4);
+      c.restore();
+    }
     if(s.phase==='select'){
       for(const [i,lot] of lots.entries()){
         const [x,y]=slotPoint(v,lot);
-        const focus=active('lot'+i),r=small?19:22;
+        const focus=active('lot'+i),r=(small?19:22)-(press?.action==='lot'+i&&!press.drag?3:0);
         if(!small){
-          const [sx,sy]=project(v,lot.x+lot.side*2.18,.073,lot.z);
+          const [sx,sy]=project(v,lot.x+lot.side*2.58,.073,lot.z-.76);
           path(c,[x,y,sx,sy],'#95ddffaa',1.55);
           ring(sx,sy,4.8,'#255476','#b8ecff',1.36);
         }
@@ -1313,7 +1607,7 @@ function park(store,reduced=false){
     c.font='580 '+sz+'px '+uiFont;
     const size=c.measureText(banner).width,pad=gear?sz*1.63:0;
     const width=size+pad+(small?33:47);
-    plate(w/2,cy,width,small?42:52,small?15:18);
+    plate(w/2,cy,width,small?42:52,small?15:18,'#0d111ff5');
     if(gear){
       const x=w/2-(size+pad)/2+sz*.6;
       if(completed){
@@ -1328,6 +1622,14 @@ function park(store,reduced=false){
     text(banner,w/2+pad/2,cy+.65,sz);
     if(s.phase==='select')return;
     if(s.phase==='aim'){
+      const down=press?.action==='flip'&&!press.drag&&press.y<y-31;
+      const spot=down?press:contact;
+      if(spot){
+        const k=down?0:between(spot.t,0,.27);
+        c.save();c.globalAlpha=1-k;
+        ring(spot.x,spot.y,(small?16:21)+k*13,'#9eedff18','#d8f8ff',1.8);
+        c.restore();
+      }
       const width=small?356:432,center=w/2,edge=small?47:54;
       const cut=small?-95:-113;
       plate(center,y,width,58,22,'#0b1120e2');
@@ -1343,53 +1645,87 @@ function park(store,reduced=false){
       text(s.out?'车头朝外':'车头朝内',flip+11,y+.55,small?15:17,active('flip')?accent:fg);
       return;
     }
-    // While held, place a wide ruler above the finger. The neutral ticks
-    // identify cuts and the amber notch marks the gear change itself.
-    if(fine()){
-      const left=(w-expandedWidth)/2,py=y-70,at=t=>left+expandedWidth*t/duration();
-      const marker=at(s.time),warm='#ffce99',gearColor=s.gear==='R'?warm:accent;
-      const snap=frameLabel();
-      plate(w/2,py-11,366,69,19,'#0b1120f0');
-      text('精调',left+15,py-24,14,accent);
-      text(snap+'  ·  '+s.gear+' 挡',w/2,py-24,15,gearColor,640);
-      text(s.time.toFixed(2)+' s',w-left-24,py-24,14);
+    // Keep the names attached to their real shot intervals. Direction comes
+    // from the moving finger, independent of the current D/R playback rate.
+    const locating=ruler();
+    if(locating){
+      const span=small?expandedWidth:b-a,start=small?(w-span)/2:a,py=y-(small?68:4);
+      const at=t=>start+span*t/duration(),marker=at(s.time),warm='#ffce99';
+      const gear=s.gear,gearColor=gear==='R'?warm:accent;
+      const cuts=[0,overheadAt,entryAt(),duration()],current=shotAt(s.time),next=nextShot();
+      plate(w/2,py-2,small?span+30:w-left*2,94,19,'#0b1120f3');
+      text(small?'精调':'定位',start+15,py-29,14,accent);
+      if(s.out&&gear!=='P'){
+        const sx=at(shift);
+        for(const sign of [-1,1]){
+          const name=sign*s.rate<0?'D':'R';
+          text(name+' 挡',sx+sign*25,py-29,14,name===gear?gearColor:'#abb6c9',name===gear?710:500);
+        }
+        if(onShift())text(frameLabel(),small?start+74:start+span-24,py-29,13,gearColor);
+        path(c,[sx,py-35,sx,py-13],warm,1.9);
+        path(c,[sx-4,py-14,sx,py-8,sx+4,py-14],null,0,warm);
+      }else text(gear+' 挡',start+span/2,py-29,15,gearColor,640);
+      if(small)text(s.time.toFixed(2)+' s',start+span-24,py-29,14);
       for(let i=0;i<=duration()*4;i++){
         const x=at(i/4);
         path(c,[x,py-4,x,py-(i%4?7:11)],i%4?'#e9f4ff40':'#e9f4ff96',1);
       }
-      box(c,left,py-2.5,expandedWidth,5,2.5,'#798391bc');
-      box(c,left,py-2.5,Math.max(1,marker-left),5,2.5,accent);
-      for(const beat of [3.48,s.out?4.97:4.58,end()])ring(at(beat),py,3.6,fg);
-      if(s.out){
-        const x=at(shift);
-        path(c,[x-4,py+12,x,py+6,x+4,py+12],null,0,warm);
-        path(c,[x,py-9,x,py+4],warm,2.5);
+      box(c,start,py-2.5,span,5,2.5,'#798391bc');
+      box(c,start,py-2.5,Math.max(1,marker-start),5,2.5,accent);
+      ring(at(end()),py,3.4,fg);
+      for(let i=0;i<shots.length;i++){
+        const x=at(cuts[i]),cx=(x+at(cuts[i+1]))*.5;
+        if(i){
+          path(c,[x-3.8,py+10,x,py+4,x+3.8,py+10],null,0,fg);
+          path(c,[x,py+10,x,py+29],'#e1efff5e',1);
+        }
+        if(i===next){
+          const d=press.direction,cut=i>current?cuts[i]:cuts[i+1];
+          const k=reduced?1:between(abs(s.time-cut),.22,.02);
+          c.save();c.shadowColor='#27beff';c.shadowBlur=5+6*k;
+          path(c,[cx-4*d,py+34,cx+3*d,py+34,cx+3*d,py+31,cx+8*d,py+34,cx+3*d,py+37,cx+3*d,py+34],accent,1.9);
+          text(shots[i],cx,py+21,14,'#dcf8ff',670);c.restore();
+        }else text(shots[i],cx,py+21,14,i===current?accent:'#b1bdcf',i===current?710:530);
+        if(i===current)box(c,cx-13,py+33,26,2,1,accent);
       }
       ring(marker,py,12.5,gearColor+'30',gearColor+'85',1);
       ring(marker,py,8.1,fg,gearColor,2.2);
-      return;
+      if(small)return;
     }
     const done=reached()&&s.rate>0;
-    plate(w/2,y,w-left*2,small?56:58,21,'#0b101ede');
+    if(!locating)plate(w/2,y,w-left*2,small?56:58,21,'#0b101ede');
     const ico=small?play:play-19;
     const pc=active('play')?accent:fg;
     if(s.playing&&!done){
       for(const sign of [-1,1])box(c,ico+sign*4.5-2.1,y-7.5,4.2,15,1.4,pc);
     }else if(!done)playIcon(ico,y,8.4,pc);
     if(!small||done)text(done?'驶出':s.playing?'暂停':'继续',small||done?play:play+10,y+.4,small?14.6:16,pc);
-    const progress=a+(b-a)*s.time/duration();
-    box(c,a,y-2.2,b-a,4.4,2.1,'#798391a0');
-    box(c,a,y-2.2,Math.max(1,progress-a),4.4,2.1,accent);
-    for(const beat of [3.48,s.out?4.97:4.58,end()]){
-      const x=mix(a,b,beat/duration());
-      ring(x,y,2.8,'#e7f6ffbc');
+    if(!locating){
+      const at=t=>mix(a,b,t/duration()),progress=at(readout());
+      const paused=!s.playing&&!done,warm='#ffce99';
+      box(c,a,y-2.2,b-a,4.4,2.1,'#798391a0');
+      box(c,a,y-2.2,Math.max(1,progress-a),4.4,2.1,accent);
+      const cuts=[0,overheadAt,entryAt(),duration()];
+      for(let i=0;i<shots.length;i++){
+        const x=at(cuts[i]);
+        if(i)path(c,[x,y-4,x,y+5],fg,1.8);
+        if(paused){
+          const current=shotAt(s.time)===i;
+          text(shots[i],(x+at(cuts[i+1]))*.5,y+16,small?12.5:14,current?accent:'#b1bdcf',current?710:500);
+        }
+      }
+      ring(at(end()),y,2.9,fg);
+      if(s.out){
+        const x=at(shift);
+        path(c,[x-4,y-15,x,y-9,x+4,y-15],null,0,warm);
+        if(paused)for(const sign of [-1,1]){
+          const name=sign*s.rate<0?'D':'R';
+          text(name,x+sign*(small?17:24),y-15,small?12:14,name==='D'?accent:warm,670);
+        }
+      }else if(paused)text(s.gear+' 挡',(a+b)/2,y-15,small?12:14,accent);
+      ring(progress,y,active('scrub')?10:7.6,fg,'#86ddff',1.7);
     }
-    if(s.out){
-      const x=mix(a,b,shift/duration());
-      path(c,[x-4,y+11,x,y+5,x+4,y+11],null,0,'#ffce99');
-    }
-    ring(progress,y,active('scrub')?10:7.6,fg,'#86ddff',1.7);
-    text(s.time.toFixed(showShift()?2:1)+'s',time,y+.35,small?13.5:15,'#d7e2ee',590);
+    text(readout().toFixed(locating||showShift()?2:1)+'s',time,y+.35,small?13.5:15,'#d7e2ee',590);
     const col=active('reverse')||active('again')||s.rate<0?accent:fg;
     text(done?'重播':s.rate<0?'正放':'倒放',reverse,y+.4,small?14.4:16,col);
     path(c,[(reverse+back)/2,y-11,(reverse+back)/2,y+11],'#c6daee53',1);
@@ -1415,11 +1751,12 @@ function park(store,reduced=false){
   }
   function describe(){
     if(s.slot<0)return '泊车动画预览，全景，'+(s.note||'A 位与 B 位可选');
-    const title='泊车动画预览，'+(near()||cruising()?s.camera+'，':'')+target().id+' 位，车头朝'+(s.out?'外':'内');
+    const title='泊车动画预览，'+(near()||cruising()&&!aligning()?s.camera+'，':'')+target().id+' 位，车头朝'+(s.out?'外':'内');
     if(!cruising())return title+'，'+(s.note||'点蓝车调头或开始泊车')+(preview()>0?'，路线预览，先驶过车位再倒入':'');
-    const detail=fine()?'，精调，'+frameLabel():showShift()?'，'+frameLabel():'';
-    return title+'，'+s.gear+' 挡，'+s.time.toFixed(detail?2:1)+' 秒，'+(reached()&&s.rate>0?'已停稳':s.playing?
-      (s.rate<0?'倒放中，':'播放中，')+status():'已暂停')+detail;
+    const next=nextShot();
+    const detail=ruler()?(small?'，精调，':'，定位，')+frameLabel()+(next<0?'':'，即将切至'+shots[next]):showShift()?'，'+frameLabel():'';
+    return title+'，'+s.gear+' 挡，'+readout().toFixed(detail?2:1)+' 秒，'+(reached()&&s.rate>0?'已停稳':s.playing?
+      (s.rate<0?'倒放中，':'播放中，')+(aligning()?'确认车头朝向':status()):'已暂停')+detail;
   }
   resize(1280);
   return {get w(){return w;},get h(){return h;},state:s,resize,draw,tick,down,move,up,blur,key,describe,replay,

@@ -27,7 +27,7 @@ const normalize = text => text.normalize('NFKC').toLowerCase();
 const postTerms = new Map(sources.map(([id, [account, title, , tags, linked, live, action]]) => {
   const r = trials.find(r => r.id === id);
   return [id, normalize([id, '@' + account, title, tags, live, action,
-    linked.map(slug => [slug, works[slug][0]]), r && [r.slug, r.heading, r.marks, r.use, r.action, r.method,
+    linked.map(slug => [slug, works[slug][0]]), r && [r.slug, r.heading, r.scores?.before && '八项精修', r.marks, r.use, r.action, r.method,
       r.source, r.skills, r.result, r.checkResult, r.next, r.gap]].join(' '))];
 }));
 const itemTerms = new Map([...Object.entries(reviews), ...trials.map(r => [r.slug, r])].map(([slug, r]) => {
@@ -174,7 +174,7 @@ function renderGrid() {
         <img src="./experiments/${r.preview}" loading="lazy" alt="" width="${r.previewSize?.[0] || 960}" height="${r.previewSize?.[1] || 540}">
       </a>
       <div>
-        <small>本仓试验 · ${topics[r.areas[0]][1]}${r.score ? ` · 同屏 ${r.score}/100` : ''}</small>
+        <small>本仓试验 · ${topics[r.areas[0]][1]}${r.score ? ` · 同屏 ${r.scores.before ? r.scores.before + ' → ' : ''}${r.score}/100` : ''}</small>
         <h2>${r.heading}</h2>
         <p>${r.use}</p>
         <div class="trial-actions">

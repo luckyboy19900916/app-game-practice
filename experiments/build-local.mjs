@@ -49,7 +49,8 @@ export function buildLocal(local,write=writeFileSync){
     files[key]=folder+'/'+file;
     assert.equal(sha(join(local,files[key])),row.sha,'原片校验不符 '+file);
 
-    const title=item.heading,clip=title+'-实操.mp4',capture=recordings[key];
+    const title=item.heading,capture=recordings[key];
+    const clip=title+(capture?.before?'-优化后实操.mp4':'-实操.mp4');
     const entry=key==='day'?'会议室时间轴.html':'交互试验.html?solo#'+key;
     const compare=item.compare.replace('index.html','交互试验.html');
     const link=links[item.id]={key,title,entry,compare,code:sourceRoot+item.source,record:sourceRoot+'README.md#'+key};
@@ -59,23 +60,28 @@ export function buildLocal(local,write=writeFileSync){
       continue;
     }
     const extras=[];
-    for(const [suffix,expected] of Object.entries({'触屏模拟':capture.touch,...capture.extras})){
+    const touch=capture.before?'优化后触屏':'触屏模拟';
+    for(const [suffix,expected] of Object.entries({[touch]:capture.touch,...capture.extras})){
       if(!expected) continue;
       const file=title+'-'+suffix+'.mp4';
       if(!existsSync(join(local,file))) continue;
       if(sha(join(local,file))===expected)extras.push(file);
       else console.warn('补充录屏版本不同，跳过链接 '+file);
     }
-    const config={title,entry,compare,key,portrait:!!item.portrait,extras,clip,original:files[key],post:item.post,
+    const config={title,entry,compare,key,portrait:!!item.portrait,extras,clip,fps:capture.fps,sourceFps:capture.sourceFps,original:files[key],post:item.post,
       description:item.method,assessment:item.assessment,summary:capture.summary,pairs:capture.pairs,marks:item.marks.map(([time])=>time)};
-    const first=title+'-初版实操.mp4';
-    if(capture.first&&existsSync(join(local,first))){
-      assert.equal(capture.first.shots.length,capture.pairs.length,title+' 初版时间点不全');
-      if(sha(join(local,first))===capture.first.sha){
-        config.first={clip:first,shots:capture.first.shots};
-        extras.push(first);
-      }else console.warn('初版录屏版本不同，只对照原片和本次实操 '+first);
+    for(const [key,suffix] of [['before','实操'],['first','初版实操']]){
+      const version=capture[key],file=title+'-'+suffix+'.mp4';
+      if(!version||!existsSync(join(local,file)))continue;
+      assert.equal(version.shots.length,capture.pairs.length,file+' 时间点不全');
+      if(sha(join(local,file))!==version.sha){
+        console.warn('过往录屏版本不同，跳过对照 '+file);
+        continue;
+      }
+      config[key]={clip:file,shots:version.shots};
+      extras.push(file);
     }
+    if(config.before)link.before=true;
     link.footage=[clip,...extras];
     if(key==='day'&&existsSync(join(local,'会议室时间轴-同屏对照.png')))extras.push('会议室时间轴-同屏对照.png');
     link.review=title+'-同屏复核.html';

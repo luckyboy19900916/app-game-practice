@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { tracks, topics, works, posts, skills, parseClips, alternatives, topicMatcher } from '../catalog.mjs';
 import { exhibits } from '../gallery-data.mjs';
 import prototypes from '../experiments/cases.js';
+import recordings from '../experiments/recordings.mjs';
 import { buildLocal, buildTrialIndex } from '../experiments/build-local.mjs';
 import { cases as caseReviews } from '../practice-cases.mjs';
 import { reviews, reviewDate, reviewCommit, caseCommit, repository, reviewPath, skillUrl } from '../practice.mjs';
@@ -88,6 +89,18 @@ for (const [slug, r] of trials) {
   assert.equal(new Set(r.marks.map(([time]) => time)).size, r.marks.length, slug + ' 接手时点重复');
   assert.equal(r.compare, 'index.html?mark=' + r.moment + '#' + slug, slug + ' 接手链接与动作不一致');
   assert(r.marks.some(([time]) => time === r.moment), slug + ' 对照时间失效');
+  const take = recordings[slug];
+  assert.equal(!!take?.before, r.scores?.before != null, slug + ' 优化前的实录和评分需要对应');
+  if (take?.before) {
+    const {reviews, visual, motion, input} = r.scores;
+    assert(reviews.length === 2 && reviews.every(n => Number.isInteger(n) && n >= 0 && n <= 100), slug + ' 需要两份独立评估');
+    assert.equal(r.score, (reviews[0] + reviews[1]) / 2, slug + ' 评分平均数不符');
+    assert(visual >= 0 && visual <= 45 && motion >= 0 && motion <= 25 && input >= 0 && input <= 30, slug + ' 评分分项超限');
+    assert.notEqual(take.before.sha, take.sha, slug + ' 两次实录重复');
+    assert.equal(take.before.shots.length, take.pairs.length, slug + ' 优化前时间点不全');
+    assert.equal(new Set(take.pairs.map(([name]) => name)).size, take.pairs.length, slug + ' 复核反馈标识重复');
+    assert(r.marks.every(([t]) => take.pairs.some(([,ref]) => ref === t)), slug + ' 接手动作缺少原片对照');
+  }
   assert(read('experiments/' + r.source).includes(r.at) && existsSync('experiments/' + r.preview), slug);
   assert(read('experiments/README.md').includes('id="' + slug + '"'), slug + ' 评估记录锚点失效');
   byPost.set(r.id, `[本仓试验 · ${r.heading}](../experiments/README.md#${slug})`);
@@ -154,6 +167,7 @@ const practice = [
   '这十个方向原先各有一个原型。现在两列都能直接接手操作。本机目录选「新增对照」可查看原片、前后两版实操及触屏模拟。站外一列只记录原作者的入口与已有操作证据。', '',
   '| 开发方向 | 原有原型 | 新增原型 | 新增案例的 X 原帖与站外入口 | 对照问题 |', '| --- | --- | --- | --- | --- |',
   ...comparisons, '',
+  '其中[八项精修](../experiments/README.md#eight-review)可对照原片、上轮实录与本轮实操。展厅搜索「八项精修」，或在本机视频目录的「原型」中选择同名状态。', '',
   '## 从 X 参考到本仓试验', '',
   '以下原型单独实测，不计入上方作品数量和站外达标数。用本地展厅打开对应方向，或从[试验页](../experiments/index.html)选择时间点接手。', '',
   '| 方向 | 原型与评估 | 原片对照 | 实现与技能 | 已验证 | 改进方向 |', '| --- | --- | --- | --- | --- | --- |',
@@ -359,7 +373,7 @@ if (local) {
   for (const [, r] of trials) {
     const {moment, marks, use, gap, result, score, skills, method, checkResult, next, how, assessment} = r;
     Object.assign(experiments[r.id], {moment, marks, use, gap, result, score, skills, method, checkResult, next, how, assessment,
-      preview:localPath('experiments/' + r.preview)});
+      previousScore:r.scores?.before, preview:localPath('experiments/' + r.preview)});
   }
   for (const row of workRows) {
     const card = exhibits.find(card => card.slug === row.slug);
@@ -393,9 +407,19 @@ if (local) {
     ])
   ]));
   // The local review pages and their films are optional, separate from the X archive.
+  // The comparison report opens several recordings directly. Only offer it
+  // when the same files have passed the individual review checks.
+  const refined = trials.filter(([key]) => recordings[key]?.before);
+  const ready = refined.length === 8 && refined.every(([key, r]) => {
+    const {before, footage} = experiments[r.id];
+    const extras = Object.keys(recordings[key].extras).filter(name => name !== '同屏对比');
+    return before && ['初版实操', '优化后触屏', ...extras].every(name => footage.includes(r.heading + '-' + name + '.mp4'));
+  }) && existsSync(join(local, '八项精修-重点三项操作复测.mp4')) && existsSync(join(local, '八项精修-原片与优化前后.mp4'));
   const collections = [
-    ['新增对照 · 10 项', '十个方向-实操与评估.html', '十个方向-原片与实操同屏.mp4'],
-    ['初版与本次 · 一分钟看十处改动', null, '十个方向-一分钟改动复测.mp4'],
+    ['八项精修 · 原片与优化前后', ready ? '八项精修-实操与评估.html' : null, '八项精修-原片与优化前后.mp4'],
+    ['重点三项 · 操作复测', null, '八项精修-重点三项操作复测.mp4'],
+    ['上轮对照 · 10 项', '十个方向-实操与评估.html', '十个方向-原片与实操同屏.mp4'],
+    ['上轮与初版 · 一分钟看十处改动', null, '十个方向-一分钟改动复测.mp4'],
     ['目录 · 从查找到接手', '目录实测-自检结果.html', '目录实测-从查找到接手.mp4'],
     ['同类对照 · 8 项', '双例对照-八项实操评估.html', '双例对照-八项实测同屏.mp4'],
     ['开发实测 · 8 项', '八项开发实测-实操与评估.html', '八项开发实测-原片与实操同屏.mp4'],

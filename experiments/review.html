@@ -78,7 +78,7 @@ footer{margin:14px 0 0}small{color:#71756d}
 </style>
 <main>
 <header><div><h1>实操同屏复核</h1><span id="desc">请用 build-local.mjs 在本机视频目录生成此页。</span></div>
-<div class="row"><a id="full">完整录屏</a><a id="try">从头试</a><a id="take" class="go">接手操作</a></div></header>
+<div class="row"><a id="trio" hidden>三版同屏</a><a id="full">完整录屏</a><a id="try">从头试</a><a id="take" class="go">接手操作</a></div></header>
 <nav id="segments" aria-label="对照场景"></nav>
 <div class="pair">
  <figure><div class="row"><strong><span id="source-name">原片</span>　<a id="author"></a></strong><time id="left"></time></div>
@@ -92,10 +92,11 @@ footer{margin:14px 0 0}small{color:#71756d}
  <button id="listen" aria-pressed="false" hidden>听实操音效</button>
  <button id="zoom" hidden>显示完整原片</button>
  <select id="region" aria-label="同步放大两侧画面" hidden></select>
+ <button id="previous" aria-pressed="false" hidden>与优化前比</button>
  <button id="revision" aria-pressed="false" hidden>与初版比</button>
  <button id="wipe" aria-pressed="false" hidden>拖动对比</button>
- <button id="prior" aria-label="两边后退 0.04 秒" hidden>−0.04 s</button><button id="next" aria-label="两边前进 0.04 秒" hidden>+0.04 s</button>
- <input type="range" id="time" aria-label="相对对照帧移动两段视频" step=".04" value="0" min="-3" max="4"><span id="offset">0.00 s</span>
+ <button id="prior" aria-label="按右侧实操后退一帧" hidden>−1 帧</button><button id="next" aria-label="按右侧实操前进一帧" hidden>+1 帧</button>
+ <input type="range" id="time" aria-label="相对对照帧移动两段视频" value="0" min="-3" max="4"><span id="offset">0.00 s</span>
 </div>
 <section>
  <div><h2 id="title"></h2><p id="match"></p><p class="muted" id="diff"></p></div>
@@ -106,13 +107,15 @@ footer{margin:14px 0 0}small{color:#71756d}
 <summary>实操结果与差异</summary>
 <p id="assessment" hidden></p><p id="summary"></p>
 </details>
-<footer><p>两边按动作对齐，滑杆每步 0.04 秒。标记原片与本仓的差异后，可导出为 Markdown。</p></footer>
+<footer><p>右侧实操每秒 <span id="fps"></span> 帧。滑杆每步一帧，左侧移动相同时长。标记差异后，可导出为 Markdown。</p></footer>
 <div class="row" id="extras"><a href="交互试验.html">全部原型</a></div>
 </main>
 <script type="application/json" id="config">/*REVIEW*/</script>
 <script>
 const $=id=>document.getElementById(id);
-function review({key,portrait,title,description,clip,original,post,pairs,summary,entry,compare,extras,marks,assessment,first}){
+function review({key,portrait,title,description,clip,original,post,pairs,summary,entry,compare,extras,marks,assessment,first,before,fps=25,sourceFps}){
+  $('fps').textContent=fps;
+  $('time').step=1/fps;
   const audible=key==='bell'||key==='actionkeys';
   document.title=title+' · 原片与实操同屏';
   document.querySelector('h1').textContent=title;
@@ -138,13 +141,26 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
   $('author').href=post;$('author').textContent='@'+new URL(post).pathname.split('/')[1];
   $('summary').textContent=summary;
   for(const file of extras){
-    const a=document.createElement('a');a.textContent=file.replace(title+'-','');a.href=file;$('extras').append(a);
+    if(file===title+'-三版同屏.mp4'){
+      $('trio').hidden=false;
+      $('trio').dataset.file=file;
+      continue;
+    }
+    const a=document.createElement('a'),name=file.slice(title.length+1,-4);
+    a.textContent=before?({'实操':'优化前实操','触屏模拟':'优化前触屏','同屏对比':'上轮同屏'}[name]||name):file.replace(title+'-','');
+    a.href=file;$('extras').append(a);
   }
   const films=[...document.querySelectorAll('video')],buttons=[];
   let idx=0,playing=false,frame;
   const source=films[0];
-  const leftAt=()=>films[0]===source?pairs[idx][1]:first.shots[idx][0];
-  const delta=()=>films[1].currentTime-pairs[idx][2];
+  const versions=new Map();
+  let version=null;
+  // Match the trio's first frame at or after the action. Seek just inside
+  // the frame so rounding to microseconds cannot repeat the previous one.
+  const cue=(t,hz)=>(hz?Math.ceil(t*hz-1e-6)/hz:t)+.0001;
+  const leftAt=()=>version?cue(version.shots[idx][0],version.param==='before'&&fps):cue(pairs[idx][1],sourceFps);
+  const rightAt=()=>cue(pairs[idx][2],sourceFps&&fps);
+  const delta=()=>films[1].currentTime-rightAt();
   function update(){
     $('left').textContent=films[0].currentTime.toFixed(2)+' s';
     $('right').textContent=films[1].currentTime.toFixed(2)+' s';
@@ -159,7 +175,7 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
   function seek(t){
     pause();
     films[0].currentTime=leftAt()+t;
-    films[1].currentTime=pairs[idx][2]+t;
+    films[1].currentTime=rightAt()+t;
     update();
   }
   function tick(){
@@ -206,7 +222,7 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
     refreshNotes();
     const lines=['# '+title+'复核意见',''];
     pairs.forEach(([name,a,b],i)=>{
-      if(notes[i].trim())lines.push('## '+name+'  ·  原片 '+a+' s'+(first?'  /  初版 '+first.shots[i][0]+' s':'')+'  /  实操 '+b+' s','',notes[i].trim(),'');
+      if(notes[i].trim())lines.push('## '+name+'  ·  原片 '+a+' s'+(first?'  /  初版 '+first.shots[i][0]+' s':'')+(before?'  /  优化前 '+before.shots[i][0]+' s':'')+'  /  实操 '+b+' s','',notes[i].trim(),'');
     });
     if(lines.length===2){$('info').textContent='请先写下反馈';return}
     const a=document.createElement('a');
@@ -215,19 +231,20 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
   };
   function choose(i){
     idx=i;
-    const [,a,b,name,match,diff]=pairs[i];
+    const [,a,,name,match,diff]=pairs[i],b=rightAt();
+    if(!$('trio').hidden)$('trio').href=$('trio').dataset.file+'#t='+b;
     const closest=marks.reduce((best,n)=>Math.abs(n-a)<Math.abs(best-a)?n:best);
-    const mode=films[0]===source?'':'&first=1';
+    const mode=version?'&'+version.param+'=1':'';
     $('take').href=withReturn(compare.replace(/mark=[^#]+/,'mark='+closest+(a===closest?'':'&pair='+a)+mode));
     history.replaceState(null,'','#mark='+a+mode);
     $('take').textContent=closest+' 秒接手 →';
-    $('time').min=-Math.floor(Math.min(3,leftAt(),b)*25)/25;
-    $('time').max=Math.floor(Math.min(4,films[0].duration-leftAt(),films[1].duration-b)*25)/25;
+    $('time').min=-Math.floor(Math.min(3,leftAt(),b)*fps)/fps;
+    $('time').max=Math.floor(Math.min(4,films[0].duration-leftAt(),films[1].duration-b)*fps)/fps;
     buttons.forEach((button,j)=>button.setAttribute('aria-current',String(i===j)));
     const bar=$('segments');
     if(bar.scrollWidth>bar.clientWidth)bar.scrollLeft=buttons[i].offsetLeft-bar.offsetLeft-(bar.clientWidth-buttons[i].offsetWidth)/2;
-    $('title').textContent=name;$('match').textContent=films[0]===source?match:first.shots[i][1];
-    $('diff').textContent=films[0]===source?diff:'左为首次实操，右为改后实操。两次输入路径可能不同，按同一动作对齐。';
+    $('title').textContent=name;$('match').textContent=version?version.shots[i][1]:match;
+    $('diff').textContent=version?'左为'+version.label+'实操，右为本次实操。两次输入路径可能不同，按同一动作对齐。':diff;
     $('notes').value=notes[i];
     $('info').textContent=persistent?'逐段记录，仅存本机':'关闭前请导出反馈';
     seek(0);
@@ -249,31 +266,44 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
     v.src=i?clip:original;
   });
   Promise.all(films.map(v=>v.readyState?true:new Promise(done=>v.addEventListener('loadedmetadata',done,{once:true})))).then(()=>{
-    if(first){
-      const earlier=document.createElement('video');
-      earlier.muted=earlier.playsInline=true;
-      earlier.preload='metadata';
-      earlier.setAttribute('aria-label','初版实操');
-      earlier.onclick=toggle;
-      const showFirstAtStart=new URLSearchParams(location.hash.slice(1)).get('first')==='1';
-      earlier.onloadedmetadata=()=>{
-        $('revision').hidden=false;
-        if(showFirstAtStart&&films[0]===source)$('revision').click();
+    for(const [param,sourceInfo,button,label] of [['before',before,$('previous'),'优化前'],['first',first,$('revision'),'初版']]){
+      if(!sourceInfo)continue;
+      const video=document.createElement('video');
+      const option={param,label,button,video,shots:sourceInfo.shots};
+      versions.set(param,option);
+      video.muted=video.playsInline=true;
+      video.preload='metadata';
+      video.setAttribute('aria-label',label+'实操');
+      video.onclick=toggle;
+      video.onloadedmetadata=()=>{
+        button.hidden=false;
+        if(new URLSearchParams(location.hash.slice(1)).get(param)==='1')openSegment();
       };
-      earlier.src=first.clip;
-      $('revision').onclick=()=>{
+      video.onerror=()=>{
+        versions.delete(param);
+        button.hidden=true;
+        if(new URLSearchParams(location.hash.slice(1)).get(param)==='1')openSegment();
+      };
+      video.src=sourceInfo.clip;
+      button.onclick=()=>selectVersion(version===option?null:option,idx);
+    }
+    function selectVersion(next,i){
+      if(version!==next){
         pause();
-        const showFirst=films[0]===source;
-        const left=showFirst?earlier:source;
+        version=next;
+        const left=next?next.video:source;
         films[0].replaceWith(left);
-        films[0]=left;left.playbackRate=films[1].playbackRate;
-        $('author').hidden=showFirst;
-        $('source-name').textContent=showFirst?'初版实操':'原片';
+        films[0]=left;
+        left.playbackRate=films[1].playbackRate;
+        $('author').hidden=!!next;
+        $('source-name').textContent=next?next.label+'实操':'原片';
         $('split').setAttribute('aria-label','拖动分界线，左为'+$('source-name').textContent+'，右为本仓实操');
-        $('revision').setAttribute('aria-pressed',String(showFirst));
-        $('revision').textContent=showFirst?'与原片比':'与初版比';
-        choose(idx);
-      };
+        for(const v of versions.values()){
+          v.button.setAttribute('aria-pressed',String(v===next));
+          v.button.textContent=v===next?'与原片比':'与'+v.label+'比';
+        }
+      }
+      choose(i);
     }
     if(assessment){
       const pair=document.querySelector('.pair');
@@ -285,7 +315,15 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
         mosaic:[['烘焙指标',0,0,.5,.5],['注水卡',.5,0,.5,.5],['文件夹',0,.5,.5,.5],['蛋图鉴',.5,.5,.5,.5]],
         leap:[['两条跑道',0,.18,1,.53],['按跳参数',0,.695,1,.305]],
         album:[['封面与标题',0,0,1,.56],['曲目与底栏',0,.50,1,.5],['固定底栏',0,.80,1,.20]],
-        ledger:[['账本主栏',.32,0,.38,1],['记账与收款',.32,.14,.38,.72]]
+        ledger:[['账本主栏',.32,0,.38,1],['记账与收款',.32,.14,.38,.72]],
+        trestle:[['车门与站台',.2,.23,.58,.61],['林坡与窗光',.05,.05,.9,.61]],
+        span:[['展翼与转向',.23,.12,.54,.69],['车顶与落点',.15,.31,.7,.65]],
+        skate:[['肩膀与滑板',.28,.215,.44,.665],['轨道与落点',.18,.24,.64,.59]],
+        park:[['车灯与地面',.12,.34,.76,.62],['车位与轨迹',.09,.12,.74,.68]],
+        terra:[['笔刷与林木',.2,.13,.62,.68],['工具与记录',0,.05,.39,.87]],
+        ember:[['眼神与口形',.36,.21,.28,.41],['肩颈与字幕',.24,.42,.52,.38]],
+        bat:[['来球与起板',.07,.26,.86,.54],['屋顶与风车',0,.03,1,.56]],
+        lastlight:[['庭院与屋檐',0,.10,1,.54],['道具与手势',.09,.3,.82,.59]]
       }[key];
       if(views){
         views.unshift(['完整画面',0,0,1,1]);
@@ -311,8 +349,8 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
         if(on)$('split').focus({preventScroll:true});
       };
       $('split').oninput=()=>pair.style.setProperty('--divide',$('split').value+'%');
-      for(const [id,d] of [['prior',-.04],['next',.04]]){
-        $(id).onclick=()=>seek(Math.max(+$('time').min,Math.min(+$('time').max,delta()+d)));
+      for(const [id,d] of [['prior',-1],['next',1]]){
+        $(id).onclick=()=>seek(Math.max(+$('time').min,Math.min(+$('time').max,delta()+d/fps)));
       }
     }
     pairs.forEach(([name],i)=>{
@@ -334,8 +372,11 @@ function review({key,portrait,title,description,clip,original,post,pairs,summary
     $('notes').disabled=$('toggle').disabled=false;
     $('toggle').onclick=toggle;films.forEach(v=>{v.onclick=toggle});
     function openSegment(){
-      const t=Number(new URLSearchParams(location.hash.slice(1)).get('mark'));
-      choose(pairs.reduce((best,p,i)=>Math.abs(p[1]-t)<Math.abs(pairs[best][1]-t)?i:best,0));
+      const params=new URLSearchParams(location.hash.slice(1));
+      const t=Number(params.get('mark'));
+      const wanted=[...versions.values()].find(v=>params.get(v.param)==='1');
+      if(wanted&&wanted.button.hidden)return;
+      selectVersion(wanted||null,pairs.reduce((best,p,i)=>Math.abs(p[1]-t)<Math.abs(pairs[best][1]-t)?i:best,0));
     }
     window.addEventListener('hashchange',openSegment);
     openSegment();

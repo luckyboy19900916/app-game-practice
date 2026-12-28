@@ -17,11 +17,25 @@ function ember(store,reduced=false){
     f:[.12,.42,0,.93,.28],s:[.21,.69,0,.74,.72],h:[.39,.03,.13,.36,.15],
     rest:[0,0,0,0,0]
   };
-  function line(question,phrases,finish){
+  // Distinguish the unstressed particle, the call across the water and
+  // the reply. Consonants and syllable lengths still share the same clock.
+  const accents={
+    ge:[.73,.23,.025,.51,.14],zhe:[.39,.06,.12,.19,.3],
+    lang:[.965,.39,.025,.54,.08],han:[1,.04,0,.6,.06],
+    san:[.86,.50,0,.54,.16],sheng:[.54,.06,.12,.24,.21]
+  };
+  // In “陪着你” the jaw opens twice under the smile, then the vowel
+  // narrows into a stretched /i/. Elsewhere “着” stays unstressed.
+  const comfort={
+    pei:[.78,.41,.01,.58,.13],
+    zhe:[.76,.14,.08,.28,.21],
+    ni:[.53,.81,.01,.70,.41]
+  };
+  function line(question,tag,phrases,finish){
     let text='',t=0;
-    const beats=[],cues=[],keys=[[0,vowels.rest]];
-    for(const [part,sounds,smile,brow,yaw,roll] of phrases){
-      cues.push({t,smile,brow,yaw,roll});
+    const beats=[],cues=[],rounded=[],keys=[[0,vowels.rest]];
+    for(const [part,sounds,smile,brow,yaw,roll,action] of phrases){
+      cues.push({t,smile,brow,yaw,roll,action});
       const syllables=sounds.split(' ');
       for(const char of part){
         text+=char;
@@ -41,34 +55,42 @@ function ember(store,reduced=false){
           final.includes('v')?'v':final.includes('u')&&final!=='ui'?'u':'i';
         const tail=final.at(-1),end=vowels[tail]||vowels[vowel];
         const d=(.206+.012*(word.length-2)+.014*sin(text.length*2.7))*(syllables.length?1:1.26);
-        keys.push([t+.014,vowels[first]]);
+        const warm=action==='comfort'&&comfort[word];
+        if(word==='wo'||word==='wu')rounded.push(t);
+        const onsetShape=warm&&word==='ni'?[.13,.37,.045,.18,.81]:vowels[first];
+        keys.push([t+.014,onsetShape]);
         if(first==='m')keys.push([t+.050,vowels.m]);
-        keys.push([t+d*.52,vowels[vowel]]);
+        keys.push([t+d*.52,warm||accents[word]||vowels[vowel]]);
         // A nasal ending keeps the jaw partly open until the next syllable.
         if(tail==='n'||tail==='g'||tail==='i'||tail==='u')keys.push([t+d*.83,end]);
         t+=d;
       }
     }
-    return {question,text,beats,cues,keys,duration:t,finish};
+    // Break before speaking, so the second row never displaces the first.
+    let split=0;
+    for(let i=1;i<text.length;i++){
+      if('，。！？'.includes(text[i-1])&&Math.abs(2*i-text.length)<Math.abs(2*split-text.length))split=i;
+    }
+    return {question,tag,text,beats,cues,keys,rounded,duration:t,finish,split};
   }
 
   // A finished answer unlocks a follow-up in that thread. An interrupted line
   // has no effect on either branch until the listener explicitly resumes it.
   const stories=[
     [
-      line('在等谁？',[
+      line('在等谁？','小船',[
         ['等一艘蓝色的小船。','deng yi sou lan se de xiao chuan',.22,.55,-.2,.12],
         ['她一靠岸，','ta yi kao an',.52,.25,.07,-.18],
-        ['就会隔着浪，','jiu hui ge zhe lang',.26,.14,-.38,-.3],
-        ['喊我三声。','han wo san sheng',.72,.46,.015,-.09]
-      ],{pause:0,until:.62,look:0,down:0,yaw:0,pitch:.016,roll:-.009,smile:.14}),
-      line('她是谁？',[
-        ['我女儿。','wo nv er',.95,.79,.07,.77],
-        ['我出海时，','wo chu hai shi',.42,.24,-.67,-.31],
+        ['就会隔着浪，','jiu hui ge zhe lang',.19,.14,-.38,-.3,'wave'],
+        ['喊我三声。','han wo san sheng',.19,.57,.015,-.09,'call']
+      ],{pause:0,until:.72,look:0,down:0,yaw:0,pitch:.024,roll:-.009,smile:.38,inhale:.67}),
+      line('她是谁？','女儿',[
+        ['我女儿。','wo nv er',.22,.36,.01,-.035,'nod'],
+        ['我出海时，','wo chu hai shi',.32,.24,-.67,-.21],
         ['她数着浪花，','ta shu zhe lang hua',.5,.65,.31,.52],
-        ['等我回家。','deng wo hui jia',.81,.12,.04,.26]
-      ],{pause:.035,until:1.14,look:-.136,down:.108,yaw:-.102,pitch:.053,roll:-.031,smile:.38}),
-      line('回来了吗？',[
+        ['等我回家。','deng wo hui jia',.24,.08,.28,.46]
+      ],{pause:-1.45,until:.012,look:.221,down:.304,yaw:.182,pitch:.109,roll:.034,drop:2.55,smile:.26}),
+      line('回来了吗？','归航',[
         ['你看，','ni kan',.53,.61,-.77,-.32],
         ['那三下短闪！','na san xia duan shan',.83,.63,-.44,-.16],
         ['是她在说，','shi ta zai shuo',.62,.35,.02,.57],
@@ -77,21 +99,21 @@ function ember(store,reduced=false){
       ],{pause:.16,until:.71,look:.01,down:0,yaw:.016,pitch:.061,roll:.026,smile:.61})
     ],
     [
-      line('灯会灭吗？',[
-        ['会呀。','hui ya',.68,.74,.38,.43],
-        ['等太阳出来，','deng tai yang chu lai',.28,.33,-.52,-.19],
+      line('灯会灭吗？','灯火',[
+        ['会呀。','hui ya',.58,.68,.02,.23],
+        ['等太阳出来，','deng tai yang chu lai',.28,.33,-.37,-.19],
         ['我就把灯熄了。','wo jiu ba deng xi le',.54,.59,.01,.05],
         ['可今夜，','ke jin ye',.13,.53,.04,-.09],
-        ['让它陪着你。','rang ta pei zhe ni',.84,.13,.18,.72]
-      ],{pause:0,until:1.59,look:.326,down:0,yaw:.39,pitch:.036,roll:.044,smile:.36}),
-      line('雾太大呢？',[
+        ['让它陪着你。','rang ta pei zhe ni',.55,.13,.18,.72,'comfort']
+      ],{pause:0,until:1.39,look:.326,down:.144,yaw:.39,pitch:.035,roll:.046,smile:.36,nod:.074}),
+      line('雾太大呢？','海雾',[
         ['看那层雾，','kan na ceng wu',.07,.42,-.75,-.33],
-        ['亮一下，','liang yi xia',.47,.74,-.18,.44],
-        ['暗一下。','an yi xia',.31,.27,.43,.22],
-        ['是光绕了个弯，','shi guang rao le ge wan',.61,.52,.11,.32],
-        ['来找你。','lai zhao ni',.69,.29,.02,-.11]
-      ],{pause:.058,until:1.18,look:.147,down:.075,yaw:.138,pitch:.045,roll:-.034,smile:.21}),
-      line('一起等吗？',[
+        ['亮一下，','liang yi xia',.46,.74,-.85,-.20,'signal'],
+        ['暗一下。','an yi xia',.22,.27,-.88,-.14,'dim'],
+        ['是光绕了个弯，','shi guang rao le ge wan',.46,.52,-.84,-.23],
+        ['来找你。','lai zhao ni',.16,.65,-.97,-.19]
+      ],{pause:-1.4,until:.62,eyeReturn:.13,look:-.345,down:-.044,yaw:-.297,pitch:-.023,roll:-.041,smile:.17}),
+      line('一起等吗？','等船',[
         ['好。','hao',.92,.79,.21,.61],
         ['你坐这儿，','ni zuo zhe er',.55,.53,.63,.18],
         ['挨着我。','ai zhe wo',.76,.11,.09,.52],
@@ -100,34 +122,61 @@ function ember(store,reduced=false){
       ],{pause:.08,until:2.26,look:-.265,down:-.055,yaw:-.286,pitch:-.039,roll:-.035,smile:.33})
     ]
   ];
-  const rates=[1,.72,1.3];
+  const rates=[1,.72,1.3],rateKeys=['normal','slow','fast'];
   const pose={open:0,jaw:0,spread:0,round:0,lift:0,tongue:0,smile:.09,cheek:.09,brow:0,
-    yaw:0,neck:0,pitch:0,roll:0,eyeX:0,eyeY:0,leftLid:0,rightLid:0,breath:0,fire:1};
+    yaw:0,neck:0,root:0,shoulder:0,drape:0,drop:0,pitch:0,roll:0,
+    eyeX:0,eyeY:0,leftLid:0,rightLid:0,breath:0,inhale:0,fire:1,
+    beam:0,sweep:0,emphasis:0,press:0,pucker:0,lidSmile:.09};
   const s={mode:'listen',time:0,age:0,since:0,rate:0,direct:false,step:[0,0],topic:-1,
-    cursor:0,caption:'',entered:0,turns:0,pose};
-  let speech,cut,returnLook,continuing=false,guided=false,hintUntil=0;
+    cursor:0,caption:'',entered:0,span:0,turns:0,pose};
+  // A bookmark belongs to its column. The transient closing gesture can
+  // finish, be interrupted, or be replaced without affecting either clock.
+  const saved=[null,null];
+  let speech,cut,returnLook,turnFrom,resumeAt=0,resumeSpan=0,guided=false,hintUntil=0,speedUntil=0,changedAt=-1,compact=0;
+  const ratesVisible=()=>s.age<speedUntil||rateKeys.includes(hold?.id);
+  const nextRate=()=>(s.rate+1)%rates.length;
+  function gazeStatus(){
+    const age=returnLook?s.age-returnLook.at:Infinity;
+    if(look||age<.075)return '视线跟随';
+    if(age<.62)return '视线回正';
+    return s.direct?'保持对视':'自然视线';
+  }
 
   function status(){
-    if(continuing&&(s.mode==='cue'||(s.mode==='speak'&&s.since<.95)))return '正在续说';
+    if(resumeAt&&(s.mode==='cue'||(s.mode==='speak'&&s.since<.95)))return '正在续说';
     return s.mode==='speak'?'正在回答':s.mode==='cue'?'正在回应':s.mode==='cut'?'已打断':
       s.mode==='end'?'正在告别':s.mode==='off'?'已结束':'选一句问他';
   }
   function options(){
     if(s.mode==='off')return ['开始对话'];
-    return stories.map((thread,i)=>s.topic===i&&s.mode==='cut'?'接着说':
-      s.topic===i&&(s.mode==='cue'||s.mode==='speak')?'打断':thread[s.step[i]].question);
+    return stories.map((thread,i)=>s.topic===i?(s.mode==='cut'?'接着说':'打断'):
+      saved[i]?'续说·'+thread[s.step[i]].tag:thread[s.step[i]].question);
   }
-  function change(mode){s.mode=mode;s.since=0;}
+  function change(mode){
+    turnFrom=mode==='cue'&&s.mode==='listen'&&s.turns&&!resumeAt&&!look&&!returnLook?{...pose}:null;
+    s.mode=mode;s.since=0;
+  }
   function stop(){
-    cut={time:0,open:pose.open,spread:pose.spread,round:pose.round,lift:pose.lift,tongue:pose.tongue,
-      yaw:pose.yaw,pitch:pose.pitch,roll:pose.roll,eyeX:pose.eyeX,eyeY:pose.eyeY,smile:pose.smile};
+    if(s.topic>=0&&s.entered)saved[s.topic]={cursor:s.cursor,entered:s.entered,span:s.span};
+    cut={...pose,time:0};
     look=null;returnLook=null;
     change('cut');
   }
   function choose(action){
-    if(action==='speed'){s.rate=(s.rate+1)%rates.length;return;}
+    if(action==='rates'){
+      speedUntil=ratesVisible()?0:Infinity;
+      return;
+    }
+    const level=rateKeys.indexOf(action);
+    if(action==='speed'||level>=0){
+      s.rate=level>=0?level:nextRate();
+      changedAt=s.age;
+      speedUntil=level>=0?s.age+.58:0;
+      return;
+    }
+    speedUntil=0;
     if(action==='eyes'){
-      s.direct=!s.direct;look=null;returnLook=null;hintUntil=s.age+2.7;
+      s.direct=!s.direct;look=null;returnLook=null;turnFrom=null;hintUntil=s.age+2.7;
       return;
     }
     if(s.mode==='end')return;
@@ -140,7 +189,7 @@ function ember(store,reduced=false){
     }
     const speaking=s.mode==='speak'||s.mode==='cue';
     if(action==='end'){
-      stop();s.topic=-1;s.cursor=0;s.entered=0;s.caption='';speech=null;
+      stop();saved.fill(null);resumeAt=0;s.topic=-1;s.cursor=0;s.entered=0;s.span=0;s.caption='';speech=null;
       change('end');return;
     }
     if(action==='interrupt'){if(speaking)stop();return;}
@@ -149,24 +198,30 @@ function ember(store,reduced=false){
       stop();
       if(same)return;
     }
-    const resume=same&&s.mode==='cut';
-    continuing=resume&&s.entered>0;
-    if(!resume){
-      s.topic=action;s.cursor=0;s.entered=0;s.caption='';
-      speech=stories[action][s.step[action]];
-    }
+    const resume=saved[action];
+    saved[action]=null;
+    s.topic=action;speech=stories[action][s.step[action]];
+    s.cursor=resume?.cursor??0;s.entered=resume?.entered??0;
+    resumeAt=s.entered;resumeSpan=s.span=resume?.span??0;
+    s.caption=speech.text.slice(0,s.entered);
     change('cue');
   }
-  function playSyllable(weight=1){
+  function playSyllable(weight=1,at=s.cursor){
     const keys=speech.keys;
     let j=0;
-    while(j+2<keys.length&&keys[j+1][0]<s.cursor)j++;
-    const [a,from]=keys[j],[b,to]=keys[j+1],u=ease((s.cursor-a)/(b-a));
+    while(j+2<keys.length&&keys[j+1][0]<at)j++;
+    const [a,from]=keys[j],[b,to]=keys[j+1],u=ease((at-a)/(b-a));
     pose.open=weight*mix(from[0],to[0],u);pose.spread=weight*mix(from[1],to[1],u);
-    pose.round=weight*mix(from[2],to[2],u);pose.lift=weight*mix(from[3],to[3],u);
+    pose.lift=weight*mix(from[3],to[3],u);
     pose.tongue=weight*mix(from[4],to[4],u);
-    while(s.entered<speech.beats.length&&speech.beats[s.entered].t<=s.cursor+.022)s.entered++;
-    s.caption=speech.text.slice(0,s.entered);
+    // The lips start gathering for “我” and “雾” during the preceding
+    // syllable. Keep the consonant seal and the original jaw timing.
+    let round=mix(from[2],to[2],u);
+    for(const start of speech.rounded){
+      const t=at-start;
+      round=mix(round,ease((t+.14)/.208),pulse(t,-.14,.093,.044));
+    }
+    pose.round=weight*round;
   }
   // A blink takes 85 ms to close, dwells briefly, then opens more slowly.
   // It runs on its own clock even when the remaining dialogue is slowed down.
@@ -180,46 +235,135 @@ function ember(store,reduced=false){
   function tick(dt){
     s.age+=dt;s.since+=dt;
     if(s.mode!=='off'&&s.mode!=='end')s.time+=dt;
+    compact=unit(compact+dt*(speech?5:-1/.68));
     if(s.mode==='end'&&s.since>=.68)change('off');
     if(s.mode==='cue'&&s.since>=.36){
       const late=s.since-.36;
       change('speak');s.since=late;
     }
-    const forming=s.mode==='cue'&&continuing;
+    const forming=s.mode==='cue'&&resumeAt>0;
     if(s.mode==='speak'){
       s.cursor=Math.min(speech.duration,s.cursor+Math.min(s.since,dt)*rates[s.rate]);
       playSyllable();
+      const {beats,split}=speech,at=s.cursor+.022;
+      while(s.entered<beats.length&&beats[s.entered].t<=at)s.entered++;
+      s.caption=speech.text.slice(0,s.entered);
+      // Centre a short answer under the mouth. Reserve the next letter
+      // gradually between beats, then lock the row at its planned break.
+      s.span=split;
+      if(s.entered<split){
+        const from=beats[s.entered-1].t,to=beats[s.entered].t;
+        s.span=s.entered+(at-from)/(to-from);
+      }
+      if(resumeAt&&resumeAt<split){
+        // The first new letter lands exactly on the waiting underline.
+        const start=beats[resumeAt].t+.082;
+        const glide=ease((at-start)/Math.min(.22,beats[resumeAt+1].t-start));
+        s.span=mix(Math.max(resumeSpan,resumeAt),s.span,glide);
+      }
       if(s.cursor>=speech.duration){
         s.step[s.topic]=(s.step[s.topic]+1)%stories[s.topic].length;
         s.turns++;s.topic=-1;
         change('listen');
       }
     }else if(forming){
-      // Form the interrupted vowel again before the subtitle starts moving.
-      playSyllable(ease((s.since-.245)/.115));
+      // Form the interrupted vowel again without consuming the next letter.
+      playSyllable(ease((s.since-.185)/.175));
+      // Stopping again on the newly underlined letter can interrupt the
+      // glide itself. Settle that missing space during the next intake.
+      if(resumeSpan<resumeAt&&resumeAt<=speech.split){
+        s.span=mix(resumeSpan,resumeAt,ease((s.since-.04)/.28));
+      }
+    }else if(s.mode==='cue'){
+      playSyllable(1,s.since-.36);
     }else if(s.mode==='listen'&&s.since>=1.55)s.caption='';
     const talking=s.mode==='speak',t=s.age,k=reduced?.28:1;
+    const finish=speech?.finish;
     const p=pose;
-    let yaw=0,roll=0,pitch=0,glance=0,lowerGaze=0,smile=.1,brow=.02;
-    if(talking){
+    let yaw=0,roll=0,pitch=0,glance=0,lowerGaze=0,smile=.1,brow=.02,drop=0,inhale=0;
+    let beam=0,emphasis=0;
+    if(talking||forming){
       let cue=speech.cues[0];
       for(const next of speech.cues)if(s.cursor>=next.t)cue=next;
       smile=cue.smile;brow=cue.brow;
       yaw=cue.yaw*.29;roll=cue.roll*.17;
-      const beat=s.cursor-cue.t;
+      const beat=s.cursor-cue.t,left=speech.duration-s.cursor;
+      if(smile>.64)smile*=.78+.22*ease(beat/.56);
       pitch=.051*pulse(beat,.035,.61,.27)-.026*pulse(beat,.57,1.2,.33);
       glance=cue.yaw*.37;
+      if(cue.action==='wave'){
+        smile+=.24*pulse(beat,.12,.86,.27);
+        emphasis=pulse(beat,.76,1.28,.18);
+        brow+=.27*emphasis;
+      }else if(cue.action==='call'){
+        // A wide, low “喊” precedes the smile on “三声”.
+        emphasis=1-ease((beat-.15)/.17);
+        smile+=.53*ease((beat-.21)/.35)-.24*ease((beat-.57)/.32);
+      }else if(cue.action==='comfort'){
+        // Raise the brow on “让它”, tilt into “陪”, then lift the
+        // corners on “你”. The smile settles after the lips meet.
+        brow+=.53*pulse(beat,.035,.92,.35);
+        roll*=.24+.87*ease((beat-.32)/.51)-.11*ease((beat-1.10)/.32);
+        smile+=.16*ease(beat/.42)+.26*ease((beat-.55)/.51)-.13*ease((beat-1.20)/.32);
+      }else if(cue.action==='nod'){
+        // Hold the listener's gaze and nod once on “女儿”.
+        const nod=pulse(beat,.14,.94,.33);
+        pitch=.106*nod-.014;drop=2.7*nod;
+        brow+=.24*pulse(beat,-.08,.56,.27);
+        smile+=.22*ease((beat-.50)/.35);
+        inhale=.23*nod;
+      }else if(cue.action==='signal'){
+        beam=ease(beat/.32);
+        p.sweep=ease(beat/1.05);
+        pitch=-.045*beam;lowerGaze=-.044*beam;
+      }else if(cue.action==='dim'){
+        beam=1-ease(beat/.28);
+        p.sweep=1;
+        pitch=.031-.076*beam;lowerGaze=-.044*beam;
+      }
+      // Lift the chin on “三声”. Save the broad, tilted smile for “陪着你”.
+      if(finish.inhale)pitch-=.056*pulse(left,.05,.97,.33);
+      // A negative pause brings the reaction into the last phrase. Look
+      // down remembering home, or follow the beam out into the fog.
+      if(-left>finish.pause){
+        const at=-left-finish.pause,eyes=ease(at/.215),turn=ease((at-.117)/.54);
+        glance=mix(glance,finish.look,eyes);lowerGaze=finish.down*eyes;
+        yaw=mix(yaw,finish.yaw,turn);roll=mix(roll,finish.roll,turn);
+        pitch=mix(pitch,finish.pitch,turn);drop=(finish.drop||0)*turn;
+        const back=ease(((finish.eyeReturn??finish.until)+left)/.25);
+        glance*=back;lowerGaze*=back;
+      }
+      if(forming){
+        // Find the listener first. Only the second half of this unscaled
+        // pause prepares the interrupted vowel, with the subtitle frozen.
+        const ready=ease((s.since-.14)/.18);
+        yaw*=ready;roll*=ready;drop*=ready;
+        pitch=mix(-.037,pitch,ready);
+        lowerGaze=mix(-.094,lowerGaze,ready);
+        smile=mix(.14,smile,ease((s.since-.076)/.24));
+        brow+=.24*(1-ready);
+      }
     }else if(s.mode==='cue'){
       pitch=.059*sin(s.since/.36*PI);brow=.54;
     }else if(s.mode==='listen'&&s.turns>0){
       // The completed line owns the reaction, even after its follow-up
       // unlocks. Eyes arrive before the head and return to the listener first.
-      const finish=speech.finish;
-      const eyes=ease((s.since-finish.pause)/.103)*ease((finish.until-s.since)/.204);
-      const turn=pulse(s.since,finish.pause+.108,finish.until+.47,.48);
+      const eyes=ease((s.since-finish.pause)/.103)*ease(((finish.eyeReturn??finish.until)-s.since)/.204);
+      const turn=pulse(s.since,finish.pause+.108,finish.until+.39,.39);
       glance=finish.look*eyes;lowerGaze=finish.down*eyes;
       yaw=finish.yaw*turn;roll=finish.roll*turn;pitch=finish.pitch*turn;
+      drop=(finish.drop||0)*turn;
       smile+=finish.smile*pulse(s.since,-.6,finish.until+.32,.54);
+      if(finish.nod){
+        // While listening for the beacon the eyes fall, then the chin.
+        // The small translation is along the neck, independent of the jaw.
+        roll=mix(.122,roll,ease((s.since-.106)/.374));
+        lowerGaze*=ease((s.since-.434)/.198);
+        const nod=pulse(s.since,.515,finish.until+.192,.31);
+        pitch+=finish.nod*nod;drop=6.9*nod;
+        smile-=.128*nod;
+      }
+      if(finish.inhale)inhale=finish.inhale*pulse(s.since,0,.81,.37);
     }else if(s.mode==='end'||s.mode==='off'){
       pitch=.09*pulse(s.since,0,.67,.32)*(s.mode==='end'?1:0);smile=.36;
     }
@@ -230,46 +374,87 @@ function ember(store,reduced=false){
       roll-=.062*pulse(idle,4.32,6.72,.69);
       brow+=.21*pulse(idle,8.87,10.36,.41);
     }
-    p.breath=(sin(1.38*t+.27*sin(t*.71))+.1*sin(t*2.76))*k;
+    p.inhale=mix(p.inhale,inhale,1-Math.exp(-dt*12));
+    p.beam=mix(p.beam,beam*k,1-Math.exp(-dt*13));
+    if(!beam&&p.beam<.001)p.beam=0;
+    p.emphasis=mix(p.emphasis,emphasis,1-Math.exp(-dt*22));
+    p.breath=(sin(1.38*t+.27*sin(t*.71))+.1*sin(t*2.76)+p.inhale)*k;
     p.fire=1+k*(.062*sin(t*2.83)+.044*sin(t*7.38+.9*sin(t*1.35))+.021*sin(t*11.01));
     p.leftLid=blink(t);p.rightLid=blink(t-.008);
     const micro=(sin(2.35*t)+.46*sin(4.02*t+.9))*.005;
     yaw+=micro+.009*sin(t*.86);
     pitch+=.008*p.breath+.007*sin(t*2.63);
     roll+=.008*sin(t*1.63+.8);
-    if(s.direct){yaw*=.18;glance=lowerGaze=0;}
-    if(returnLook&&t>=returnLook.until)returnLook=null;
+    if(s.direct){yaw*=.18;pitch*=.48;drop=glance=lowerGaze=0;}
+    if(returnLook&&t-returnLook.at>=1.04)returnLook=null;
     const aim=look||returnLook;
+    let eyeX=glance*k-p.yaw*.61,eyeY=-p.pitch*.56+(lowerGaze-.039*pulse(t%7.25,2.06,2.84,.18))*k;
     if(aim){
-      yaw=aim.x*.4;pitch=aim.y*.093;roll=-yaw*.21;
-      glance=aim.x*.445;
-      smile=Math.max(smile,.33);brow+=.2;
+      // Hand gaze back before the skull. While the head is still catching
+      // up, compensate against its destination to avoid a counter-glance.
+      const age=look?0:t-returnLook.at;
+      const eyes=ease((age-.075)/.48),head=ease((age-.204)/.58);
+      const settle=ease((age-.77)/.27);
+      eyeX=mix(aim.x*.445*k-p.yaw*.61,mix((glance-.61*yaw)*k,eyeX,settle),eyes);
+      eyeY=mix(aim.y*.124*k,mix((lowerGaze-.56*pitch)*k,eyeY,settle),eyes);
+      yaw=mix(aim.x*.4,yaw,head);pitch=mix(aim.y*.093,pitch,head);
+      roll=mix(-aim.x*.084,roll,head);drop*=head;
+      smile=Math.max(smile,.33*(1-head));brow+=.2*(1-eyes);
     }
-    const eyeX=clamp(glance*k-p.yaw*.61+micro*k,-.295,.295);
-    const eyeY=aim?aim.y*.124*k:-p.pitch*.56+(lowerGaze-.039*pulse(t%7.25,2.06,2.84,.18))*k;
+    eyeX=clamp(eyeX+micro*k,-.295,.295);
     if(cut){
       cut.time+=dt;
-      const lips=1-ease(cut.time/.148),head=1-ease(cut.time/.36),eyes=1-ease(cut.time/.16);
-      if(lips>0||(!talking&&!forming)){
+      const lips=1-ease(cut.time/.148);
+      if(lips>0||(!talking&&s.mode!=='cue')){
         p.open=cut.open*lips;p.spread=cut.spread*lips;p.round=cut.round*lips;
         p.lift=cut.lift*lips;p.tongue=cut.tongue*lips;
       }
+      // Reaching for the face or resuming immediately supersedes the
+      // resting pose, but the mouth still gets time to close.
+      if(aim||forming)cut.release=true;
+    }
+    if(cut&&!cut.release&&cut.time<.36){
+      const head=1-ease(cut.time/.36),eyes=1-ease(cut.time/.16);
       p.smile=mix(.11,cut.smile,head);
       p.yaw=cut.yaw*head;p.pitch=cut.pitch*head+.021*k*sin(PI*head);p.roll=cut.roll*head;
       p.eyeX=cut.eyeX*eyes-p.yaw*.64*(1-eyes);p.eyeY=cut.eyeY*eyes;
-      if(cut.time>=.36)cut=null;
+      p.drop=cut.drop*head;
+    }else if(turnFrom){
+      // When the listener follows up mid-glance, the eyes lead the
+      // returning head. Ease from its real angle, including neck flexion.
+      const turn=ease((s.since-.026)/.334),eyes=ease(s.since/.15);
+      p.yaw=mix(turnFrom.yaw,yaw*k,turn);p.pitch=mix(turnFrom.pitch,pitch*k,turn);
+      p.roll=mix(turnFrom.roll,roll*k,turn);p.drop=mix(turnFrom.drop,drop*k,turn);
+      p.eyeX=mix(turnFrom.eyeX,micro*k-.12*p.yaw,eyes);
+      p.eyeY=mix(turnFrom.eyeY,eyeY,eyes);
+      p.smile=mix(turnFrom.smile,smile,ease(s.since/.34));
     }else{
-      const orient=1-Math.exp(-dt*6.7),gaze=1-Math.exp(-dt*23);
+      const orient=1-Math.exp(-dt*(forming?14:s.mode==='listen'?10:6.7)),gaze=1-Math.exp(-dt*23);
       p.yaw=mix(p.yaw,yaw*k,orient);p.pitch=mix(p.pitch,pitch*k,orient);
+      p.drop=mix(p.drop,drop*k,orient);
       p.roll=mix(p.roll,roll*k,1-Math.exp(-dt*5.2));
       p.eyeX=mix(p.eyeX,eyeX,gaze);p.eyeY=mix(p.eyeY,eyeY,gaze);
       p.smile=mix(p.smile,smile,1-Math.exp(-dt*7));
     }
     p.jaw=mix(p.jaw,p.open,1-Math.exp(-dt*28));
+    p.pucker=mix(p.pucker,p.round,1-Math.exp(-dt*(p.round>p.pucker?25:14)));
+    const strain=p.jaw*(1-p.round);
+    p.press=mix(p.press,strain,1-Math.exp(-dt*(strain>p.press?24:12)));
     // The neck follows the skull. The cheek takes longer to release than
     // the lip corner, so its lower-lid crease lingers after the last word.
-    p.neck=mix(p.neck,.68*p.yaw,1-Math.exp(-dt*15));
-    p.cheek=mix(p.cheek,p.smile,1-Math.exp(-dt*(p.smile>p.cheek?14:7)));
+    p.neck=mix(p.neck,.68*p.yaw,1-Math.exp(-dt*12.2));
+    p.root=mix(p.root,.54*p.neck,1-Math.exp(-dt*10.4));
+    const reach=.47+.16*ease((Math.abs(p.root)-.04)/.085);
+    p.shoulder=mix(p.shoulder,reach*p.root,1-Math.exp(-dt*9.1));
+    p.drape=mix(p.drape,p.shoulder,1-Math.exp(-dt*8.6));
+    if(cut&&!cut.release){
+      const tidy=1-ease((cut.time-.16)/.34);
+      p.root=cut.root*tidy;p.shoulder=cut.shoulder*tidy;
+      p.drape=cut.drape*(1-ease((cut.time-.23)/.29));
+    }
+    if(cut?.time>=.52)cut=null;
+    p.cheek=mix(p.cheek,p.smile,1-Math.exp(-dt*(p.smile>p.cheek?11.8:4.7)));
+    p.lidSmile=mix(p.lidSmile,p.cheek,1-Math.exp(-dt*(p.cheek>p.lidSmile?18:8)));
     p.brow=mix(p.brow,brow,1-Math.exp(-dt*9.5));
     return true;
   }
@@ -352,7 +537,7 @@ function ember(store,reduced=false){
       z=mix(z,cup,ease((d-223)/54)*pulse(y,316,704,104));
       return z;
     }
-    const points=[],indices=[],uv=[],colors=[],skin=[],xs=[],upperLip=[],lowerLip=[];
+    const points=[],indices=[],fringe=[],uv=[],colors=[],skin=[],xs=[],upperLip=[],lowerLip=[],jawShadow=[],corners=[],brass=[];
     for(let i=171;i<951;){
       xs.push(i);i+=i<300||i>=820?8:i<385||i>=745?6:3;
     }
@@ -387,22 +572,31 @@ function ember(store,reduced=false){
         // Keep the photographic detail, deepen the far side and the socket rim.
         const tone=1-.12*ease((x-585)/217)-.16*ease((245-y)/222)-.38*underside;
         colors.push(tone,tone,tone*.99);
+        if(x<310&&y>306&&y<678){
+          const rim=bell((x-246)/51,(y-505)/154);
+          brass.push({idx,tone,rim,y:y+.23*(x-246)});
+        }
         if(y<288||x<310||x>810)return;
         const lidMask=lid&&gap>0?(above?ease((y-387)/(upper-390)):ease((483-y)/(480-lower))):0;
         const squint=lidMask*gap*(above?.086:-.207);
         const blinkDist=(above?.822:-.178)*gap*lidMask;
+        const track=(above?.78:.32)*gap*lidMask;
         const brow=bell((Math.abs(x-564)-109)/78,(y-369)/33)*(1-ease((y-384)/27));
         const cheek=bell((abs-135)/68,(y-531)/77);
         const closedCheek=lid?bell((abs-135)/68,(y+blinkDist-531)/77):cheek;
         const underEye=y-469+.095*(abs-117);
         const crease=y>451?bell((abs-133)/55,0)*
           (4.1*bell((underEye+7)/7,0)-3.4*bell(underEye/5,0)):0;
+        const outer=bell((abs-179)/32,(y-448)/32)*ease((abs-160)/21);
+        const ray=y-446-.32*(abs-163);
+        const fan=outer*(3.45*bell((ray+6)/6,0)-3.6*bell(ray/5.4,0));
+        const wing=bell((abs-51)/26,(y-575)/32)*ease(abs/30);
         const fold=bell((abs-103)/45,(y-634)/77);
         // A soft cheek pad sits just outside the fold running from the
         // nose wing to the corner of the mouth. Both lips share this field.
         const pad=bell((abs-137)/53,(y-625)/72)*ease((y-490)/92);
         const ridge=abs-69-57*sin(unit((y-573)/116)*PI/2);
-        const furrow=bell((y-636)/67,0)*(3.4*bell((ridge-17)/24,0)-5.4*bell(ridge/11,0));
+        const furrow=bell((y-632)/74,0)*(4*bell((ridge-17)/24,0)-6*bell(ridge/11,0));
         const local=lip?1-ease((abs-79)/83):0;
         const lipside=local*(1-ease((Math.abs(v)-8)/(chin?89:57)));
         const aperture=Math.max(0,1-m*m)**.78;
@@ -411,8 +605,15 @@ function ember(store,reduced=false){
         // Only inside the lip corners do the upper and lower boundaries split.
         const hinge=ease((y-604)/179)*(1-ease((abs-172)/68));
         const jaw=mix(hinge,chin?1:0,aperture*(1-ease(Math.abs(v)/67)));
-        skin.push({idx:idx*3,px,py,z,side,dx,socket,squint,blinkDist,brow,
-          cheek,closedCheek,crease,fold,pad,furrow,corner,jaw,hinge,seal:(abs-57)/32,inertia:ease((y-691)/57),
+        const chinPad=ease((y-699)/91)*(1-ease((abs-152)/73));
+        const jawSide=bell((abs-164)/69,(y-704)/83)*ease(abs/92)*(1-ease((abs-189)/54));
+        if(lip&&abs>48&&abs<143&&Math.abs(v)<15){
+          const shade=ease((abs-48)/25)*bell((abs-85)/31,v/6.7);
+          corners.push({idx,tone,shade});
+        }
+        skin.push({idx:idx*3,px,py,z,side,dx,socket,squint,blinkDist,track,brow,
+          cheek,closedCheek,crease,outer,fan,wing,fold,pad,furrow,corner,jaw,hinge,
+          chinPad,jawSide,seal:(abs-57)/32,call:ease((abs-47)/38),inertia:ease((y-691)/57),
           stretch:u*lipside,purse:lipside*aperture,
           rise:lip&&!chin?lipside*aperture:0,
           drop:chin?lipside*aperture:0});
@@ -432,21 +633,28 @@ function ember(store,reduced=false){
       for(const d of [1.4,3,5,7,10,13,16,20,24,29,35,41])vertex(seam+d,'chin');
       for(let y=733;y<842;y+=6)vertex(y,'chin');
       vertex(842,'chin');
+      if(jawEdge.some(a=>a[0]===x))jawShadow.push([0,0,3*row.at(-1)]);
       if(prev)for(let r=0;r+1<row.length;r++){
         if(r===socketRow||r===lipRow)continue;
-        indices.push(prev[r],prev[r+1],row[r],prev[r+1],row[r+1],row[r]);
+        const batch=r<21?fringe:indices;
+        batch.push(prev[r],prev[r+1],row[r],prev[r+1],row[r+1],row[r]);
       }
       prev=row;
     }
-    const face=surface(head,points,indices,shell(0x191310),uv,colors);
+    // Keep subpixel silver strands translucent above the brow. The skin,
+    // lips and brass below still write a solid edge to the depth buffer.
+    const hair=shell(0x171612);
+    hair.alphaTest=.055;hair.transparent=true;hair.forceSinglePass=true;
+    const face=surface(head,points,indices.concat(fringe),[shell(0x191310),hair],uv,colors);
+    face.geometry.addGroup(0,indices.length,0);
+    face.geometry.addGroup(indices.length,fringe.length,1);
     const deform=face.geometry.getAttribute('position');
     deform.setUsage(T.DynamicDrawUsage);
-    const triangles=face.geometry.index.array;
+    const skinColor=face.geometry.getAttribute('color').setUsage(T.DynamicDrawUsage);
     const normals=face.geometry.getAttribute('normal').setUsage(T.DynamicDrawUsage);
-    // The face is a dense indexed mesh. Accumulate area-weighted normals
-    // directly in its existing buffers after moving the eyelids and lips.
-    function updateSkinNormals(){
-      const v=deform.array,n=normals.array;
+    // Accumulate area-weighted normals in the two existing mesh buffers.
+    function updateNormals(v,triangles,attribute){
+      const n=attribute.array;
       n.fill(0);
       for(let i=0;i<triangles.length;i+=3){
         const a=3*triangles[i],b=3*triangles[i+1],c=3*triangles[i+2];
@@ -462,12 +670,13 @@ function ember(store,reduced=false){
         const length=Math.sqrt(x*x+y*y+z*z)||1;
         n[i]=x/length;n[i+1]=y/length;n[i+2]=z/length;
       }
-      normals.needsUpdate=true;
+      attribute.needsUpdate=true;
     }
 
     // Independent neck and coat. Extend the sleeves around the shoulders,
     // curving the cloth away from the clavicles and around the brass toggles.
-    const body=[],patch=[],cloth=[],dye=[],throat=[];
+    const body=[],patch=[],cloth=[],dye=[],garment=[];
+    const toCollar=new T.Matrix4();
     const rows=70;
     for(let i=0;i<=184;i++){
       const x=-359+i*10,a=x-560,u=Math.abs(a),extra=Math.max(0,-x,x-1121);
@@ -485,7 +694,7 @@ function ember(store,reduced=false){
         z-=26*ease((y-1310)/190);
         const neck=(1-ease((u-210)/12))*(1-ease((y-770)/180));
         // Keep the throat behind the mandible throughout its arc. The
-        // neck narrows towards the ears and merges into the fixed collar.
+        // neck narrows towards the ears and merges into the raised collar.
         const follow=(1-ease((u-155)/73))*(1-ease((Y-731)/248));
         z-=follow*(64+.00095*a*a);
         body.push(X,500-Y,z);
@@ -497,7 +706,18 @@ function ember(store,reduced=false){
         const edgeLight=bell((u-518)/221,(source-1066)/82);
         dye.push(shade*(1.15+edgeLight*(a<0?.91:.12)),shade*(1.17+edgeLight*.53),
           shade*(1.12+edgeLight*(a>0?1.23:.44)));
-        if(u<242&&Y<987)throat.push({idx:dye.length-3,X,Y,z,follow});
+        // Blend down the same knitted surface from the upper neck to the
+        // clavicles. The lapel follows last and dies away above the toggles.
+        const upper=(1-ease((source-1032)/182))*(1-ease((u-553)/245));
+        if(upper){
+          const base=(1-follow)*(1-ease((u-183)/137))*(1-ease((Y-827)/191));
+          const shoulder=(1-follow-base)*upper;
+          const fold=shoulder*ease((source-919)/201);
+          const crest=shoulder*bell((u-424)/235,(source-983)/204);
+          const shade=(1-ease((u-183)/81))*(1-ease((Y-958)/101));
+          garment.push({idx:dye.length-3,X,Y,z,follow,base,turn:shoulder-fold,fold,
+            side:a<0?-1:1,crest,shade});
+        }
         if(!i||!j)continue;
         const n=i*(rows+1)+j;
         patch.push(n-rows-2,n-rows-1,n-1,n-rows-1,n,n-1);
@@ -507,9 +727,6 @@ function ember(store,reduced=false){
     const neckColor=coat.geometry.attributes.color.setUsage(T.DynamicDrawUsage);
     const neckPos=coat.geometry.attributes.position.setUsage(T.DynamicDrawUsage);
     const neckNormal=coat.geometry.attributes.normal.setUsage(T.DynamicDrawUsage);
-    for(const a of throat){
-      a.nx=neckNormal.array[a.idx];a.nz=neckNormal.array[a.idx+2];
-    }
 
     // Project the iris on a spherical eyeball. Dark radial fibres, the limbus
     // and the small secondary reflection all rotate with it. The brighter
@@ -556,7 +773,7 @@ function ember(store,reduced=false){
     const bowl=new T.SphereGeometry(1,60,32),wall=bowl.attributes.position,lining=[];
     for(let i=0;i<wall.count;i++){
       const scatter=bell(wall.getX(i)*1.95,(wall.getY(i)+.29)*3.2);
-      lining.push(.004+.042*scatter,.0013+.004*scatter,.002+.006*scatter);
+      lining.push(.005+.053*scatter,.0016+.006*scatter,.0023+.007*scatter);
     }
     bowl.setAttribute('color',new T.Float32BufferAttribute(lining,3));
     const inside=mesh(head,bowl,new T.MeshBasicMaterial({vertexColors:true}));
@@ -567,7 +784,8 @@ function ember(store,reduced=false){
       const x=musclePos.getX(i),z=musclePos.getZ(i);
       const groove=bell(x*6,(z-.3)*2.1);
       musclePos.setY(i,musclePos.getY(i)-.13*groove);
-      const wet=(.12+.86*ease((z+.08)/.74)*(1-ease(Math.abs(x))))*(1-.32*groove);
+      const wet=(.12+.86*ease((z+.08)/.74)*(1-ease(Math.abs(x))))*(1-.32*groove)
+        +.19*bell((x+.22)/.17,(z-.77)/.15);
       flesh.push(wet,wet*.9,wet*.85);
       if(musclePos.getY(i)>0&&z>-.5)surfaceOfTongue.push({i,x:x*73,y:musclePos.getY(i)*24,z:z*27,wet});
     }
@@ -613,46 +831,84 @@ function ember(store,reduced=false){
       else teethColor=arch.geometry.attributes.color.setUsage(T.DynamicDrawUsage);
     }
     incisors.sort((a,b)=>a.x-b.x);
+    let lastRound=0,lastBeam=0;
     function articulate(q){
       const v=deform.array;
-      const angle=.177*q.open,sa=sin(angle),ca=cos(angle)-1;
-      const slow=.177*q.jaw,sj=sin(slow),cj=cos(slow)-1;
-      const width=.081*q.spread+.137*q.smile-.226*q.round;
+      const arc=.177+.026*q.emphasis;
+      const angle=arc*q.open,sa=sin(angle),ca=cos(angle)-1;
+      const slow=arc*q.jaw,sj=sin(slow),cj=cos(slow)-1;
       const lift=5.8*q.open+6.6*q.lift+2.3*q.smile*q.open;
       // Lower lip rolls up over the descending arch, keeping stressed
       // vowels distinct from a wider gape and preserving the consonant seal.
-      const round=ease((q.round-.22)/.62),rollUp=8.3*q.open+1.6*q.lift+2.8*q.spread-5.9*round;
+      const purse=q.round+.61*Math.max(0,q.pucker-q.round);
+      const round=ease((purse-.22)/.62);
+      const rollUp=(8.3-2.8*q.emphasis)*q.open+1.6*q.lift+2.8*q.spread-5.9*round*ease(q.open/.27);
       const tilt=q.smile*clamp(q.roll/.106,-1,1);
-      const squint=.36+1.16*q.cheek;
-      // The descending jaw pulls the cheek down and in. Raising the lip
-      // counteracts that pull but deepens the fold on a broad vowel.
-      const pull=q.jaw*(1-.38*round);
-      const padY=3.1*q.smile-6.2*pull,padX=1.5*q.spread-3.2*pull-1.6*round;
-      const creaseDepth=.55*q.cheek+.70*pull;
+      const squint=.36+1.16*q.lidSmile;
+      const gazeY=q.eyeY*(1+.61*ease((q.eyeY-.116)/.112));
+      // Wide vowels draw the corners apart and carry the sides of the
+      // jaw down with the chin. The cheek relaxes as the lips gather.
+      const pull=q.jaw*(1-.66*round);
+      const call=.95*q.emphasis*pull*(1-ease((q.spread-.07)/.30));
+      const width=.089*q.spread*(1-.78*purse)+.137*q.smile*(1-.59*round)-.32*purse+.05*pull-.115*call;
+      const descent=(10+4*q.jaw+4.8*q.emphasis)*q.jaw;
+      const gather=q.cheek*(1+.11*q.spread-.13*round-.16*pull)+.28*q.press+.15*q.lift;
+      // Draw the soft pad inward and down behind the moving corners.
+      // The cheek's slower release keeps the lips from moving in isolation.
+      const padY=9.6*gather+3.1*q.smile-14.4*pull-5.6*q.pucker;
+      const padX=4.2*gather+1.9*q.spread+4.7*q.press-9.6*q.pucker;
+      const creaseDepth=1.52*gather+(.36+.46*q.emphasis)*pull;
+      const ala=5.1*gather+3.1*q.lift+.9*q.inhale+2.7*q.press;
+      const cornerLift=24*q.smile+4.6*q.spread-4.1*pull*q.emphasis;
       for(let j=0;j<skin.length;j++){
         const a=skin[j],i=a.idx;
         const S=mix(sa,sj,a.inertia),C=mix(ca,cj,a.inertia),gap=mix(q.open,q.jaw,a.inertia);
         // Pursing closes each corner inward. The centre of the lower lip
         // stays free to descend over the teeth for the rounded vowels.
-        const seal=round&&round*ease(a.seal+q.round*.93),hinge=mix(a.jaw,a.hinge,seal);
-        const dy=hinge*((a.py+64)*C-(a.z+12)*S-8*gap);
+        const seal=Math.max(round&&round*ease(a.seal+purse*.93),call*a.call);
+        const hinge=mix(a.jaw,a.hinge,seal);
+        const dy=hinge*((a.py+64)*C-(a.z+12)*S-8*gap)-a.chinPad*descent-a.jawSide*9.7*pull;
         const dz=hinge*((a.py+64)*S+(a.z+12)*C+7.5*gap);
         const close=a.side<0?q.leftLid:q.rightLid;
-        const lid=a.blinkDist*close+(1-close)*a.squint*squint;
+        const lid=a.blinkDist*close+(1-close)*(a.squint*squint+a.track*gazeY);
         const brow=a.brow*(q.brow*12+Math.abs(tilt)*5+a.side*tilt*15);
         const cheek=mix(a.cheek,a.closedCheek,close);
-        const smile=a.corner*(24*q.smile+4*a.side*tilt)+(a.fold*6.6+cheek*17.4)*q.cheek;
+        // Follow the oblique pull from each lip corner to the cheekbone.
+        // Lift the nose wing and bunch the skin outside the eye socket.
+        const tension=gather*(1+.105*a.side*tilt);
+        const smile=a.corner*(cornerLift+4*a.side*tilt)*(1-.42*round)+(a.fold*6.6+cheek*17.4)*q.cheek+
+          (3.4*cheek+4.8*a.outer)*tension+a.wing*ala+
+          cheek*(4.4*q.press-5.2*pull)+a.fold*(4.8*q.lift-3.1*pull);
         const Y=a.py+dy+smile+brow+(a.rise*lift+a.drop*rollUp)*(1-seal)-lid+a.pad*padY;
-        let Z=a.z+dz+15*q.round*a.purse+(9.5*cheek+a.crease)*q.cheek+a.furrow*creaseDepth;
+        let Z=a.z+dz+15*purse*a.purse+(9.5*cheek+a.crease)*q.cheek+a.furrow*creaseDepth;
+        Z+=(cheek*4.4+a.pad*6.3+a.fan-1.8*a.wing)*tension-(5.3*a.pad+1.7*cheek)*q.pucker;
         if(lid&&a.socket){
           Z+=a.socket*(Math.sqrt(Math.max(0,4356-a.dx*a.dx-(Y-68)**2))-
             Math.sqrt(Math.max(0,4356-a.dx*a.dx-(a.py-68)**2)));
         }
-        v[i]=a.px+a.stretch*width+a.side*((cheek*5.2+a.fold*4.8)*q.cheek+a.pad*padX);
+        v[i]=a.px+a.stretch*width+a.side*((cheek*5.2+a.fold*4.8)*q.cheek+a.pad*padX+
+          a.wing*(3.9*tension+2.7*pull)-q.pucker*(1.9*a.wing+4.6*a.fold)+a.jawSide*9.4*pull);
         v[i+1]=Y;v[i+2]=Z;
       }
+      // The dark crease at the lip corner loses its shadow on rounded sounds.
+      if(round!==lastRound){
+        for(const {idx,tone,shade} of corners){
+          const light=tone*(1+1.25*shade*round);
+          skinColor.setXYZ(idx,light,light,light*.99);
+        }
+        skinColor.needsUpdate=true;lastRound=round;
+      }
+      // The passing beacon glances off the brass, clear of the eyes.
+      if(q.beam||lastBeam){
+        const band=418+179*q.sweep;
+        for(const {idx,tone,rim,y} of brass){
+          const light=q.beam*rim*(.36+1.7*bell((y-band)/54,0));
+          skinColor.setXYZ(idx,tone+.87*light,tone+1.18*light,.99*tone+1.43*light);
+        }
+        skinColor.needsUpdate=true;lastBeam=q.beam;
+      }
       deform.needsUpdate=true;
-      updateSkinNormals();
+      updateNormals(v,face.geometry.index.array,normals);
       mandible.rotation.x=angle;
       mandible.position.set(0,-64-8*q.open,-12+7.5*q.open);
       tongue.position.set(5,-225-7*q.open+14*q.tongue,171+5*q.tongue);
@@ -687,8 +943,8 @@ function ember(store,reduced=false){
           const X=e[0]*p.getX(i)+e[4]*p.getY(i)+e[8]*p.getZ(i);
           const Y=e[1]*p.getX(i)+e[5]*p.getY(i)+e[9]*p.getZ(i);
           const top=contour(lids[side],globes[side]+X),bottom=contour(lids[side],globes[side]+X,2);
-          const edge=mix(top,bottom,.822*close+.086*squint*(1-close));
-          const base=mix(bottom,top,.178*close+.207*squint*(1-close));
+          const edge=mix(top,bottom,.822*close+(.086*squint+.78*gazeY)*(1-close));
+          const base=mix(bottom,top,.178*close+(.207*squint-.32*gazeY)*(1-close));
           const shade=(.18+.82*ease((432-Y-edge+1)/12))*(.31+.69*ease((base-431+Y)/8));
           const cast=shade*(1-.12*close),corner=ease((Math.abs(X)-27)/23);
           light.setXYZ(i,cast*(1-.32*corner),cast*(1-.56*corner),cast*(1-.59*corner));
@@ -699,23 +955,32 @@ function ember(store,reduced=false){
       }
       white.color.setRGB(.99,.78*q.fire,.57*q.fire);
       head.rotation.set(q.pitch,q.yaw,q.roll,'YXZ');
-      head.position.set(-79*q.roll-14*sin(q.yaw),2.38*q.breath,1.9*q.breath);
+      head.position.set(-79*q.roll-14*sin(q.yaw),2.38*q.breath-q.drop,1.9*q.breath);
       torso.position.y=7.8*q.breath;
       torso.scale.x=1+.0033*q.breath;torso.rotation.x=.008*q.breath;
-      // Turn the upper neck around the spine, fading to zero at the coat.
-      // The moving shadow follows the projected jaw, not the neck rotation.
-      const shift=128*sin(q.yaw),span=cos(q.yaw);
-      for(const {idx,X,Y,z,follow,nx,nz} of throat){
-        const a=q.neck*follow,s=sin(a),c=cos(a);
-        const Xr=X*c+(z+118)*s;
-        neckPos.array[idx]=Xr;neckPos.array[idx+2]=(z+118)*c-X*s-118;
-        neckNormal.array[idx]=nx*c+nz*s;neckNormal.array[idx+2]=nz*c-nx*s;
-        const x=Xr-shift-(Y-579)*q.roll;
-        const line=contour(jawEdge,560+x/span)+30*q.jaw+145*q.pitch-x*q.roll;
-        const f=.24+.76*ease((Y-line-5*q.breath+16)/109);
+      // Project the deformed jaw into the coat's local coordinates. Its
+      // shadow should move even when the shoulders are still catching up.
+      head.updateMatrix();torso.updateMatrix();
+      const m=toCollar.copy(torso.matrix).invert().multiply(head.matrix).elements;
+      for(const point of jawShadow){
+        const i=point[2],x=v[i],y=v[i+1],z=v[i+2];
+        point[0]=m[0]*x+m[4]*y+m[8]*z+m[12];
+        point[1]=500-(m[1]*x+m[5]*y+m[9]*z+m[13]);
+      }
+      const fabric=neckPos.array;
+      for(let j=0;j<garment.length;j++){
+        const {idx,X,Y,z,follow,base,turn,fold,side,crest,shade}=garment[j];
+        const a=q.neck*follow+q.root*base+q.shoulder*turn+q.drape*fold;
+        const s=sin(a),c=cos(a),pull=side*q.shoulder*crest;
+        const x=X*c+(z+118)*s-side*245*Math.max(0,pull);
+        const y=Y+112*pull+q.drop*.62*follow;
+        fabric[idx]=x;fabric[idx+1]=500-y;fabric[idx+2]=(z+118)*c-X*s-118;
+        let f=1-2.25*pull;
+        if(shade)f*=1-.71*shade*(1-ease((y-contour(jawShadow,x)+28)/133));
         neckColor.setXYZ(idx/3,dye[idx]*f,dye[idx+1]*f,dye[idx+2]*f);
       }
-      neckPos.needsUpdate=true;neckNormal.needsUpdate=true;neckColor.needsUpdate=true;
+      updateNormals(fabric,coat.geometry.index.array,neckNormal);
+      neckPos.needsUpdate=true;neckColor.needsUpdate=true;
       warm.intensity=1.58*q.fire;
     }
     return {
@@ -731,7 +996,12 @@ function ember(store,reduced=false){
       },
       dispose(){
         const materials=new Set(),geometry=new Set();
-        scene.traverse(item=>{if(item.isMesh){materials.add(item.material);geometry.add(item.geometry);}});
+        scene.traverse(item=>{
+          if(!item.isMesh)return;
+          if(Array.isArray(item.material))for(const m of item.material)materials.add(m);
+          else materials.add(item.material);
+          geometry.add(item.geometry);
+        });
         for(const g of geometry)g.dispose();
         for(const m of materials)m.dispose();
         portrait.dispose();irisMap.dispose();
@@ -830,6 +1100,24 @@ function ember(store,reduced=false){
       c.drawImage(trees,0,0);c.restore();
     }
     c.scale(W/w,H/h);c.translate(w/2,0);
+    // A lantern room is barely visible between the trees. Its lower
+    // silhouette fades into the haze, leaving the flash as the main cue.
+    const lensX=small?-158:-351,lensY=small?192:244;
+    c.save();c.translate(lensX,lensY);
+    if(small)c.scale(.69,.69);
+    const haze=c.createRadialGradient(0,8,1,0,8,77);
+    haze.addColorStop(0,'#98a99666');haze.addColorStop(1,'#426a6100');
+    c.fillStyle=haze;c.fillRect(-78,-70,156,156);
+    const iron='#102525';
+    path(c,[-8,11,8,11,15,85,-15,85],null,0,ramp(c,11,74,['#142b2b','#102324df','#12292a00']));
+    path(c,[4,11,8,11,15,85,9,85],null,0,ramp(c,11,74,['#83927b88','#57747300']));
+    path(c,[-12,8,12,8,8,14,-8,14],null,0,iron);
+    path(c,[-9,-5,0,-12,9,-5],null,0,iron);
+    path(c,[0,-11,0,-16],iron,1.2);
+    box(c,-6,-5,12,13,.4,'#89643a',iron,2);
+    path(c,[-12,8,-12,3,12,3,12,8],iron,1);
+    for(let i=-6;i<=6;i+=3)path(c,[i,3,i,8],iron,.8);
+    c.restore();
     c.fillStyle=ramp(c,0,h,['#03131498','#03131400','#07171808','#040f12c9','#030c0cff']);
     c.fillRect(-w/2,0,w,h);
     const vignette=c.createRadialGradient(0,287,145,0,287,small?355:697);
@@ -863,7 +1151,17 @@ function ember(store,reduced=false){
       near:i%12===0,x:random()*w,y:random()*(h+90),phase:random()*tau,
       size:i%12===0?10+random()*15:3+random()*11,speed:5+random()*20
     }));
-    return {canvas,sprites,dust};
+    // Bake one softly scattering cone from the same mist as the forest.
+    const ray=layer(384,128),mist=ray.getContext('2d'),beam=mist.createImageData(384,128);
+    for(let i=0,k=0;i<128;i++)for(let j=0;j<384;j++,k+=4){
+      const u=j/383,v=(i-63.5)/(5+45*u);
+      const density=.82+.17*noise(j/45,i/17)+.09*noise(j/13,i/9);
+      const gleam=.28*Math.exp(-.6*v*v)+.72*Math.exp(-3.2*v*v);
+      beam.data[k]=255;beam.data[k+1]=217;beam.data[k+2]=148;
+      beam.data[k+3]=78*density*gleam*(1-ease((u-.24)/.76));
+    }
+    mist.putImageData(beam,0,0);
+    return {canvas,sprites,dust,ray,lensX,lensY};
   }
   function sparks(c,front){
     const t=reduced?0:s.age;
@@ -884,9 +1182,17 @@ function ember(store,reduced=false){
   function controls(){
     const top=small?31:39,y=small?653:664;
     const items=[
-      {id:'eyes',x:w-(small?163:189),y:top,width:small?96:114,h:44,icon:'eyes',text:look||returnLook?'视线跟随':s.direct?'保持对视':'自然视线'},
-      {id:'speed',x:w-(small?57:67),y:top,width:small?101:109,h:44,icon:'speed',text:'语速 '+rates[s.rate]+'×'}
+      {id:'eyes',x:w-(small?220:249),y:top,width:small?88:108,h:44,icon:'eyes',text:gazeStatus()},
+      {id:'rates',x:w-(small?124:139),y:top,width:small?94:98,h:44,icon:'rates',text:'语速 '+rates[s.rate]+'×'},
+      {id:'speed',x:w-(small?40:48),y:top,width:small?64:72,h:44,icon:'speed',text:'换至'}
     ];
+    if(ratesVisible()){
+      const step=small?60:68;
+      for(const [j,i] of [1,0,2].entries())items.push({
+        id:rateKeys[i],x:w-(small?6:10)-(2.5-j)*step,y:top+50,width:step-5,h:44,
+        slot:j,text:rates[i]+'×',bright:i===s.rate
+      });
+    }
     if(s.mode==='off'){
       items.push({id:'start',x:w/2,y,width:184,h:48,icon:'call',text:'开始对话',bright:true});
     }else if(s.mode!=='end'){
@@ -894,7 +1200,7 @@ function ember(store,reduced=false){
       const x=w/2-(2*width+2*gap+end)/2;
       for(const [i,text] of options().entries()){
         const icon=text==='打断'?'stop':text==='接着说'?'play':i===0?'boat':'lamp';
-        items.push({id:i,x:x+width/2+i*(width+gap),y,width,h:48,icon,text,bright:i===s.topic});
+        items.push({id:i,x:x+width/2+i*(width+gap),y,width,h:48,icon,text,bright:i===s.topic,stored:saved[i]});
       }
       items.push({id:'end',x:x+2*(width+gap)+end/2,y,width:end,h:48,icon:'end',text:small?'结束':'结束对话'});
     }
@@ -915,8 +1221,10 @@ function ember(store,reduced=false){
       c.bezierCurveTo(-3,-8,3,-8,9,0);c.bezierCurveTo(3,8,-3,8,-9,0);c.stroke();
       oval(c,0,0,2.7,2.7,null,color,1.3);
     }else if(id==='speed'){
-      c.strokeStyle=color;c.lineWidth=1.55;c.beginPath();c.arc(0,1.5,8,PI*.85,PI*2.15);c.stroke();
-      line([-1.7,4.4,4,-2]);oval(c,0,2,1.75,1.75,color);
+      for(let i=0;i<2;i++){
+        c.strokeStyle=color;c.lineWidth=1.55;c.beginPath();c.arc(0,0,8,PI*1.04,PI*1.85);c.stroke();
+        line([2.4,-3.3,7.2,-3.3,7.2,-8.1]);c.rotate(PI);
+      }
     }else if(id==='stop'){
       box(c,-5.7,-6.5,3.8,13,1.6,color);box(c,1.9,-6.5,3.8,13,1.6,color);
     }else if(id==='play')path(c,[-4,-7,7,0,-4,7],null,0,color);
@@ -931,17 +1239,35 @@ function ember(store,reduced=false){
     c.restore();
   }
   function button(c,b){
-    const {id,x,y,width,h,bright,icon,text}=b,top=id==='speed'||id==='eyes';
+    const {id,x,y,width,h,bright,icon,text}=b,top=id==='speed'||id==='eyes'||id==='rates';
     const hit=hot===id,pressed=hold?.id===id&&hold.inside;
     const red=id==='end',size=top?(small?13:14):(small?15:16);
     c.save();c.translate(x,y);
+    if(b.slot!==undefined){
+      box(c,-width/2,-22,width,44,17,bright?gold:hit||pressed?'#28413b':'#061716f6',bright?ivory:'#b9cebb69',1);
+      label(c,text,0,0,small?13:14,bright?'#3e2c17':ivory,bright?600:500,'center');
+      c.restore();return;
+    }
     if(pressed)c.scale(.966,.966);
+    const active=id==='rates'&&ratesVisible()||id==='eyes'&&s.direct;
     const choice=red?['#a44841','#8d302f']:bright?['#ffe9b2','#ebbd73']:
-      hit||pressed||id==='eyes'&&s.direct?['#28413b','#0e2524']:['#102826d9','#081919e3'];
-    const ink=bright?'#3e2c17':red?'#fff5e3':top?'#e1e4d7':ivory;
-    const stroke=hit?'#ffe5a7a4':bright?'#ffebc5':red?'#df887a55':top?'#c5dac34d':'#dbc89b80';
+      hit||pressed||active?['#28413b','#0e2524']:['#102826d9','#081919e3'];
+    const ink=bright?'#3e2c17':red?'#fff5e3':top?'#e1e4d7':b.stored?gold:ivory;
+    const stroke=hit||active?'#ffe5a7a4':bright?'#ffebc5':red?'#df887a55':top?'#c5dac34d':b.stored?'#f4cd8ad9':'#dbc89b80';
     box(c,-width/2,-h/2,width,h,h/2,ramp(c,-h/2,h,choice),stroke,1);
     if(pressed)box(c,-width/2,-h/2,width,h,h/2,'#00000037');
+    if(id==='rates'){
+      const edge=width/2-13,dy=active?2.3:-2.3;
+      label(c,text,-7,.45,size,s.age-changedAt<.68?gold:ivory,600,'center');
+      path(c,[edge-4,dy,edge,-dy,edge+4,dy],gold,1.6);
+      c.restore();return;
+    }
+    if(id==='speed'){
+      symbol(c,icon,-15,-7.7,gold,.76);
+      label(c,text,8,-7.5,size-1,ink,500,'center');
+      label(c,rates[nextRate()]+'×',0,8.5,size,gold,600,'center');
+      c.restore();return;
+    }
     c.font='500 '+size+'px '+uiFont;
     const word=c.measureText(text).width;
     const gap=small?5:7,iconWidth=small?16:19;
@@ -960,26 +1286,45 @@ function ember(store,reduced=false){
     const asking=s.mode==='cue'&&!s.entered;
     const text=asking?speech.question:s.caption;
     if(!text)return;
-    const size=small?16:19,bottom=small?487:502;
-    const lines=[text];
-    if(!asking&&speech.text.length>(small?18:20)){
-      const n=speech.text.length,target=n/2;
-      let split=Math.ceil(target),distance=999;
-      for(let j=7;j<Math.min(n-3,17);j++){
-        if('，。！'.includes(speech.text[j])&&Math.abs(j+1-target)<distance){
-          split=j+1;distance=Math.abs(split-target);
-        }
-      }
-      if(text.length>split)lines.splice(0,1,text.slice(0,split),text.slice(split));
-    }
-    const width=Math.max(112,Math.max(...lines.map(a=>a.length))*size+38);
-    const height=lines.length===1?38:60;
+    const size=small?16:19,bottom=small?505:522;
+    const {split}=speech;
+    const tail=speech.text.length-split;
+    const span=s.span+Math.max(0,tail-split)*ease((s.span-3)/(split-3));
+    const marker=resumeAt<split?2*resumeAt-s.span:0;
+    const width=Math.max(112,speech.question.length*size+38,Math.max(span,marker)*size+44);
+    const resuming=resumeAt>0&&(s.mode==='cue'||s.mode==='speak');
+    const focus=resuming?(s.mode==='cue'?1:1-ease((s.since-1.08)/.49)):0;
+    const second=text.length>split;
+    // The first glyph and its backing enter together. Only the bottom
+    // padding settles afterwards. Never reserve a blank second row.
+    const unfold=second?reduced?1:.68+.32*ease((s.cursor+.022-speech.beats[split].t)/.115):0;
     c.save();
     if(s.mode==='listen')c.globalAlpha=1-ease((s.since-1.17)/.38);
     const paused=s.mode==='cut';
-    box(c,(w-width)/2,bottom-height,width,height,11,'#061716ed',paused?'#e1c48971':'#aabda137',1.05);
-    for(let i=0;i<lines.length;i++)label(c,lines[i],w/2,bottom-18.5-(lines.length-i-1)*23,size,
-      asking?gold:paused?'#c4b79e':'#f4f3e8',500,'center');
+    box(c,(w-width)/2,bottom-60,width,38+22*unfold,11,
+      '#061716ed',paused?'#e1c48971':'#aabda137',1.05);
+    if(asking)label(c,text,w/2,bottom-41.5,size,gold,500,'center');
+    else for(let i=0;i<=(second||resuming&&resumeAt===split?1:0);i++){
+      const start=i?split:0,end=i?speech.text.length:split;
+      const x=w/2-(i?tail:s.span)*size/2,y=bottom-41.5+i*23;
+      const row=text.slice(start,end),read=clamp(resumeAt-start,0,row.length);
+      if(!focus){
+        label(c,row,x,y,size,paused?'#c4b79e':'#f4f3e8',500);
+        continue;
+      }
+      // Keep old text legible. The small brass mark under the next
+      // character stays in place as the interrupted word comes back.
+      c.globalAlpha=1-.39*focus;
+      label(c,row.slice(0,read),x,y,size,'#f4f3e8',500);
+      c.globalAlpha=1;
+      const next=x+read*size;
+      label(c,row.slice(read),next,y,size,'#f4f3e8',500);
+      if(resumeAt>=start&&resumeAt<end){
+        c.globalAlpha=focus;
+        label(c,row.slice(read,read+1),next,y,size,gold,600);
+        box(c,next+2,y+size*.55,size-4,2,1,gold);
+      }
+    }
     c.restore();
   }
   function timer(){
@@ -992,44 +1337,44 @@ function ember(store,reduced=false){
     const logo=small?24:35;
     path(c,[logo-13,y,logo,y-17,logo+13,y,logo,y+17,logo-13,y],gold,1.15);
     symbol(c,'lamp',logo,y,gold,.9);
-    label(c,'夜 航 听 灯',logo+23,y+1,small?16:18,ivory,600,'left',printFont);
+    label(c,small?'夜航听灯':'夜 航 听 灯',logo+23,y+1,small?16:18,ivory,600,'left',printFont);
     subtitles(c);
     const shift=s.mode==='end'?ease(s.since/.68):s.mode==='off'?1:0;
     const mark=(small?501:514)-33*shift;
+    c.save();c.globalAlpha=speech?0:1-compact;
     label(c,'北  岬  电  台',x,mark,small?12:13,gold,500,'center');
     for(const d of [-1,1]){
       const tx=x+56*d;
       path(c,[tx,mark,tx+35*d,mark],'#e8c67d94',1);
       path(c,[tx-3,mark,tx,mark-3,tx+3,mark,tx,mark+3],null,0,gold);
     }
-    const title='灯塔守夜人',ty=mark+(small?49:52),step=small?48:57;
+    c.restore();
+    const trim=ease(compact);
+    const title='灯塔守夜人',ty=mark+(small?47:49);
+    const step=(small?37:41)-trim*3,titleSize=(small?35:39)-trim*3;
     c.save();c.shadowColor='#080a09a6';c.shadowBlur=8;c.shadowOffsetY=3;
     const color=ramp(c,ty-28,57,['#fffef3','#fff6db','#e4c69f']);
-    for(let i=0;i<title.length;i++)label(c,title[i],x+(i-2)*step,ty,small?44:53,color,500,'center',printFont);
+    for(let i=0;i<title.length;i++)label(c,title[i],x+(i-2)*step,ty,titleSize,color,500,'center',printFont);
     c.restore();
     if(s.mode==='off')label(c,'雾还没散。再聊一会儿？',x,small?567:584,small?15:16,ivory,500,'center');
-    const text=status()+'  '+timer(),baseline=small?602:617;
+    const topic=s.topic>=0&&(resumeAt||saved[1-s.topic])?speech.tag+' · ':'';
+    const text=topic+status()+'  '+timer(),baseline=small?602:617;
     const note='本地预设对白 · 无收音 · 无模型',size=small?14:15;
-    c.font='500 '+size+'px '+uiFont;
-    const split=x-(small?35:39),gap=small?10:14;
-    if(s.mode==='speak'){
-      const start=split-gap-c.measureText(text).width-34;
-      for(let i=0;i<7;i++){
-        const it=s.age*(5+i*.62)+i*1.6;
-        const vol=2.8+(.5+pose.open)*(6+4*cos(i*.86-2.8))*(1+.5*sin(it));
-        box(c,start+i*4.15,baseline-vol/2,1.85,vol,1,gold);
-      }
-    }
-    label(c,text,split-gap,baseline+.4,size,gold,600,'right');
-    path(c,[split,baseline-6,split,baseline+6],'#dec18f8c',1);
-    label(c,note,split+gap,baseline+.4,size,ivory);
+    if(s.mode==='off'||(s.mode==='listen'&&!s.turns)){
+      c.font='500 '+size+'px '+uiFont;
+      const split=x+(c.measureText(text).width-c.measureText(note).width)/2,gap=small?10:14;
+      label(c,text,split-gap,baseline+.4,size,gold,600,'right');
+      path(c,[split,baseline-6,split,baseline+6],'#dec18f8c',1);
+      label(c,note,split+gap,baseline+.4,size,ivory);
+    }else label(c,text,x,baseline+.4,size,gold,600,'center');
     if(s.mode==='end'){
       c.save();c.globalAlpha=.6;
       button(c,{id:'end',x,y:small?653:664,width:162,h:48,icon:'end',text:'结束对话'});
       c.restore();
     }
     for(const b of controls())button(c,b);
-    if(s.mode!=='end'&&s.mode!=='off'&&!look&&!returnLook&&(!guided||hot==='eyes'||s.age<hintUntil)){
+    if(s.mode!=='end'&&s.mode!=='off'&&!look&&!returnLook&&!ratesVisible()&&
+       (!guided||hot==='eyes'||s.age<hintUntil)){
       c.save();
       c.globalAlpha=!guided||hot==='eyes'?1:ease((hintUntil-s.age)/.65);
       const tx=w-(small?99:210),ty=small?73:84;
@@ -1046,6 +1391,17 @@ function ember(store,reduced=false){
     woods??=forest(c);
     c.save();
     c.drawImage(woods.canvas,0,0,w,h);
+    if(pose.beam){
+      c.save();
+      c.globalCompositeOperation='lighter';
+      c.globalAlpha=.76*pose.beam;
+      c.translate(w/2+woods.lensX,woods.lensY);
+      c.rotate((small?.73:-.14)+.46*pose.sweep);
+      c.drawImage(woods.ray,0,-64,small?242:453,128);
+      c.drawImage(woods.sprites[1],-54,-54,108,108);
+      c.drawImage(woods.sprites[0],-24,-24,48,48);
+      c.restore();
+    }
     sparks(c,false);
     const art=globalThis.emberArt?.[0];
     if(art?.naturalWidth){
@@ -1059,7 +1415,7 @@ function ember(store,reduced=false){
     sparks(c,true);hud(c);
     c.restore();
   }
-  function blur(){hold=null;hot=null;look=null;returnLook=null;}
+  function blur(){hold=null;hot=null;look=null;returnLook=null;speedUntil=0;}
   function resize(width){
     if((width<660)===small)return;
     small=width<660;w=small?390:1338;h=small?730:720;
@@ -1069,7 +1425,7 @@ function ember(store,reduced=false){
     return controls().find(b=>Math.abs(p.x-b.x)<=b.width/2&&Math.abs(p.y-b.y)<=b.h/2)?.id;
   }
   function gaze(p){
-    hintUntil=0;
+    hintUntil=0;speedUntil=0;returnLook=null;turnFrom=null;
     // On the phone, a drag from the bridge of the nose to either brass
     // earpiece covers the full turn without leaving the portrait.
     look={x:clamp((p.x-w/2)/(small?140:395),-1,1),y:clamp((p.y-246)/179,-1,1)};
@@ -1079,8 +1435,11 @@ function ember(store,reduced=false){
     const id=hit(p);
     if(id!==undefined){
       hold={pointer:p.id,id,inside:true,text:id===0||id===1?options()[id]:''};
-    }else if(p.y>59&&p.y<(small?454:469)){
-      hold={pointer:p.id,id:'look',x:p.x};gaze(p);
+    }else{
+      speedUntil=0;
+      if(p.y>59&&p.y<(small?454:469)){
+        hold={pointer:p.id,id:'look',x:p.x};gaze(p);
+      }
     }
   }
   function move(p){
@@ -1093,21 +1452,25 @@ function ember(store,reduced=false){
   }
   function up(p,cancel=false){
     if(!hold||hold.pointer!==p.id)return;
-    const {id,inside,text,dragged}=hold;hold=null;
+    const {id,inside,text,dragged}=hold;
+    const activate=!cancel&&inside&&(p.x===undefined||hit(p)===id);
+    hold=null;
     if(id==='look'){
-      if(!cancel&&look){
-        if(dragged)guided=true;
-        returnLook={...look,until:s.age+.55};
+      if(look){
+        if(dragged&&!cancel)guided=true;
+        returnLook={...look,at:s.age-(cancel?.18:0)};
       }
       look=null;return;
     }
-    if(cancel||!inside||(p.x!==undefined&&hit(p)!==id))return;
+    if(!activate)return;
     if(text&&text!==options()[id])return;
     choose(id);
   }
   function key(k,repeat){
+    const enter=s.mode==='off'?'start':s.mode==='cut'?s.topic:
+      s.mode==='listen'&&saved[0]?0:s.mode==='listen'&&saved[1]?1:'interrupt';
     const action=({'1':0,'2':1,' ':'interrupt',s:'speed',S:'speed',g:'eyes',G:'eyes',
-      Escape:'end',Enter:s.mode==='off'?'start':s.mode==='cut'?s.topic:'interrupt'})[k];
+      Escape:'end',Enter:enter})[k];
     if(action===undefined)return false;
     if(!repeat)choose(action);
     return true;
@@ -1116,9 +1479,15 @@ function ember(store,reduced=false){
     const gaze=pose.yaw>.084?'右望':pose.yaw<-.084?'左望':'回正';
     const mouth=pose.open<.04?'合唇':pose.round>.69?'圆口':pose.open>.64?'张口':'微张';
     const eyes=pose.leftLid>.85?'闭眼':'睁眼';
+    let topics=s.topic<0?'':'，当前提问「'+speech.question+'」';
+    for(let i=0;i<2;i++)if(saved[i]&&i!==s.topic){
+      const line=stories[i][s.step[i]];
+      topics+='，可续说「'+line.question+'」，上次说到「'+line.text.slice(0,saved[i].entered)+'」';
+    }
     return '灯塔守夜人，'+status()+' '+timer()+'，'+mouth+'、'+eyes+'、'+gaze+
-      (pose.smile>.62?'、微笑':'')+'，语速 '+rates[s.rate]+'×，'+(look||returnLook?'视线跟随':s.direct?'对视':'自然视线')+
-      '，完成 '+s.turns+' 轮，'+(s.caption?'字幕「'+s.caption+'」':'无字幕')+
+      (pose.smile>.62?'、微笑':'')+'，语速 '+rates[s.rate]+'×，点语速查看，点换档或按 S 循环切换，下一档 '+rates[nextRate()]+'×，'+gazeStatus()+
+      (ratesVisible()?'，可点选 0.72×、1×、1.3×':'')+
+      '，完成 '+s.turns+' 轮'+topics+'，'+(s.caption?'字幕「'+s.caption+'」':'无字幕')+
       (s.mode==='end'?'':'，可选'+options().join('、'))+'。本地预设对白，无收音，无模型。';
   }
   function replay(frame){

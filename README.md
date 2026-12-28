@@ -26,7 +26,7 @@
 
 上架数按方向统计，一件作品可同时出现在 App 和游戏中。复评只计实际验证过该方向的作品，含已下架作品。站外验收单独看 X 案例。
 
-原片仅计按文件去重的 X 视频。本仓实操录屏和同屏合辑[另行归档](docs/HANDOFF.md#ten-practices)。点击方向名查作品和原片，点击原型名可从指定动作接手。
+原片仅计按文件去重的 X 视频。本仓实操录屏和同屏合辑[另行归档](docs/HANDOFF.md#eight-refinements)。点击方向名查作品和原片，点击原型名可从指定动作接手。
 
 [完整 Demo 目录](docs/DEMO-LIST.md) · [同一方向的两种做法](docs/PRACTICE.md#同一方向的两种做法) · [原片与校验值](docs/REFERENCE-VIDEOS.md)
 
@@ -39,7 +39,7 @@
 | [UI 视觉设计](docs/X-BY-USE.md#ui-视觉设计) | [四隅日常](experiments/index.html?mark=9.67#mosaic) · [暮色样式台](experiments/index.html?mark=21.3#tokens) | 1 / 1 | 23 / 15 | P0 待补 |
 | [页面与导航](docs/X-BY-USE.md#页面与导航) | [沿途叫车](experiments/index.html?mark=31.6#trip) · [巡音唱片](experiments/index.html?mark=6#album) | 0 / 0 | 8 / 7 | P0 待补 |
 | [交互动效](docs/X-BY-USE.md#交互动效) | [晚风到岸](experiments/index.html?mark=7.6#ticket) · [泊在晚霞里](experiments/index.html?mark=8.62#park) | 5 / 5 | 23 / 19 | P0 待补 |
-| [创意交互](docs/X-BY-USE.md#创意交互) | [星印工坊](experiments/index.html?mark=37#vector) · [林间一笔](experiments/index.html?mark=18.24#terra) | 7 / 7 | 9 / 8 | P1 已验证 |
+| [创意交互](docs/X-BY-USE.md#创意交互) | [星印工坊](experiments/index.html?mark=37#vector) · [林间一笔](experiments/index.html?mark=28.27#terra) | 7 / 7 | 9 / 8 | P1 已验证 |
 | [情绪与氛围](docs/X-BY-USE.md#情绪与氛围) | [炉边夜读](experiments/index.html?mark=14#loft) · [溪岸四时](experiments/index.html?mark=20.53#brook) | 9 / 7 | 33 / 26 | P1 待补 |
 | [AI 与角色陪伴](docs/X-BY-USE.md#ai-与角色陪伴) | [芽芽远足](experiments/index.html?mark=62.1#sprig) · [夜航听灯](experiments/index.html?mark=32.89#ember) | 1 / 2 | 13 / 3 | P1 待补 |
 | [数据与信息展示](docs/X-BY-USE.md#数据与信息展示) | [会议室时间轴](experiments/index.html?mark=24.3#day) · [折线实验室](experiments/index.html?mark=47.5#trace) | 1 / 1 | 7 / 7 | P1 已验证 |
@@ -75,9 +75,11 @@
 
 ## 从参考到实操
 
+在[八项精修与独立评估](experiments/README.md#eight-review)里，逐段查看原片和两版实操的差距。每项有两份独立评分。先试[雾杉邮轨的进站制动](experiments/index.html?mark=23.5#trestle)，再看[星桥放鸢的过拱转向](experiments/index.html?mark=8.5#span)。接手[风轮快递](experiments/index.html?mark=33.1#skate)后，在右轨末段只向左按一次，再试连按两次，观察人物肩膀和预计落点。
+
 [41 项链接可行性试验](experiments/README.md)包括 18 个 App 和 23 个游戏原型。[20 个二级分类](docs/PRACTICE.md#本仓实践覆盖)都有两种以上的做法可比较，其中核心玩法有三项。展厅可按开发任务筛选，从头试或从 366 个动作中选一个接手。原型单列，未计入 54 件作品和 X 站外达标数。
 
-新补齐的[十个方向](docs/PRACTICE.md#同一方向的两种做法)可以从两端动手比较。例如在[晚风到岸](experiments/index.html?mark=7.6#ticket)旋转票面，再到[泊在晚霞里](experiments/index.html?mark=8.62#park)把泊车预览拖回换挡前，看旋转和切机位时怎样保持目标清楚。在[余波街区](experiments/index.html?mark=8.55#pulse)引爆装置，再到[潮埠灯谱](experiments/index.html?mark=5.1#prism)调雾和湿度，比较暗处的指引与倒影。[逐项同屏评分和仍有的差距](experiments/README.md#ten-review)
+上轮补齐的[十个方向](docs/PRACTICE.md#同一方向的两种做法)可以从两端动手比较。例如在[晚风到岸](experiments/index.html?mark=7.6#ticket)旋转票面，再到[泊在晚霞里](experiments/index.html?mark=8.62#park)把泊车预览拖回换挡前，看旋转和切机位时怎样保持目标清楚。在[余波街区](experiments/index.html?mark=8.55#pulse)引爆装置，再到[潮埠灯谱](experiments/index.html?mark=5.1#prism)调雾和湿度，比较暗处的指引与倒影。[对比上轮的十项结果](experiments/README.md#ten-review)与[本轮八项实测](experiments/README.md#eight-review)。
 
 上轮[四个 App 和四个游戏的同类对照](experiments/README.md#pairs-review)。在[顺延日程](experiments/index.html?mark=19.96#agenda)把 15 分钟改成 45 分钟，看预排从会前移到会后。到[回声渡站](experiments/index.html?mark=20.3#echo)试一次晚出发，碰到巡检艇后拖回第 5.9 秒再登船。每项都能跳到同类原型，比较另一种实现。
 
@@ -93,13 +95,13 @@
 | App · 页面与导航 | [巡音唱片](experiments/README.md#album) · [6 秒拖动中途再接手](experiments/index.html?mark=6#album) | 下拉回弹、侧拖返回、按原位置找回曲目，书签和整张专辑分开标 |
 | App · 页面与导航 | [沿途叫车](experiments/README.md#trip) · [31.6 秒接驾](experiments/index.html?mark=31.6#trip) | 车尾随弯道转向，靠边时减速，到达和等候共享倒计时 |
 | App · 交互动效 | [晚风到岸](experiments/README.md#ticket) · [7.6 秒旋转](experiments/index.html?mark=7.6#ticket) | 收起时价签始终可读，抬起一指可以继续拖动，松手保留旋转 |
-| App · 交互动效 | [泊在晚霞里](experiments/README.md#park) · [8.62 秒倒挡](experiments/index.html?mark=8.62#park) | 点蓝车调头，切到俯视时把进度拖回换挡之前，核对箭头与车头。 |
+| App · 交互动效 | [泊在晚霞里](experiments/README.md#park) · [8.62 秒倒挡](experiments/index.html?mark=8.62#park) | 调头选车位，拖进度分开看换挡、切镜和前灯倒影。 |
 | App · 创意交互 | [星印工坊](experiments/README.md#vector) · [37 秒减去前景](experiments/index.html?mark=37#vector) | 两层联合后减去星形。下载并复开 SVG、PNG 检查透明孔 |
-| App · 创意交互 | [林间一笔](experiments/README.md#terra) · [18.24 秒右坡种草](experiments/index.html?mark=18.24#terra) | 在弯道两边分两笔种草，撤回最后一笔再重做，沿着自己画的路走进树林。 |
+| App · 创意交互 | [林间一笔](experiments/README.md#terra) · [28.27 秒山脊成林](experiments/index.html?mark=28.27#terra) | 画笔下显示受影响的树木，把林间小路接好再走一遍。 |
 | App · 情绪与氛围 | [炉边夜读](experiments/README.md#loft) · [14 秒书桌](experiments/index.html?mark=14#loft) | 点书页开始定时，换到阁楼再暂停。回到客厅时灯光和计时都延续 |
 | App · 情绪与氛围 | [溪岸四时](experiments/README.md#brook) · [20.53 秒夏日雷雨](experiments/index.html?mark=20.53#brook) | 在磨坊、篝火和池塘间换机位。先切季节，再按住时间轴向上滑，逐分钟调整夜色。 |
 | App · AI 与角色陪伴 | [芽芽远足](experiments/README.md#sprig) · [62.1 秒腾空](experiments/index.html?mark=62.1#sprig) | 换装跨场景保留，改变跳跃时机能影响收星。角色由本地状态驱动 |
-| App · AI 与角色陪伴 | [夜航听灯](experiments/README.md#ember) · [32.89 秒半开口](experiments/index.html?mark=32.89#ember) | 选一句问守夜人，半途按空格。观察合唇、回望，再续说或换题。全程为无声的本地预设对白。 |
+| App · AI 与角色陪伴 | [夜航听灯](experiments/README.md#ember) · [32.89 秒半开口](experiments/index.html?mark=32.89#ember) | 中途换题，两列各自续说，第一行字幕不跳动。 |
 | App · 数据与信息展示 | [会议室时间轴](experiments/README.md#day) · [24.3 秒换房](experiments/index.html?mark=24.3#day) | 预约冲突后保留填单内容。跨刻度的短预约也能从热力图查到 |
 | App · 数据与信息展示 | [折线实验室](experiments/README.md#trace) · [47.5 秒比较退回项](experiments/index.html?mark=47.5#trace) | 拖动曲线筛出退回项，按上一条实验或并入基线核对数值 |
 | App · 系统与设备能力 | [庭院灯语](experiments/README.md#hearth) · [24.5 秒选房](experiments/index.html?mark=24.5#hearth) | 拖动剖开的住宅，核对绿色选区、房签和设备面板，再试全关与撤销 |
@@ -110,21 +112,21 @@
 | 游戏 · 核心玩法 | [熄灯入弯](experiments/README.md#grid) · [38.3 秒座舱](experiments/index.html?mark=38.3#grid) | 在同一群车中切换三个镜头，比较刹车、抢跑和不刹车的后果 |
 | 游戏 · 核心玩法 | [琉璃潮汐](experiments/README.md#game) · [30.5 秒连锁](experiments/index.html?mark=30.5#game) | 分裂和加宽提示移到场外，亮圈标出接近挡板的落球 |
 | 游戏 · 操作与手感 | [落地前一刻](experiments/README.md#leap) · [6 秒缓存](experiments/index.html?mark=6#leap) | 让两道收到同一次按跳。在下道把缓冲改成 0、100 和 160 毫秒，比较落地结果 |
-| 游戏 · 操作与手感 | [巷口六球](experiments/README.md#bat) · [24.4 秒合圈](experiments/index.html?mark=24.4#bat) | 点场内发球，等圈变绿再点一次挥板。分别试早一拍和晚一拍，再重练同一球。 |
+| 游戏 · 操作与手感 | [巷口六球](experiments/README.md#bat) · [24.4 秒合圈](experiments/index.html?mark=24.4#bat) | 合圈起板，跟球看窗扇、屋顶风车和飞越屋脊。 |
 | 游戏 · 角色与动画 | [绒尾攀架](experiments/README.md#coil) · [2.7 秒前爪承重](experiments/index.html?mark=2.7#coil) | 同一书沿抓空或搭稳，翻身中打断会跌回，反向攀到绒窝 |
-| 游戏 · 角色与动画 | [风轮快递](experiments/README.md#skate) · [32.13 秒侧空翻](experiments/index.html?mark=32.13#skate) | 磨轨时先起跳再翻，或滑出轨尾等金坡。右轨落地后试连续左移两次，看看何时接上左轨。 |
+| 游戏 · 角色与动画 | [风轮快递](experiments/README.md#skate) · [32.13 秒侧空翻](experiments/index.html?mark=32.13#skate) | 腾空侧翻，落到右轨。试一次左移和两次左移，比较落点。 |
 | 游戏 · 场景与世界 | [雨巷灯市](experiments/README.md#rain) · [6.05 秒雷光照亮屋顶](experiments/index.html?mark=6.05#rain) | 按距离与遮挡判定点灯，少灯会提示，折返后可撤回再放 |
-| 游戏 · 场景与世界 | [雾杉邮轨](experiments/README.md#trestle) · [18 秒入弯](experiments/index.html?mark=18#trestle) | 跟着邮车由晴昼驶入雪夜。看金三角接近黄区，故意晚刹一次，再倒车补投。 |
+| 游戏 · 场景与世界 | [雾杉邮轨](experiments/README.md#trestle) · [18 秒入弯](experiments/index.html?mark=18#trestle) | 模型桌上换季，会车后看黄杆制动或倒车补投。 |
 | 游戏 · 光影与特效 | [余波街区](experiments/README.md#pulse) · [8.55 秒绿雾](experiments/index.html?mark=8.55#pulse) | 在爆炸后辨认存活目标，用敌机的血量、速度和位移验证四种效果 |
 | 游戏 · 光影与特效 | [潮埠灯谱](experiments/README.md#prism) · [5.1 秒雨夜](experiments/index.html?mark=5.1#prism) | 从雨夜直接切到月光，再调干石阶，分清落雨和积水各自的影响。 |
 | 游戏 · 镜头与运镜 | [回潮引路](experiments/README.md#reach) · [16.2 秒取火](experiments/index.html?mark=16.2#reach) | 带火折返，走近才落桥。断口不跳会落水，保留已经点亮的桥灯 |
-| 游戏 · 镜头与运镜 | [星桥放鸢](experiments/README.md#span) · [7.23 秒张翼](experiments/index.html?mark=7.23#span) | 从缆车跃出，让青色菱形靠近金圈。飞过下层车厢时把手指滑回原处，继续按住展翼。 |
+| 游戏 · 镜头与运镜 | [星桥放鸢](experiments/README.md#span) · [7.23 秒张翼](experiments/index.html?mark=7.23#span) | 按住起飞越过缆车，沿指边箭头回中，收翼落到花廊。 |
 | 游戏 · 关卡与成长 | [折光灯港](experiments/README.md#beacon) · [21.13 秒升降台](experiments/index.html?mark=21.13#beacon) | 点亮金旗塔，升起平台。撤销时光路和机关同时回退，八关都可存档重玩 |
 | 游戏 · 关卡与成长 | [回声渡站](experiments/README.md#echo) · [15.9 秒等三盏灯同步](experiments/index.html?mark=15.9#echo) | 录下两条路线与自己配合，撞艇后回看，从同一轮更早的位置上船 |
 | 游戏 · 游戏 UI | [赤砂守望](experiments/README.md#dune) · [18.42 秒只改一次落点](experiments/index.html?mark=18.42#dune) | 从相同波次接手，比较光羽命中和落空的两局结果 |
 | 游戏 · 游戏 UI | [风盐行囊](experiments/README.md#satchel) · [11.5 秒放下悬起的风印](experiments/index.html?mark=11.5#satchel) | 交换盐印立即重排快捷键，冷却跟随物品，误放后仍能驱雾过桥 |
 | 游戏 · 互动叙事与绘本 | [风把信送到](experiments/README.md#postcard) · [12.5 秒改选回答](experiments/index.html?mark=12.5#postcard) | 同一封信产生两条故事，回看信物不覆盖另一条路线 |
-| 游戏 · 互动叙事与绘本 | [星落观测站](experiments/README.md#lastlight) · [10.8 秒候星馆](experiments/index.html?mark=10.8#lastlight) | 从庭院的路灯绕进校舍。接手后拾铜针、换信号，回看两封不同的回信。 |
+| 游戏 · 互动叙事与绘本 | [星落观测站](experiments/README.md#lastlight) · [10.8 秒候星馆](experiments/index.html?mark=10.8#lastlight) | 序幕穿过庭院。缺针可折返，校星后分别回看两封信。 |
 | 游戏 · 音效与音乐 | [雪夜铃屋](experiments/README.md#bell) · [12.4 秒绕到屋前](experiments/index.html?mark=12.4#bell) | 上弦、旋转、三铃点亮、重复敲击和静音后仍有视觉反馈 |
 | 游戏 · 音效与音乐 | [榉木琴房](experiments/README.md#actionkeys) · [8.2 秒按住黑键换角](experiments/index.html?mark=8.2#actionkeys) | 三机位查看击槌、换指和独立松键，错键与提前松手可重试 |
 | 游戏 · 游戏工程 | [零点中继](experiments/README.md#relay) · [5.3 秒选 04 号槽位](experiments/index.html?mark=5.3#relay) | 开闸后取消覆盖 04，另存到 02，重载可回到两种场景状态 |
@@ -221,6 +223,8 @@ node scripts/build-catalog.mjs ~/demo-references
 在总目录的状态筛选中选「新增对照」，窄屏先点「更多筛选」。进入一个方向，可从同一问题接手两个原型，也能按关键时点看 X 原片。切换原型、Demo、X 参考和原片时，方向、优先级、共用标签与关键词会保留。Demo 的「本仓已复评」只统计当前方向的实测，X 的「整项已验证」只统计站外证据。
 
 找实操可在「原型」搜索录屏文件名，展开卡片的「查看评估与改进方向」。可用的录屏直接列在末尾。点「同屏合辑」看多项对照和目录操作示例。录屏的校验值与对照时点由 [recordings.mjs](experiments/recordings.mjs) 维护。
+
+展厅搜索「八项精修」，或在本机目录的「原型」中选同名状态。点「三版同屏」看原片与两次实操，点「与优化前比」可拖动分界线。优化前采用上轮发布版 `2d1271f` 的实录。「与初版比」另看更早的实现。
 
 ## 共享零依赖模块（`shared/`）
 

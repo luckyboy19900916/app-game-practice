@@ -74,6 +74,7 @@ function run(auto=false, moment=-1) {
     if(sample)options.set('mark',mark);
     else options.delete('mark');
     options.delete('first');
+    options.delete('before');
     options.delete('pair');
     const url=new URL(location.href);
     url.search=options;
@@ -85,8 +86,8 @@ function run(auto=false, moment=-1) {
   const review=localLinks[prototypes[current].id]?.review;
   if(review){
     const pair=Number(options.get('pair'));
-    const first=options.get('first')==='1'?'&first=1':'';
-    el('local-review').querySelector('a').href=fromDirectory(review+(sample?'#mark='+(pair||mark)+first:''));
+    const version=options.get('before')==='1'?'&before=1':options.get('first')==='1'?'&first=1':'';
+    el('local-review').querySelector('a').href=fromDirectory(review+(sample?'#mark='+(pair||mark)+version:''));
   }
   if(!sample){
     for(const btn of el('marks').children)btn.setAttribute('aria-pressed','false');

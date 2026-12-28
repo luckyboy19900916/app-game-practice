@@ -17,7 +17,7 @@ function element(tag, style, ...children) {
 function link(text, href, style) {
   const a = element('a', style, text);
   a.href = href;
-  if (href.startsWith('交互试验.html') || href.endsWith('-同屏复核.html')) {
+  if (href.startsWith('交互试验.html') || href.split('#')[0].endsWith('-同屏复核.html')) {
     const target = new URL(a.href);
     target.searchParams.set('back', (port ? '?port=' + port : '') + location.hash);
     a.href = target;
@@ -43,7 +43,7 @@ const postInfo = id => {
   const [account, title, , , linked, site, trial] = posts[id];
   const r = experiments[id];
   return [source(id), '@' + account, title, site, trial, ...linked.map(s => [s, works.get(s).title]),
-    r && [r.title, r.key, r.use, r.how, r.method, r.marks, r.result, r.gap, r.checkResult, r.next, r.skills]];
+    r && [r.title, r.key, r.previousScore && '八项精修', r.use, r.how, r.method, r.marks, r.result, r.gap, r.checkResult, r.next, r.skills]];
 };
 
 // Keep text, tags and state on the same record. A review only counts for its tested areas.
@@ -54,7 +54,7 @@ const directions = Object.keys(topics);
 const library = {
   trials: directions.flatMap(key => Object.entries(experiments)
     .filter(([id]) => posts[id][2] === key)
-    .map(([id, r]) => item({id, ...r}, [key], posts[id][3], [r.review ? 'review' : 'noReview'],
+    .map(([id, r]) => item({id, ...r}, [key], posts[id][3], [r.review ? 'review' : 'noReview', r.previousScore && 'refined'],
       [...postInfo(id), r.footage, ...postFiles(id).map(v => v.file)]))),
   demos: workRows.map(w => item(w, w.keys, w.tags, [w.state],
     [w.slug, w.title, w.state, w.exhibit, ...w.sources.flatMap(postInfo),
@@ -70,7 +70,7 @@ const library = {
 
 const choices = {
   directory:{paired:'新增对照', multiple:'多项原型', pending:'站外待补', verified:'站外已验证', noDemo:'无上架作品'},
-  trials:{review:'有同屏复核', noReview:'缺同屏复核'},
+  trials:{refined:'八项精修', review:'有同屏复核', noReview:'缺同屏复核'},
   demos:{展厅:'展厅', 已下架:'已下架', 仅源码:'仅源码', reviewed:'本仓已复评', sample:'实践样板'},
   posts:{prototype:'有本仓试验', online:'有站外入口', trial:'站外有操作实测', verified:'站外整项已验证',
     untested:'入口待验证', video:'有本机视频', link:'无本机视频'},
@@ -229,12 +229,15 @@ function showTrial(r, selected) {
   shot.loading = 'lazy';
   shot.src = r.preview;
   const meta = element('div', 'meta', label(posts[id][2]));
-  if (r.score) meta.append(element('span', 'badge ok', '同屏 ' + r.score + '/100'));
+  if (r.score) meta.append(element('span', 'badge ok', '同屏 ' + (r.previousScore ? r.previousScore + ' → ' : '') + r.score + '/100'));
   const action = marks.find(([time]) => time === moment);
   const intro = element('div', '', meta, element('h2', '', title), element('p', '', action[2]));
   const head = element('div', 'trial-top', link(shot, r.compare, 'cover'), intro);
   const links = [link(moment + ' 秒接手', r.compare, 'primary')];
   if (r.review) links.push(link('同屏复核', r.review, 'secondary'));
+  const trio = title + '-三版同屏.mp4';
+  if (r.footage?.includes(trio)) links.push(link('三版同屏', trio));
+  if (r.before) links.push(link('与优化前比', r.review + '#before=1'));
   links.push(link('从头试', r.entry), ...fileLinks(id), link('源码', r.code), link('X 原帖', source(id)));
   const steps = element('div', 'steps');
   for (const [time, name, hint] of marks) {
@@ -247,7 +250,11 @@ function showTrial(r, selected) {
       ['差距', r.gap], ['改进', r.next]].map(([label, text]) => element('p', '', element('strong', '', label + '　'), text)),
     link('原型记录全文（Markdown）', r.record));
   if (r.footage) {
-    const films = r.footage.map(file => link(file.slice(title.length + 1, -4), file));
+    const films = r.footage.map(file => {
+      const name = file.slice(title.length + 1, -4);
+      const label = r.previousScore && {'实操':'优化前实操', '触屏模拟':'优化前触屏', '同屏对比':'上轮同屏'}[name];
+      return link(label || name, file);
+    });
     details.append(element('div', 'actions footage', element('strong', '', '本机录屏'), ...films));
   }
   const card = element('article', '', head, actions(links), details);
