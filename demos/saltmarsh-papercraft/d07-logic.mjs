@@ -155,6 +155,345 @@ export function clampOrbit(orbitAz, orbitEl) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Fold-piece spring machine
+//
+// Every hinged paper flap is a closed-form, dt-independent response: the plan
+// is a pure function of (from, to, size class, time since the plan started), so
+// 1/30s and 1/240s frames produce the same curve with no integration drift.
+//
+// Opening: RISE (monotonic, lands with velocity) -> overshoot -> decaying
+// FLUTTER (2.5 cycles) -> MICRO-FLUTTER (2 tiny cycles) -> settle.
+// Closing: soft accelerating FALL -> page SLAM -> 2 rebounds -> settle.
+// ---------------------------------------------------------------------------
+export const FOLD_CLASS_SCALE = Object.freeze({ large: 0.88, small: 1.14 });
+
+export const FOLD_TUNING = Object.freeze({
+  riseSec: 0.25,
+  baseFlutterHz: 5.5,
+  overshoot: 0.16,
+  flutterDecayPerSec: 2.2,
+  flutterCycles: 2.5,
+  flutterFadeCycles: 0.75,
+  microFlutterHz: 11,
+  microFlutterCycles: 2,
+  microFlutterAmp: 0.008,
+  fallSec: 0.32,
+  reboundHz: 3.6,
+  rebound1: 0.026,
+  rebound2: 0.012,
+  nestedLagSec: 0.075,
+  latchUp: 0.30,
+  latchDown: 0.22,
+  holdMax: 1.25,
+  holdNudge: 0.05,
+});
+
+export const FOLD_EVENT = Object.freeze({
+  RISE: 1, LOCK: 2, SETTLE: 4, FALL: 8, SLAM: 16, REBOUND1: 32, REBOUND2: 64,
+});
+
+export const FOLD_EVENT_KINDS = Object.freeze({
+  1: 'rise', 2: 'lock', 4: 'settle', 8: 'fall', 16: 'slam', 32: 'rebound1', 64: 'rebound2',
+});
+
+export const FOLD_PIECE_IDS = Object.freeze(['wing', 'neck']);
+
+// The rise curve is a(u) = (3-k)u^2 + (k-2)u^3 with a(0)=0, a'(0)=0, a(1)=1 and
+// a'(1)=k. k is the flutter's initial slope, so the two phases join with one
+// continuous velocity. k is class-invariant because flutterHz * riseSec is.
+const RISE_K = FOLD_TUNING.overshoot * 2 * Math.PI * FOLD_TUNING.baseFlutterHz * FOLD_TUNING.riseSec;
+const RISE_Q = 3 - RISE_K;
+const RISE_R = RISE_K - 2;
+
+export function createFoldPiece(size = 'small', lagSec = 0) {
+  return {
+    size,
+    scale: FOLD_CLASS_SCALE[size] ?? 1,
+    lagSec,
+    lagApplied: 0,
+    angle: 0,
+    velocity: 0,
+    from: 0,
+    to: 0,
+    span: 0,
+    planTarget: 0,
+    phase: 'settled',
+    clock: 0,
+    duration: 0,
+    latched: false,
+    held: false,
+    replan: false,
+    fired: 0,
+    marks: [],
+  };
+}
+
+function planFoldPiece(piece, target, lag) {
+  const scale = piece.scale;
+  piece.to = target;
+  piece.span = Math.abs(target - piece.from);
+  piece.planTarget = target;
+  piece.lagApplied = lag;
+  piece.clock = 0;
+  piece.replan = false;
+  piece.fired = 0;
+  if (piece.span < 1e-9) {
+    piece.phase = 'settled';
+    piece.angle = target;
+    piece.velocity = 0;
+    piece.duration = 0;
+    piece.marks = [];
+    return;
+  }
+  const marks = [];
+  if (target > piece.from) {
+    const rise = FOLD_TUNING.riseSec / scale;
+    const flutterEnd = FOLD_TUNING.flutterCycles / (FOLD_TUNING.baseFlutterHz * scale);
+    const microEnd = FOLD_TUNING.microFlutterCycles / (FOLD_TUNING.microFlutterHz * scale);
+    piece.phase = 'rise';
+    piece.duration = lag + rise + flutterEnd + microEnd;
+    marks.push([lag, FOLD_EVENT.RISE], [lag + rise, FOLD_EVENT.LOCK]);
+  } else {
+    const fall = FOLD_TUNING.fallSec / scale;
+    const half = 0.5 / (FOLD_TUNING.reboundHz * scale);
+    piece.phase = 'fall';
+    piece.duration = lag + fall + 2 * half;
+    marks.push([lag, FOLD_EVENT.FALL], [lag + fall, FOLD_EVENT.SLAM],
+      [lag + fall + half / 2, FOLD_EVENT.REBOUND1],
+      [lag + fall + half * 1.5, FOLD_EVENT.REBOUND2]);
+  }
+  marks.push([piece.duration, FOLD_EVENT.SETTLE]);
+  piece.marks = marks;
+}
+
+function foldPlanAngle(piece, t) {
+  if (t <= 0) return piece.from;
+  const scale = piece.scale;
+  const delta = piece.to - piece.from;
+  if (piece.phase === 'fall') {
+    const fall = FOLD_TUNING.fallSec / scale;
+    const half = 0.5 / (FOLD_TUNING.reboundHz * scale);
+    if (t <= fall) {
+      const u = t / fall;
+      return piece.from + delta * (0.4 * u + 0.6 * u * u);
+    }
+    let tau = t - fall;
+    if (tau < half) return piece.to + piece.span * FOLD_TUNING.rebound1 * Math.sin(Math.PI * tau / half);
+    tau -= half;
+    if (tau < half) return piece.to + piece.span * FOLD_TUNING.rebound2 * Math.sin(Math.PI * tau / half);
+    return piece.to;
+  }
+  const rise = FOLD_TUNING.riseSec / scale;
+  const flutterHz = FOLD_TUNING.baseFlutterHz * scale;
+  if (t <= rise) {
+    const u = t / rise;
+    return piece.from + delta * (RISE_Q * u * u + RISE_R * u * u * u);
+  }
+  let tau = t - rise;
+  const flutterEnd = FOLD_TUNING.flutterCycles / flutterHz;
+  if (tau < flutterEnd) {
+    const fadeStart = (FOLD_TUNING.flutterCycles - FOLD_TUNING.flutterFadeCycles) / flutterHz;
+    const envelope = Math.exp(-FOLD_TUNING.flutterDecayPerSec * tau)
+      * (1 - smoothstep((tau - fadeStart) / (flutterEnd - fadeStart)));
+    return piece.to + delta * FOLD_TUNING.overshoot * envelope * Math.sin(2 * Math.PI * flutterHz * tau);
+  }
+  tau -= flutterEnd;
+  const microHz = FOLD_TUNING.microFlutterHz * scale;
+  const microEnd = FOLD_TUNING.microFlutterCycles / microHz;
+  if (tau < microEnd) {
+    const window = 1 - (tau / microEnd) ** 3;
+    return piece.to + delta * FOLD_TUNING.microFlutterAmp * window * Math.sin(2 * Math.PI * microHz * tau);
+  }
+  return piece.to;
+}
+
+/** Advance one flap. Returns a bitmask of FOLD_EVENT flags crossed this step. */
+export function stepFoldPiece(piece, target, dt) {
+  if (!(dt > 0)) return 0;
+  if (piece.held) {
+    piece.velocity = 0;
+    return 0;
+  }
+  if (piece.replan || target !== piece.planTarget) {
+    const atRest = piece.phase === 'settled';
+    piece.from = piece.angle;
+    planFoldPiece(piece, target, atRest ? piece.lagSec : 0);
+  }
+  if (piece.phase === 'settled') {
+    piece.velocity = 0;
+    return 0;
+  }
+  piece.clock = Math.min(piece.clock + dt, piece.duration);
+  const next = foldPlanAngle(piece, piece.clock - piece.lagApplied);
+  piece.velocity = (next - piece.angle) / dt;
+  piece.angle = next;
+  let fired = 0;
+  for (const [at, bit] of piece.marks) {
+    if (!(piece.fired & bit) && piece.clock >= at) fired |= bit;
+  }
+  piece.fired |= fired;
+  if (piece.clock >= piece.duration) {
+    piece.phase = 'settled';
+    piece.velocity = 0;
+  }
+  return fired;
+}
+
+export function grabFoldPiece(piece, angle) {
+  piece.held = true;
+  piece.phase = 'held';
+  piece.velocity = 0;
+  piece.replan = false;
+  if (Number.isFinite(angle)) piece.angle = clamp(angle, 0, FOLD_TUNING.holdMax);
+  return piece.angle;
+}
+
+export function setFoldHoldAngle(piece, angle) {
+  if (!piece.held) return piece.angle;
+  piece.angle = clamp(angle, 0, FOLD_TUNING.holdMax);
+  piece.velocity = 0;
+  return piece.angle;
+}
+
+export function releaseFoldPiece(piece) {
+  if (!piece.held) return false;
+  piece.held = false;
+  piece.replan = true;
+  return true;
+}
+
+function snapFoldPiece(piece, target) {
+  piece.held = false;
+  piece.replan = false;
+  piece.fired = 0;
+  piece.angle = target;
+  piece.planTarget = target;
+  piece.from = target;
+  piece.to = target;
+  piece.span = 0;
+  piece.clock = 0;
+  piece.duration = 0;
+  piece.phase = 'settled';
+  piece.velocity = 0;
+  piece.marks = [];
+}
+
+// ---------------------------------------------------------------------------
+// Wind: one readable gust front travelling left -> right across the sheet.
+// ---------------------------------------------------------------------------
+export const WIND = Object.freeze({
+  speed: 5.2,
+  originX: -5.8,
+  endX: 5.8,
+  gustWidth: 1.55,
+  frontWarp: 0.35,
+  reedSwingDeg: 27,
+  wingSwingDeg: 6.5,
+  autoFirstSec: 3.2,
+  autoEverySec: 11.5,
+});
+
+const windWarp = z => WIND.frontWarp * Math.sin(z * 1.1 + 0.4);
+
+export function createWind(auto = true) {
+  return { active: false, clock: 0, auto: Boolean(auto), autoIn: WIND.autoFirstSec };
+}
+
+export function triggerWind(wind) {
+  if (wind.active) return false;
+  wind.active = true;
+  wind.clock = 0;
+  wind.autoIn = WIND.autoEverySec;
+  return true;
+}
+
+export function windFrontX(wind) {
+  return wind.active ? WIND.originX + WIND.speed * wind.clock : null;
+}
+
+export function windSweepSec() {
+  return (WIND.endX - WIND.originX) / WIND.speed;
+}
+
+/** 0..1 gust strength at a sheet position; peaks when the front passes x. */
+export function gustAt(wind, x, z) {
+  if (!wind.active) return 0;
+  const front = WIND.originX + WIND.speed * wind.clock + windWarp(z);
+  const d = (x - front) / WIND.gustWidth;
+  return Math.exp(-d * d);
+}
+
+export function computeReedWindSwingDeg(wind, cluster) {
+  return WIND.reedSwingDeg * gustAt(wind, cluster.x, cluster.z);
+}
+
+export function computeWingWindSwingDeg(wind) {
+  return WIND.wingSwingDeg * gustAt(wind, HERO_POS[0], HERO_POS[1]);
+}
+
+/** Advance the gust clock by dt and report the front x before and after the step. */
+export function advanceWind(wind, dt) {
+  if (!wind.active || !(dt > 0)) return { before: null, after: null };
+  const before = WIND.originX + WIND.speed * wind.clock;
+  wind.clock += dt;
+  const after = WIND.originX + WIND.speed * wind.clock;
+  if (after >= WIND.endX + WIND.gustWidth * 2.5) wind.active = false;
+  return { before, after };
+}
+
+/** Seconds after the gust starts at which a sheet position feels its peak. */
+export function windPeakTimeSec(x, z) {
+  return (x - windWarp(z) - WIND.originX) / WIND.speed;
+}
+
+// ---------------------------------------------------------------------------
+// Tilt-shift depth of field: a horizontal focal band, zero blur inside it.
+// ---------------------------------------------------------------------------
+export const TILT_SHIFT = Object.freeze({
+  bandHalf: 0.085,
+  // Screen-height units below which a flap is still inside the band; keeps the
+  // shader's in-band early-out from tripping over float noise at the boundary.
+  bandEpsilon: 1e-9,
+  falloff: 0.40,
+  maxRadius: 0.0165,
+  taps: 32,
+  goldenAngle: 2.399963229728653,
+  focusMin: 0.30,
+  focusMax: 0.70,
+});
+
+export function parseDofEnabled(querySearch = '') {
+  const value = (new URLSearchParams(querySearch).get('dof') ?? '').trim().toLowerCase();
+  return !(value === '0' || value === 'false' || value === 'off' || value === 'no');
+}
+
+export function clampFocusY(y) {
+  return clamp(y, TILT_SHIFT.focusMin, TILT_SHIFT.focusMax);
+}
+
+/** Blur radius in screen-height units; exactly 0 inside the focal band. */
+export function computeTiltShiftRadius(yNorm, focusY) {
+  const distance = Math.abs(yNorm - focusY) - TILT_SHIFT.bandHalf;
+  if (distance <= TILT_SHIFT.bandEpsilon) return 0;
+  return TILT_SHIFT.maxRadius * Math.pow(Math.min(1, distance / TILT_SHIFT.falloff), 1.35);
+}
+
+// ---------------------------------------------------------------------------
+// Position-seeded paper pitch: the same spot always sounds the same.
+// ---------------------------------------------------------------------------
+export function paperEventPitch(kind, x, z) {
+  let hash = 2166136261;
+  for (const character of String(kind)) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  const qx = Math.round((Number(x) || 0) * 1000);
+  const qz = Math.round((Number(z) || 0) * 1000);
+  hash = (Math.imul(qx, 374761393) + Math.imul(qz, 668265263) + hash) | 0;
+  hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+  hash ^= hash >>> 16;
+  const unit = (hash >>> 0) / 4294967296;
+  return Math.pow(2, ((unit * 2 - 1) * 700) / 1200);
+}
+
 /** Call from orbit input to clamp offsets and cancel an ongoing recenter. */
 export function setOrbitOffset(state, orbitAz, orbitEl) {
   Object.assign(state, clampOrbit(orbitAz, orbitEl));
@@ -186,11 +525,21 @@ export function createD07State(querySearch = '', systemReducedMotion = false) {
   const foldNorm = desiredFoldNorm(distanceToHeron(player.x, player.z));
   const viewTarget = params.get('view') === 'shore' ? 1 : 0;
   const motionParam = (params.get('reducedMotion') ?? '').trim().toLowerCase();
+  const reducedMotion = Boolean(systemReducedMotion) || motionParam === '1' || motionParam === 'true';
+  const pieces = {
+    wing: createFoldPiece('small', 0),
+    neck: createFoldPiece('large', FOLD_TUNING.nestedLagSec),
+  };
+  for (const id of FOLD_PIECE_IDS) {
+    const piece = pieces[id];
+    piece.latched = foldNorm >= FOLD_TUNING.latchUp;
+    snapFoldPiece(piece, piece.latched ? 1 : 0);
+  }
   return {
     player,
     target: null,
     keys: new Set(),
-    reducedMotion: Boolean(systemReducedMotion) || motionParam === '1' || motionParam === 'true',
+    reducedMotion,
     foldNorm,
     foldVelocity: 0,
     viewTarget,
@@ -198,12 +547,98 @@ export function createD07State(querySearch = '', systemReducedMotion = false) {
     orbitAz: 0,
     orbitEl: 0,
     orbitResetting: false,
+    pieces,
+    foldHold: null,
+    foldEvents: [],
+    // Ambient gusts are motion; reduced-motion users only ever get the one they ask for.
+    wind: createWind(params.get('wind') !== '0' && !reducedMotion),
     // Internal simulation memory is per-state; no shared mutable state.
     _foldRate: 0,
     _walkedSinceStep: 0,
     _bloomArmed: computeHeronKinematics(foldNorm).baseDeg < 40,
     _bloomPending: false,
   };
+}
+
+function updateFoldLatches(state) {
+  const fold = state.foldNorm;
+  for (const id of FOLD_PIECE_IDS) {
+    const piece = state.pieces[id];
+    if (!piece.latched && fold >= FOLD_TUNING.latchUp) piece.latched = true;
+    else if (piece.latched && fold <= FOLD_TUNING.latchDown) piece.latched = false;
+  }
+}
+
+function pushFoldEvents(state, piece, fired) {
+  // The pitch seed is where the traveler is heading, so the same click always sounds the same
+  // even though the flap fires on whichever frame the hinge crosses its latch.
+  const seed = state.target ?? state.player;
+  for (const bit of Object.keys(FOLD_EVENT_KINDS)) {
+    if (fired & Number(bit)) {
+      state.foldEvents.push({
+        piece,
+        kind: FOLD_EVENT_KINDS[bit],
+        x: seed.x,
+        z: seed.z,
+      });
+    }
+  }
+}
+
+function stepWind(state, dt) {
+  const wind = state.wind;
+  if (!wind.active) {
+    if (!wind.auto) return;
+    wind.autoIn -= dt;
+    if (wind.autoIn > 0) return;
+    triggerWind(wind);
+    state.foldEvents.push({ piece: 'wind', kind: 'gust', x: 0, z: 0 });
+    return;
+  }
+  const { before, after } = advanceWind(wind, dt);
+  for (const cluster of REED_CLUSTERS) {
+    if (cluster.kind === 'horizon') continue;
+    const warp = windWarp(cluster.z);
+    if (before + warp < cluster.x && after + warp >= cluster.x) {
+      state.foldEvents.push({ piece: 'reed', kind: 'reed', x: cluster.x, z: cluster.z });
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Hand-held folds: drag parks a flap at any angle, release lets the spring take over.
+// ---------------------------------------------------------------------------
+export function grabFold(state, pieceId = 'wing', angle) {
+  const piece = state.pieces[pieceId];
+  if (!piece) return null;
+  state.foldHold = pieceId;
+  return grabFoldPiece(piece, angle === undefined ? piece.angle : angle);
+}
+
+export function setFoldHold(state, angle) {
+  if (!state.foldHold) return null;
+  return setFoldHoldAngle(state.pieces[state.foldHold], angle);
+}
+
+export function nudgeFoldHold(state, steps) {
+  if (!state.foldHold) return null;
+  const piece = state.pieces[state.foldHold];
+  return setFoldHoldAngle(piece, piece.angle + steps * FOLD_TUNING.holdNudge);
+}
+
+export function releaseFold(state) {
+  if (!state.foldHold) return false;
+  const piece = state.pieces[state.foldHold];
+  state.foldHold = null;
+  return releaseFoldPiece(piece);
+}
+
+export function toggleFoldHold(state, pieceId = 'wing') {
+  if (state.foldHold) {
+    releaseFold(state);
+    return { held: false, angle: state.pieces[pieceId].angle };
+  }
+  return { held: true, angle: grabFold(state, pieceId) };
 }
 
 function updateFold(state, nextFold) {
@@ -266,6 +701,18 @@ export function handleKeyDown(state, key, {
   if (normalized === 'v' && !repeat) {
     toggleView(state);
     return { handled: true, action: 'toggleView' };
+  }
+  if (normalized === 'f' && !repeat) {
+    toggleFoldHold(state, 'wing');
+    return { handled: true, action: 'toggleFoldHold' };
+  }
+  if (normalized === 'g' && !repeat) {
+    const started = triggerWind(state.wind);
+    return { handled: true, action: 'triggerWind', started };
+  }
+  if (state.foldHold && (normalized === '[' || normalized === ']')) {
+    nudgeFoldHold(state, normalized === ']' ? 1 : -1);
+    return { handled: true, action: 'nudgeFoldHold' };
   }
   if (MOVE_KEYS.has(normalized)) {
     state.keys.add(normalized);
@@ -392,6 +839,21 @@ export function stepState(state, dt, cameraAzimuth = CAMERA_VIEWS.path.azimuth) 
       state.orbitEl = state.reducedMotion ? 0 : dampTo(state.orbitEl, 0, 8, delta);
       if (state.orbitAz === 0 && state.orbitEl === 0) state.orbitResetting = false;
     }
+
+    // Nested flaps latch off the base hinge, then run their own spring machine.
+    state.foldEvents.length = 0;
+    updateFoldLatches(state);
+    for (const id of FOLD_PIECE_IDS) {
+      const piece = state.pieces[id];
+      const target = piece.latched ? 1 : 0;
+      if (state.reducedMotion && !piece.held) {
+        snapFoldPiece(piece, target);
+        continue;
+      }
+      const fired = stepFoldPiece(piece, target, delta);
+      if (fired) pushFoldEvents(state, id, fired);
+    }
+    stepWind(state, delta);
   }
   Object.assign(state, clampOrbit(state.orbitAz, state.orbitEl));
   const bloomTriggered = state._bloomPending;

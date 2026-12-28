@@ -483,11 +483,23 @@ function drawScene(frame) {
     }
     ctx.globalAlpha = 1;
   }
-  for (let i = 0; i < 4; i++) {
-    const x = [160, 475, 850, 1130][i] + Math.sin(t * 0.045 + i * 2) * 45;
-    const y = [150, 210, 180, 310][i] + Math.sin(t * 0.08 + i) * 8;
-    ctx.drawImage(mistSprite, x - 220, y - 48, 440, 96);
+  // 3-layer volumetric fog: far (slow, faint), mid, near (fast, opaque).
+  // Speed ratio ≥1:2:4, far layer never reveals near-shore details.
+  const fogLayers = [
+    { y: 150, speed: 0.02, opacity: 0.3, scale: 1.2 },  // far: slow, faint
+    { y: 210, speed: 0.045, opacity: 0.5, scale: 1.0 }, // mid
+    { y: 310, speed: 0.09, opacity: 0.7, scale: 0.8 },  // near: fast, opaque
+  ];
+  for (const layer of fogLayers) {
+    const drift = Math.sin(t * layer.speed) * 60;
+    for (let i = 0; i < 3; i++) {
+      const x = [160, 640, 1050][i] + drift + Math.sin(t * layer.speed * 2 + i * 1.7) * 30;
+      const y = layer.y + Math.sin(t * layer.speed * 1.5 + i) * 12;
+      ctx.globalAlpha = layer.opacity;
+      ctx.drawImage(mistSprite, x - 220 * layer.scale, y - 48 * layer.scale, 440 * layer.scale, 96 * layer.scale);
+    }
   }
+  ctx.globalAlpha = 1;
   ctx.restore();
 }
 

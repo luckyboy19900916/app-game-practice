@@ -3,10 +3,14 @@
  * Palette: F-Lydian sunlit coastal paper craft (F4..E6)
  * Features:
  *  - Subtle coastal saltmarsh wind & reed whisper ambience
+ *  - F-Lydian paper-harmonium pad on the music bus that opens up as the pop-up unfolds
  *  - Continuous rag-paper crease/unfold Foley smoothly linked to angular fold velocity (silent when still!)
  *  - Organic hinge-milestone micro-crease snaps during opening/closing
+ *  - Per-event synthesized paper voices for every fold event (rise / lock / settle / fall / slam /
+ *    rebounds / reed rustle / gust sweep), pitched from the sheet position that produced them
+ *  - Generative F-Lydian music-box layer on the music bus, scheduled ahead on the audio clock
  *  - Multi-variant soft cedar boardwalk & dry cotton-paper footsteps
- *  - Gentle F-Lydian origami bloom chime once at full bloom
+ *  - Gentle F-Lydian origami bloom chime once at full bloom (ducks the music bus)
  *  - Tactile refined camera shutter click on view toggle + soft off-paper linen-desk tap
  */
 
@@ -25,6 +29,21 @@ export const SOUNDSCAPE_SPEC = Object.freeze({
     paperFiberBaseHz: 1350,
     paperCrinkleBaseHz: 3750,
   }),
+  foldEventVoices: Object.freeze(['rise', 'lock', 'settle', 'fall', 'slam', 'rebound1', 'rebound2', 'reed', 'gust']),
+  musicBox: Object.freeze({ lookaheadSec: 0.35, maxNotesPerCall: 3, seed: 70719 + 101 }),
+});
+
+// One synthesized paper voice per fold-event kind. Frequencies are multiplied by the
+// position-seeded pitch ratio the demo supplies, so the same spot always sounds the same.
+const FOLD_EVENT_VOICES = Object.freeze({
+  rise: { noiseType: 'white', hpHz: 700, bpHz: 1150, bpTo: 2700, q: 1.6, attack: 0.03, peak: 0.055, hold: 0.05, decay: 0.05, duration: 0.34, toneType: 'triangle', toneHz: 310, tonePeak: 0.012, toneDecay: 0.08 },
+  lock: { noiseType: 'white', hpHz: 1500, bpHz: 3600, q: 2.8, attack: 0.002, peak: 0.075, hold: 0, decay: 0.016, duration: 0.14, toneType: 'triangle', toneHz: 540, tonePeak: 0.03, toneDecay: 0.03 },
+  settle: { noiseType: 'pink', hpHz: 600, bpHz: 1750, q: 1.4, attack: 0.02, peak: 0.03, hold: 0, decay: 0.06, duration: 0.3 },
+  fall: { noiseType: 'white', hpHz: 600, bpHz: 2500, bpTo: 950, q: 1.5, attack: 0.02, peak: 0.05, hold: 0.03, decay: 0.06, duration: 0.34 },
+  slam: { noiseType: 'brown', hpHz: 120, bpHz: 320, q: 1.1, attack: 0.003, peak: 0.13, hold: 0, decay: 0.035, duration: 0.24, toneType: 'sine', toneHz: 96, toneTo: 58, tonePeak: 0.085, toneDecay: 0.045 },
+  rebound1: { noiseType: 'white', hpHz: 1100, bpHz: 2300, q: 2.2, attack: 0.002, peak: 0.045, hold: 0, decay: 0.014, duration: 0.12, toneType: 'triangle', toneHz: 330, tonePeak: 0.022, toneDecay: 0.02 },
+  rebound2: { noiseType: 'white', hpHz: 1300, bpHz: 2700, q: 2.2, attack: 0.002, peak: 0.03, hold: 0, decay: 0.012, duration: 0.1, toneType: 'triangle', toneHz: 390, tonePeak: 0.015, toneDecay: 0.018 },
+  reed: { noiseType: 'pink', hpHz: 900, bpHz: 2400, bpTo: 3100, q: 1.8, attack: 0.06, peak: 0.05, hold: 0.08, decay: 0.09, duration: 0.5 },
 });
 
 function createPanner(ctx, pan = 0) {
@@ -46,6 +65,12 @@ export function createPapercraftSoundscape(audioEngine, options = {}) {
   let lastBloomTime = -Infinity;
   let unsubUnlock = null;
   let nodes = null;
+
+  // Per-event paper voices and the generative music box keep their own deterministic state.
+  const eventLog = [];
+  const musicRng = createSeededRng(SOUNDSCAPE_SPEC.musicBox.seed);
+  let nextMusicTime = 0;
+  let musicNotes = 0;
 
   // Hinge milestones that emit delicate paper-crease micro-snaps when crossed smoothly
   const creaseMilestones = [0.24, 0.56, 0.82];
@@ -196,6 +221,176 @@ export function createPapercraftSoundscape(audioEngine, options = {}) {
     }),
   });
 
+  /**
+   * One synthesized paper voice: a filtered noise brush plus an optional card-resonance tone.
+   * Every kind of fold event gets its own entry in FOLD_EVENT_VOICES, so rise, lock, settle,
+   * slam and the two rebounds are distinguishable by ear and by measurement.
+   */
+  function paperVoice(busNode, now, voice, pitch, pan) {
+    const ctx = audioEngine.getContext();
+    const panner = createPanner(ctx, pan);
+    panner.connect(busNode);
+
+    const noiseBuf = audioEngine.getNoiseBuffer(voice.noiseType, { durationSec: 2.0, seed: SOUNDSCAPE_SPEC.noiseSeed + 61 });
+    if (noiseBuf) {
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      src.loop = true;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(voice.hpHz, now);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      const centerHz = clamp(voice.bpHz * pitch, 60, 9000);
+      bp.frequency.setValueAtTime(centerHz, now);
+      bp.Q.setValueAtTime(voice.q, now);
+      if (voice.bpTo) bp.frequency.linearRampToValueAtTime(clamp(voice.bpTo * pitch, 60, 9000), now + voice.duration * 0.8);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(voice.peak, now + voice.attack);
+      g.gain.setValueAtTime(voice.peak, now + voice.attack + voice.hold);
+      g.gain.setTargetAtTime(0.0001, now + voice.attack + voice.hold, voice.decay);
+
+      src.connect(hp);
+      hp.connect(bp);
+      bp.connect(g);
+      g.connect(panner);
+      src.start(now, (centerHz % 1000) / 1000);
+      src.stop(now + voice.duration);
+    }
+
+    if (voice.toneType && voice.toneHz > 0) {
+      const osc = ctx.createOscillator();
+      osc.type = voice.toneType;
+      const toneHz = clamp(voice.toneHz * pitch, 30, 6000);
+      osc.frequency.setValueAtTime(toneHz, now);
+      if (voice.toneTo) osc.frequency.linearRampToValueAtTime(clamp(voice.toneTo * pitch, 30, 6000), now + voice.duration * 0.6);
+
+      const og = ctx.createGain();
+      og.gain.setValueAtTime(0.0001, now);
+      og.gain.linearRampToValueAtTime(voice.tonePeak, now + 0.004);
+      og.gain.setTargetAtTime(0.0001, now + 0.008, voice.toneDecay);
+
+      osc.connect(og);
+      og.connect(panner);
+      osc.start(now);
+      osc.stop(now + voice.duration);
+    }
+  }
+
+  /**
+   * Play the synthesized voice for one fold event emitted by the simulation.
+   * `pitch` comes from the demo's position seed, so the same sheet spot repeats its pitch.
+   */
+  function playFoldEvent(event = {}) {
+    const kind = String(event.kind || '');
+    const pitch = Number.isFinite(event.pitch) ? clamp(event.pitch, 0.5, 2) : 1;
+    const pan = clamp(Number(event.pan) || 0, -0.85, 0.85);
+    const ctx = audioEngine.getContext();
+    eventLog.push({ kind, pitch, pan, time: ctx ? ctx.currentTime : 0, played: false });
+    if (eventLog.length > 64) eventLog.shift();
+
+    if (!audioEngine.isReady() || audioEngine.isMuted()) return false;
+    const busName = kind === 'gust' || kind === 'reed' ? 'ambience' : 'sfx';
+    const busNode = audioEngine.getBus(busName);
+    if (!ctx || !busNode) return false;
+    const now = ctx.currentTime;
+
+    if (kind === 'gust') {
+      // One wind sweep: the gust front crosses the sheet left -> right, so the whoosh pans with it.
+      const panner = createPanner(ctx, -0.8);
+      panner.connect(busNode);
+      if (panner.pan) {
+        panner.pan.setValueAtTime(-0.8, now);
+        panner.pan.linearRampToValueAtTime(0.8, now + 2.4);
+      }
+      const gustBuf = audioEngine.getNoiseBuffer('pink', { durationSec: 4.5, seed: SOUNDSCAPE_SPEC.noiseSeed + 71 });
+      if (gustBuf) {
+        const src = ctx.createBufferSource();
+        src.buffer = gustBuf;
+        src.loop = true;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.setValueAtTime(0.9, now);
+        bp.frequency.setValueAtTime(420, now);
+        bp.frequency.linearRampToValueAtTime(1500, now + 1.1);
+        bp.frequency.linearRampToValueAtTime(520, now + 2.5);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.16, now + 0.7);
+        g.gain.setTargetAtTime(0.0001, now + 1.3, 0.45);
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(panner);
+        src.start(now);
+        src.stop(now + 3.4);
+      }
+      eventLog[eventLog.length - 1].played = true;
+      return true;
+    }
+
+    const voice = FOLD_EVENT_VOICES[kind];
+    if (!voice) return false;
+    paperVoice(busNode, now, voice, pitch, pan);
+    eventLog[eventLog.length - 1].played = true;
+    return true;
+  }
+
+  /** One generative F-Lydian music-box note: sine fundamental + triangle octave, no harsh waves. */
+  function playMusicBoxNote(at, openness) {
+    const ctx = audioEngine.getContext();
+    const busNode = audioEngine.getBus('music');
+    if (!ctx || !busNode) return false;
+    const scale = SOUNDSCAPE_SPEC.scaleMidi;
+    const hz = midiToHz(scale[Math.floor(musicRng() * scale.length)]);
+    const panner = createPanner(ctx, (musicRng() * 2 - 1) * 0.6);
+    panner.connect(busNode);
+
+    const fund = ctx.createOscillator();
+    fund.type = 'sine';
+    fund.frequency.setValueAtTime(hz, at);
+    const overtone = ctx.createOscillator();
+    overtone.type = 'triangle';
+    overtone.frequency.setValueAtTime(hz * 2, at);
+
+    const fg = ctx.createGain();
+    fg.gain.setValueAtTime(0.0001, at);
+    fg.gain.linearRampToValueAtTime(0.02 + 0.032 * openness, at + 0.006);
+    fg.gain.setTargetAtTime(0.0001, at + 0.02, 0.36);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.0001, at);
+    og.gain.linearRampToValueAtTime(0.006 + 0.01 * openness, at + 0.004);
+    og.gain.setTargetAtTime(0.0001, at + 0.012, 0.11);
+
+    fund.connect(fg);
+    overtone.connect(og);
+    fg.connect(panner);
+    og.connect(panner);
+    fund.start(at);
+    overtone.start(at);
+    fund.stop(at + 1.6);
+    overtone.stop(at + 0.6);
+    musicNotes++;
+    return true;
+  }
+
+  /** Schedule music-box notes ahead on the audio clock; no timers, driven by updateFold calls. */
+  function scheduleMusic(now, angle) {
+    if (!nodes) return;
+    const openness = clamp(angle, 0, 1);
+    if (nextMusicTime < now) nextMusicTime = now + 0.06;
+    for (let scheduled = 0;
+      scheduled < SOUNDSCAPE_SPEC.musicBox.maxNotesPerCall && nextMusicTime < now + SOUNDSCAPE_SPEC.musicBox.lookaheadSec;
+      scheduled++) {
+      // A folded sheet only lets a few notes through; an open pop-up lets the phrase bloom.
+      if (musicRng() < 0.3 + 0.7 * openness) playMusicBoxNote(nextMusicTime, openness);
+      nextMusicTime += (1.25 - 0.6 * openness) * (0.82 + musicRng() * 0.36);
+    }
+  }
+
   function buildContinuousGraph() {
     if (nodes || disposed) return;
     const ctx = audioEngine.getContext();
@@ -289,6 +484,45 @@ export function createPapercraftSoundscape(audioEngine, options = {}) {
     windLfo.start(now);
     paperSrc.start(now);
 
+    // 3. F-Lydian paper-harmonium pad (routed strictly to music bus; opens up as the pop-up unfolds)
+    const padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.setValueAtTime(520, now);
+    padFilter.Q.setValueAtTime(0.7, now);
+
+    const padGain = ctx.createGain();
+    padGain.gain.setValueAtTime(0.0001, now);
+    padFilter.connect(padGain);
+    audioEngine.connectToBus(padGain, 'music');
+
+    // F3 + C4 + G4: open sus2 voicing, airy like cut paper (no third, no tension)
+    const padVoiceSpecs = [
+      { midi: 53, type: 'sine', detune: -4, level: 0.4 },
+      { midi: 60, type: 'triangle', detune: 5, level: 0.25 },
+      { midi: 67, type: 'sine', detune: -6, level: 0.2 },
+    ];
+    const padOscs = padVoiceSpecs.map((spec) => {
+      const osc = ctx.createOscillator();
+      osc.type = spec.type;
+      osc.frequency.setValueAtTime(midiToHz(spec.midi), now);
+      osc.detune.setValueAtTime(spec.detune, now);
+      const vg = ctx.createGain();
+      vg.gain.setValueAtTime(spec.level, now);
+      osc.connect(vg);
+      vg.connect(padFilter);
+      osc.start(now);
+      return osc;
+    });
+
+    const padLfo = ctx.createOscillator();
+    padLfo.type = 'sine';
+    padLfo.frequency.setValueAtTime(0.1, now);
+    const padLfoDepth = ctx.createGain();
+    padLfoDepth.gain.setValueAtTime(70, now);
+    padLfo.connect(padLfoDepth);
+    padLfoDepth.connect(padFilter.frequency);
+    padLfo.start(now);
+
     nodes = {
       ambGain,
       windSrc,
@@ -298,9 +532,14 @@ export function createPapercraftSoundscape(audioEngine, options = {}) {
       crinkleBp,
       foldGain,
       foldPanner,
+      padGain,
+      padFilter,
+      padOscs,
+      padLfo,
     };
 
     rampParam(ambGain.gain, 0.24, 0.45, { now });
+    rampParam(padGain.gain, 0.07, 0.8, { now });
   }
 
   function start() {
@@ -329,8 +568,9 @@ export function createPapercraftSoundscape(audioEngine, options = {}) {
     if (ctx) {
       rampParam(old.ambGain.gain, 0, 0.1, { mode: 'linear', now });
       rampParam(old.foldGain.gain, 0, 0.05, { mode: 'linear', now });
-      const stopAt = now + 0.14;
-      for (const s of [old.windSrc, old.windLfo, old.paperSrc]) {
+      rampParam(old.padGain.gain, 0, 0.14, { mode: 'linear', now });
+      const stopAt = now + 0.2;
+      for (const s of [old.windSrc, old.windLfo, old.paperSrc, old.padLfo, ...old.padOscs]) {
         try {
           s.stop(stopAt);
         } catch {
@@ -385,6 +625,10 @@ export function createPapercraftSoundscape(audioEngine, options = {}) {
     if (nodes.foldPanner.pan) {
       rampParam(nodes.foldPanner.pan, clamp(pan, -0.85, 0.85), 0.05, { now });
     }
+    // Harmony opens with the page: a flat folded sheet is nearly closed, a standing pop-up is bright
+    rampParam(nodes.padFilter.frequency, 430 + angle * 720, 0.12, { now });
+    rampParam(nodes.padGain.gain, 0.05 + angle * 0.045, 0.12, { now });
+    scheduleMusic(now, angle);
     return targetGain;
   }
 
@@ -406,6 +650,9 @@ export function createPapercraftSoundscape(audioEngine, options = {}) {
 
     // Soft paper-wing settle breath
     creaseSnapFoley.trigger({ opening: true, intensity: 0.45, pan, ignoreCooldown: true });
+
+    // The chime is the loudest transient in the piece: let the music bed breathe under it.
+    audioEngine.duckMusic({ depthDb: -5, attackSec: 0.02, holdSec: 0.3, releaseSec: 0.6 });
 
     // Delicate F-Lydian celesta/music-box bloom: F5 -> A5 -> C6 -> E6
     const notes = [77, 81, 84, 88];
@@ -510,8 +757,15 @@ export function createPapercraftSoundscape(audioEngine, options = {}) {
     playBloomChime,
     playCameraToggle,
     playOffPaperTap,
+    playFoldEvent,
     playPaperCrease: (opts = {}) => creaseSnapFoley.trigger(opts),
-    getState: () => ({ running, angleNorm: lastAngleNorm, velocity: lastVelocity }),
+    getState: () => ({
+      running,
+      angleNorm: lastAngleNorm,
+      velocity: lastVelocity,
+      musicNotes,
+      events: eventLog.slice(-32),
+    }),
     dispose,
   };
 }

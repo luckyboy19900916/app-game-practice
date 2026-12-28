@@ -3,17 +3,26 @@ import { parseSplatBuffer, createDepthSorter, createOrbitCamera, computeViewMatr
 import { splatVertex, splatFragment, fullscreenVertex, backdropFragment, pixelFragment } from './shaders.mjs';
 import { createAudioEngine } from '../../shared/audio-engine.js';
 import { createFeelEngine, createCornerControls } from '../../shared/feel-engine.js';
-import { createTideWeatherSoundscape } from '../../shared/soundscapes/d08-d13-tide-weather.js';
+import { createEntryGate } from '../../shared/entry-gate.js';
+import { createCairnSplatSoundscape } from '../../shared/soundscapes/d12-cairn-splat.js';
 
 const root = document.querySelector('#stage-root'), canvas = document.querySelector('#splat-canvas');
 const loading = document.querySelector('#loading'), playButton = document.querySelector('#play-toggle');
 const modeButtons = document.querySelectorAll('button[data-mode]'), presetButtons = document.querySelectorAll('button[data-preset]');
 const query = parseQueryParams(location.search);
-const audioEngine = createAudioEngine({ initialMuted: true, volumes: { master: 0.5, ambience: 0.35, music: 0.3, ui: 0.4 } });
+const audioEngine = createAudioEngine({ volumes: { master: 0.5, ambience: 0.35, music: 0.3, ui: 0.4 } });
 // Leave absent URL override undefined so OS reduced-motion remains live.
 const feelEngine = createFeelEngine(query.reducedMotion ? { initialReducedMotion: true } : {});
-const soundscape = createTideWeatherSoundscape(audioEngine, { initialPhase: 0.85 });
+const soundscape = createCairnSplatSoundscape(audioEngine);
 soundscape.start();
+createEntryGate({
+  audioEngine,
+  enabled: new URLSearchParams(location.search).get('gate') !== '0',
+  isReducedMotion: () => feelEngine.isReducedMotion(),
+  label: '进入',
+  hint: '点击任意处 · 开启声音',
+  ariaLabel: '进入岬角石冢并开启声音',
+});
 const camera = createOrbitCamera(query), desired = createOrbitCamera(query);
 let mode = query.mode, preset = query.preset, paused = query.still, reducedMotion = feelEngine.isReducedMotion();
 let scene = null, renderer = null, ready = false, frameId = 0, lastTime = 0, dirty = true, sortDirty = true, contextLost = false, disposed = false;
@@ -44,7 +53,7 @@ function snapCamera() {
 }
 function setMode(value) {
   if (value !== 'smooth' && value !== 'pixel') return false;
-  mode = value; syncUI(); soundscape.playScrubTick(value === 'pixel' ? 0.7 : 0.3); invalidate(); return true;
+  mode = value; syncUI(); soundscape.playModeSwitch(value); invalidate(); return true;
 }
 function setPreset(name) {
   if (!Object.hasOwn(CAMERA_PRESETS, name)) return false;
@@ -53,7 +62,7 @@ function setPreset(name) {
   desired.pitch = p.pitch; desired.distance = p.distance;
   for (let i=0;i<3;i++) desired.target[i] = p.target[i];
   if (reducedMotion) snapCamera();
-  syncUI(); soundscape.playScrubTick(Object.keys(CAMERA_PRESETS).indexOf(name)/3); invalidate(true); return true;
+  syncUI(); soundscape.playPresetTick(Object.keys(CAMERA_PRESETS).indexOf(name), Object.keys(CAMERA_PRESETS).length); invalidate(true); return true;
 }
 function clampTarget() {
   const center = scene?.bounds.center || CAMERA_PRESETS.overview.target, radius = scene?.bounds.radius || 3;
@@ -216,6 +225,7 @@ function frame(time) {
     if (delta!==0) { camera.target[i]=Math.abs(delta)<1e-5?desired.target[i]:camera.target[i]+delta*damping; moving=true; }
   }
   if (moving) { dirty=true; sortDirty=true; }
+  soundscape.updateView(camera.distance);
   try {
     if (dirty) {
       renderer.draw(); dirty=false;

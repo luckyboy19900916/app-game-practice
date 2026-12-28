@@ -350,3 +350,96 @@ export function createDiveStateMachine({
 
   return Object.freeze({ state: view, getState: () => view, cross, toggleFocus, update, reset });
 }
+
+// ---------------------------------------------------------------------------
+// Shared render constants. The shader interpolates these exact numbers, so the
+// Node suite can assert the same behaviour the GPU draws.
+// ---------------------------------------------------------------------------
+
+/** Shader ripple expansion: `radius = age * RIPPLE_SPEED`. */
+export const RIPPLE_SPEED = 0.075;
+
+/** `?world=` accepts the original short's names as aliases of the two worlds. */
+export function normalizeWorldId(value) {
+  if (value === 'lantern' || value === 'market') return 'lantern';
+  if (value === 'rain' || value === 'harbor' || value === 'harbour') return 'rain';
+  return 'rain';
+}
+
+/** Frozen QA instants that are not part of the dive's own phase table. */
+export const QA_PHASE_SEQ = Object.freeze({ reflect: 0.58 });
+
+/**
+ * The leviathan exists only in the reflection layer. It is gated twice: it
+ * cannot appear until the dive is past its half-way point, and it cannot
+ * survive the camera leaving the water, so a shore camera never frames it.
+ */
+export const BEAST_ENTER = Object.freeze([0.46, 0.54]);
+export const BEAST_DEPTH = Object.freeze([0.45, 0.85]);
+export function beastVisibility(seq = 0, diveDepth = 0) {
+  return smoothRamp(BEAST_ENTER[0], BEAST_ENTER[1], seq) * smoothRamp(BEAST_DEPTH[0], BEAST_DEPTH[1], diveDepth);
+}
+
+// ---------------------------------------------------------------------------
+// Page fold. The reflection layer turns over like a sheet of paper; the fold
+// can be parked anywhere by a drag and springs to the nearest endpoint on
+// release. The spring is the closed-form critically damped response with zero
+// initial velocity, so it is monotone: it never overshoots and never jumps.
+// ---------------------------------------------------------------------------
+export const FOLD_SEQ_START = PHASE_EDGES[3];
+export const FOLD_SEQ_END = PHASE_EDGES[4];
+export const FOLD_OMEGA = 22;
+export const FOLD_SETTLE_SEC = 0.45;
+
+export function createFoldSpring(initial = 0) {
+  let value = unit(initial);
+  let from = value;
+  let target = value;
+  let elapsed = 0;
+  let releasing = false;
+  return Object.freeze({
+    get value() { return value; },
+    get target() { return target; },
+    get releasing() { return releasing; },
+    /** Hold the fold at an arbitrary angle for as long as the caller wants. */
+    park(next) {
+      value = unit(next); from = value; target = value; elapsed = 0; releasing = false;
+      return value;
+    },
+    /** Let go: the fold springs to whichever endpoint it is nearer to. */
+    release() {
+      from = value; target = value < 0.5 ? 0 : 1; elapsed = 0; releasing = true;
+      return target;
+    },
+    step(deltaSec) {
+      if (!releasing) return value;
+      elapsed += Number.isFinite(deltaSec) && deltaSec > 0 ? deltaSec : 0;
+      const remaining = Math.abs(from - target) * (1 + FOLD_OMEGA * elapsed) * Math.exp(-FOLD_OMEGA * elapsed);
+      if (remaining < 0.002 || elapsed >= FOLD_SETTLE_SEC) {
+        value = target; releasing = false;
+      } else {
+        value = unit(target + (from - target) * (1 + FOLD_OMEGA * elapsed) * Math.exp(-FOLD_OMEGA * elapsed));
+      }
+      return value;
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Held time. World time is scaled, never stepped, so ripples and rain slow
+// continuously; a hard cut would move every ripple by a full frame at once.
+// ---------------------------------------------------------------------------
+export const TIME_HOLD_SCALE = 0.25;
+export const TIME_HOLD_RATE = 5;
+export const TIME_RELEASE_RATE = 2.5;
+
+export function stepTimeScale(current, held, deltaSec) {
+  const target = held ? TIME_HOLD_SCALE : 1;
+  const step = (held ? TIME_HOLD_RATE : TIME_RELEASE_RATE) * (Number.isFinite(deltaSec) && deltaSec > 0 ? deltaSec : 0);
+  const delta = target - current;
+  return Math.abs(delta) <= step ? target : current + (delta > 0 ? step : -step);
+}
+
+export function rippleRadius(age) {
+  return Math.max(0, age) * RIPPLE_SPEED;
+}

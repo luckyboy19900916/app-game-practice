@@ -30,7 +30,7 @@ button, label { -webkit-tap-highlight-color: transparent; }
 .archive-mark { display: inline-flex; }
 .archive-mark svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 1.2; }
 .desk-english { font-size: 9px; margin-left: 10px; letter-spacing: .13em; }
-.folio { max-width: 760px; position: relative; isolation: isolate; margin: 20px auto 30px; padding: 37px 52px 22px; border: 1px solid transparent; background: var(--paper) url("./assets/stationery-paper.png"); box-shadow: 1px 5px 0 -2px #e8e1d0, 2px 9px 0 -4px #d9cfbb, 0 18px 36px -18px #57473166, 0 2px 5px #57473122; }
+.folio { max-width: 760px; position: relative; isolation: isolate; margin: 20px auto 30px; padding: 37px 52px 22px; border: 1px solid transparent; background: var(--paper) url("./assets/stationery-paper.png"); box-shadow: 1px 5px 0 -2px #e8e1d0, 2px 9px 0 -4px #d9cfbb, 0 18px 36px -18px #57473166, 0 2px 5px #57473122; perspective: 1200px; transform-style: preserve-3d; }
 .folio::before, .folio::after { content: ""; position: absolute; z-index: -1; inset: 4px 3px -5px; background: #e8e1d0; border: 1px solid #c7bfae; box-shadow: 0 2px 2px #59493215; }
 .folio::before { inset: 8px 7px -9px; background: #e0d8c6; }
 /* The paper layers stay behind the opaque content surface. */

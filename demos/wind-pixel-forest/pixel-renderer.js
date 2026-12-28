@@ -56,7 +56,10 @@ void main() {
       float h = max(1.0, uAnchor.y - uAnchor.z);
       float height = clamp((uAnchor.y - p.y) / (2.0 * h), 0.0, 1.0);
       float foliage = clamp((uAnchor.z - p.y) / (.5 * h), 0.0, 1.0);
-      float phase = 6.283185307179586 * uProfile.z * uTime + floor(p.y / 4.0) * .73;
+      // Spatial traveling wave: 69px wavelength, diagonal propagation.
+      // Two pixels 69px apart along the wave direction have the same phase.
+      float spatialPhase = (p.x + p.y) / 69.0;
+      float phase = 6.283185307179586 * (uTime / 1.54 - spatialPhase);
       float flutter = wind * uProfile.y * foliage;
       float bend = uDisplayGain * wind * uProfile.x * height * height / uProfile.w;
       shift = floor(vec2(bend + flutter * sin(phase),

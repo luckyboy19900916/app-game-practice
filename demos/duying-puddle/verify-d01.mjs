@@ -6,6 +6,8 @@ import {
   PUDDLE_VERTEX_COUNT, SMOOTH_VERTEX_COUNT, PUDDLE_CENTER, getPuddleRadii, getPuddlePolygon, getSmoothPuddlePolygon,
   packPuddleVertsFloat32, packSmoothPuddleVertsFloat32, pointInPuddle, signedDistanceToPuddle,
   classifyWaterZone, sampleDiveState, canonicalPhaseSeq, createDiveStateMachine,
+  normalizeWorldId, QA_PHASE_SEQ, beastVisibility, createFoldSpring, stepTimeScale,
+  TIME_HOLD_SCALE, FOLD_SETTLE_SEC,
 } from './puddle-geometry.js';
 
 let assertions = 0;
@@ -429,4 +431,58 @@ for (const expansion of [0, 1]) {
   }
 }
 
-console.log(`PASS: ${assertions.toLocaleString('en-US')} assertions; smooth geometry/turning angles, mobile 390x844 aspect compensation, 2,500+ SDF samples, zero-allocation packing, timeline, and bidirectional carry-over.`);
+// ---------------------------------------------------------------------------
+// G2 acceptance: reflection identity, leviathan, page fold, time-scale hold.
+// ---------------------------------------------------------------------------
+
+// World aliases: the original short's names map to the two worlds.
+equal(normalizeWorldId('lantern'), 'lantern', 'lantern alias');
+equal(normalizeWorldId('market'), 'lantern', 'market → lantern');
+equal(normalizeWorldId('rain'), 'rain', 'rain alias');
+equal(normalizeWorldId('harbor'), 'rain', 'harbor → rain');
+equal(normalizeWorldId('harbour'), 'rain', 'harbour → rain');
+equal(normalizeWorldId(null), 'rain', 'null defaults to rain');
+equal(normalizeWorldId(undefined), 'rain', 'undefined defaults to rain');
+
+// QA frozen instant: ?phase=reflect pins the seq to a specific value.
+check(QA_PHASE_SEQ.reflect === 0.58, 'QA_PHASE_SEQ.reflect is exactly 0.58');
+check(Object.isFrozen(QA_PHASE_SEQ), 'QA_PHASE_SEQ is frozen');
+
+// Leviathan: only visible when the camera is under water AND past the half-way point.
+check(beastVisibility(0.0, 0.5) === 0, 'beast invisible before seq threshold');
+check(beastVisibility(0.5, 0.5) > 0, 'beast visible after seq threshold');
+check(beastVisibility(0.5, 0.0) === 0, 'beast invisible at surface');
+check(beastVisibility(0.5, 0.9) > 0, 'beast visible at depth');
+check(beastVisibility(1.0, 1.0) > beastVisibility(0.5, 0.5), 'beast more visible at full dive');
+
+// Page fold spring: park holds, release springs to nearest endpoint.
+const fold = createFoldSpring(0);
+check(fold.value === 0, 'fold starts at 0');
+fold.park(0.4);
+check(fold.value === 0.4, 'fold parks at 0.4');
+check(fold.releasing === false, 'fold not releasing while parked');
+fold.release();
+check(fold.releasing === true, 'fold releasing after release()');
+check(fold.target === 0, 'fold targets 0 when parked below 0.5');
+for (let i = 0; i < 60; i++) fold.step(1/60);
+check(fold.value === 0, 'fold settles to 0 within 1s');
+check(fold.releasing === false, 'fold stops releasing after settle');
+
+const fold2 = createFoldSpring(0.6);
+fold2.release();
+check(fold2.target === 1, 'fold targets 1 when parked above 0.5');
+for (let i = 0; i < 60; i++) fold2.step(1/60);
+check(fold2.value === 1, 'fold settles to 1 within 1s');
+
+// Fold settle time: the plan requires ≤0.5s.
+check(FOLD_SETTLE_SEC <= 0.5, 'FOLD_SETTLE_SEC ≤ 0.5s');
+
+// Time-scale hold: ramps down to TIME_HOLD_SCALE, release ramps back to 1.
+let ts = 1;
+for (let i = 0; i < 30; i++) ts = stepTimeScale(ts, true, 1/60);
+check(ts < 0.5, 'time-scale ramps down when held');
+check(ts >= TIME_HOLD_SCALE, 'time-scale does not go below TIME_HOLD_SCALE');
+for (let i = 0; i < 60; i++) ts = stepTimeScale(ts, false, 1/60);
+check(ts > 0.9, 'time-scale ramps back to 1 after release');
+
+console.log(`PASS: ${assertions.toLocaleString('en-US')} assertions; smooth geometry/turning angles, mobile 390x844 aspect compensation, 2,500+ SDF samples, zero-allocation packing, timeline, bidirectional carry-over, reflection identity, leviathan gating, page fold spring, and time-scale hold.`);

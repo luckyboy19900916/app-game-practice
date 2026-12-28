@@ -4,6 +4,7 @@
  * Features:
  *  - Continuous adaptive windrush pitch & bandpass filter mapped to airspeed + banking angle
  *  - Stereo wing-tip air shear shifting with bankAngle (-1..+1)
+ *  - Open-canyon harmonic pad on the music bus: brightness follows airspeed, major third drops out on stall
  *  - Ascending pentatonic harmonic ring-gate chimes across gates 1..4 (+ final completion flourish)
  *  - Gentle damped stall/miss airbrake cue + crisp empowering recovery whoosh
  */
@@ -58,8 +59,36 @@ export function createCanyonFlightSoundscape(audioEngine, options = {}) {
   let running = false;
   let disposed = false;
   let flightState = { airspeed: 0.4, bankAngle: 0, paused: false, stalled: false };
+  let musicRegion = "cruise";
   let unsubUnlock = null;
   let nodes = null;
+
+  /**
+   * Region mix. `retry` trades the major third for a low E-minor drone that stays under the
+   * wind ambience's lowest band-pass cutoff (320 Hz), so the two buses never share a band.
+   * `padOpenHz` is how far airspeed and bank may open the region pad; retry pins it shut.
+   */
+  const REGION_MIX = Object.freeze({
+    standby: Object.freeze({ padCutoffHz: 520, padOpenHz: 180, padGain: 0.05, thirdGain: 0.1, tensionGain: 0 }),
+    cruise: Object.freeze({ padCutoffHz: 760, padOpenHz: 260, padGain: 0.085, thirdGain: 0.18, tensionGain: 0 }),
+    approach: Object.freeze({ padCutoffHz: 1180, padOpenHz: 320, padGain: 0.1, thirdGain: 0.2, tensionGain: 0.03 }),
+    retry: Object.freeze({ padCutoffHz: 200, padOpenHz: 0, padGain: 0.04, thirdGain: 0, tensionGain: 0.09 }),
+  });
+
+  function applyRegionMix(rampSec) {
+    if (!nodes) return;
+    const ctx = audioEngine.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const mix = REGION_MIX[musicRegion] ?? REGION_MIX.cruise;
+    const stall = flightState.stalled && !flightState.paused;
+    const effectiveSpeed = flightState.paused ? 0 : flightState.stalled ? 0.14 : flightState.airspeed;
+    const bank = flightState.paused ? 0 : Math.abs(flightState.bankAngle);
+    rampParam(nodes.padFilter.frequency, mix.padCutoffHz + mix.padOpenHz * (effectiveSpeed + bank * 0.6), rampSec, { now });
+    rampParam(nodes.padGain.gain, flightState.paused ? mix.padGain * 0.35 : mix.padGain + effectiveSpeed * 0.02, rampSec, { now });
+    rampParam(nodes.padThirdGain.gain, stall ? 0 : mix.thirdGain, rampSec * 1.3, { now });
+    rampParam(nodes.tensionGain.gain, mix.tensionGain, rampSec, { now });
+  }
 
   function applyFlightAudio(rampSec = 0.06) {
     if (!nodes) return;
@@ -75,6 +104,8 @@ export function createCanyonFlightSoundscape(audioEngine, options = {}) {
     rampParam(nodes.shearGain.gain, flightState.paused ? 0 : p.shearGain, rampSec, { now });
     rampParam(nodes.wingHumOsc.frequency, p.humHz, rampSec * 1.3, { now });
     rampParam(nodes.wingHumGain.gain, flightState.paused ? 0 : clamp(effectiveSpeed * 0.035, 0, 0.045), rampSec, { now });
+
+    applyRegionMix(rampSec * 1.6);
 
     if (nodes.flightPanner.pan) {
       rampParam(nodes.flightPanner.pan, p.pan, 0.07, { now });
@@ -145,6 +176,78 @@ export function createCanyonFlightSoundscape(audioEngine, options = {}) {
     shearSrc.start(now, 0.5);
     wingHumOsc.start(now);
 
+    // 4. Open-canyon harmonic pad (routed strictly to music bus)
+    const padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.setValueAtTime(760, now);
+    padFilter.Q.setValueAtTime(0.7, now);
+
+    const padGain = ctx.createGain();
+    padGain.gain.setValueAtTime(0.0001, now);
+    padFilter.connect(padGain);
+    audioEngine.connectToBus(padGain, 'music');
+
+    const padThirdGain = ctx.createGain();
+    padThirdGain.gain.setValueAtTime(0.18, now);
+    padThirdGain.connect(padFilter);
+
+    // E major open voicing: E3 + B3 (root/fifth) always present, G#4 (third) drops out on stall
+    const padVoiceSpecs = [
+      { midi: 52, type: 'sine', detune: -4, level: 0.4, target: padFilter },
+      { midi: 59, type: 'triangle', detune: 5, level: 0.26, target: padFilter },
+      { midi: 68, type: 'sine', detune: -6, level: 1, target: padThirdGain },
+    ];
+    const padOscs = padVoiceSpecs.map((spec) => {
+      const osc = ctx.createOscillator();
+      osc.type = spec.type;
+      osc.frequency.setValueAtTime(midiToHz(spec.midi), now);
+      osc.detune.setValueAtTime(spec.detune, now);
+      const vg = ctx.createGain();
+      vg.gain.setValueAtTime(spec.level, now);
+      osc.connect(vg);
+      vg.connect(spec.target);
+      osc.start(now);
+      return osc;
+    });
+
+    const padLfo = ctx.createOscillator();
+    padLfo.type = 'sine';
+    padLfo.frequency.setValueAtTime(0.09, now);
+    const padLfoDepth = ctx.createGain();
+    padLfoDepth.gain.setValueAtTime(90, now);
+    padLfo.connect(padLfoDepth);
+    padLfoDepth.connect(padFilter.frequency);
+    padLfo.start(now);
+
+    // 5. Retry tension drone: E2 + G2 + B2, an E-minor answer to the pad's E-major third,
+    // kept entirely below the wind ambience's 320 Hz floor.
+    const tensionFilter = ctx.createBiquadFilter();
+    tensionFilter.type = 'lowpass';
+    tensionFilter.frequency.setValueAtTime(200, now);
+    tensionFilter.Q.setValueAtTime(0.7, now);
+
+    const tensionGain = ctx.createGain();
+    tensionGain.gain.setValueAtTime(0, now);
+    tensionFilter.connect(tensionGain);
+    audioEngine.connectToBus(tensionGain, 'music');
+
+    const tensionOscs = [
+      { midi: 40, type: 'sine', detune: -5, level: 0.5 },
+      { midi: 43, type: 'sine', detune: 6, level: 0.35 },
+      { midi: 47, type: 'triangle', detune: -3, level: 0.22 },
+    ].map((spec) => {
+      const osc = ctx.createOscillator();
+      osc.type = spec.type;
+      osc.frequency.setValueAtTime(midiToHz(spec.midi), now);
+      osc.detune.setValueAtTime(spec.detune, now);
+      const vg = ctx.createGain();
+      vg.gain.setValueAtTime(spec.level, now);
+      osc.connect(vg);
+      vg.connect(tensionFilter);
+      osc.start(now);
+      return osc;
+    });
+
     nodes = {
       flightPanner,
       windSrc,
@@ -155,6 +258,13 @@ export function createCanyonFlightSoundscape(audioEngine, options = {}) {
       shearGain,
       wingHumOsc,
       wingHumGain,
+      padFilter,
+      padGain,
+      padThirdGain,
+      padOscs,
+      padLfo,
+      tensionGain,
+      tensionOscs,
     };
 
     applyFlightAudio(0.35);
@@ -187,8 +297,10 @@ export function createCanyonFlightSoundscape(audioEngine, options = {}) {
       rampParam(old.windGain.gain, 0, 0.1, { mode: 'linear', now });
       rampParam(old.shearGain.gain, 0, 0.08, { mode: 'linear', now });
       rampParam(old.wingHumGain.gain, 0, 0.08, { mode: 'linear', now });
+      rampParam(old.padGain.gain, 0, 0.12, { mode: 'linear', now });
+      rampParam(old.tensionGain.gain, 0, 0.12, { mode: 'linear', now });
       const stopAt = now + 0.14;
-      for (const s of [old.windSrc, old.shearSrc, old.wingHumOsc]) {
+      for (const s of [old.windSrc, old.shearSrc, old.wingHumOsc, old.padLfo, ...old.padOscs, ...old.tensionOscs]) {
         try {
           s.stop(stopAt);
         } catch {
@@ -196,6 +308,13 @@ export function createCanyonFlightSoundscape(audioEngine, options = {}) {
         }
       }
     }
+  }
+
+  function setMusicRegion(region, crossfadeSec = 0.45) {
+    if (!(region in REGION_MIX)) return musicRegion;
+    musicRegion = region;
+    applyRegionMix(crossfadeSec);
+    return musicRegion;
   }
 
   function updateFlight(state = {}) {
@@ -212,7 +331,7 @@ export function createCanyonFlightSoundscape(audioEngine, options = {}) {
   /**
    * Crisp ascending pentatonic ring-gate chime for gates 1..4 (+ luminous finish chord on final gate).
    */
-  function playGatePass(gateIndex = 1, totalGates = 4, pan = 0) {
+  function playGatePass(gateIndex = 1, totalGates = 4, pan = 0, hitStopSec = 0) {
     if (!audioEngine.isReady() || audioEngine.isMuted()) return false;
     const ctx = audioEngine.getContext();
     const busNode = audioEngine.getBus('sfx');
@@ -227,7 +346,9 @@ export function createCanyonFlightSoundscape(audioEngine, options = {}) {
 
     const notes = isFinal ? [rootMidi, rootMidi + 4, rootMidi + 7, 88] : [rootMidi, rootMidi + 7];
     notes.forEach((midi, i) => {
-      const t = now + i * 0.052;
+      // The root note punctuates the freeze; the rest of the arpeggio waits out the hit-stop
+      // so the audio unfolds in step with the resumed render clock.
+      const t = now + (i === 0 ? 0 : hitStopSec) + i * 0.052;
       const osc = ctx.createOscillator();
       osc.type = i === 0 ? 'triangle' : 'sine';
       osc.frequency.setValueAtTime(midiToHz(midi), t);
@@ -407,11 +528,12 @@ export function createCanyonFlightSoundscape(audioEngine, options = {}) {
     startAmbience: start,
     stop,
     updateFlight,
+    setMusicRegion,
     playGatePass,
     playGateMiss,
     playRecoveryWhoosh,
     playControlModeClick,
-    getState: () => ({ running, ...flightState }),
+    getState: () => ({ running, musicRegion, ...flightState }),
     dispose,
   };
 }

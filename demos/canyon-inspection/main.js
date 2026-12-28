@@ -1,4 +1,8 @@
 import { GATES, STAGE_WIDTH, STAGE_HEIGHT, createFlightSession, projectGate, projectGlider, parseUrlOptions } from './flight-sim.mjs';
+import {
+  createFeelDirector, createImpactChannel, triggerImpact, resetImpact, stepImpact, fovToScale,
+  resolveMusicRegion, REGION_CROSSFADE_SEC,
+} from './feel-table.mjs';
 import { createAudioEngine } from '../../shared/audio-engine.js';
 import { createFeelEngine, createCornerControls } from '../../shared/feel-engine.js';
 import { createCanyonFlightSoundscape } from '../../shared/soundscapes/d03-canyon-flight.js';
@@ -15,6 +19,10 @@ const soundscape = createCanyonFlightSoundscape(audioEngine);
 // Motion is applied at presentation time so the live accessibility toggle never resets a flight.
 const session = createFlightSession({ ...options, reducedMotion: false });
 const squashSpring = feel.createSquashSpring({ stiffness: 320, damping: 19 });
+const director = createFeelDirector();
+const fovImpact = createImpactChannel(), bloomImpact = createImpactChannel();
+let musicRegion = 'standby';
+let liveFovKickDeg = 0, liveBloom = 0;
 let snapshot = session.getSnapshot();
 let reducedMotion = feel.isReducedMotion();
 let assetsReady = false, lastTime = 0, audioClock = 0, clock = 0, pixelScale = 1, labelScale = 1;
@@ -63,6 +71,7 @@ function lightSprite(inner, middle) {
 }
 const goldGlow = lightSprite('#fff1b87a', '#f2c55c35');
 const thrustGlow = lightSprite('#fff9dfee', '#f2c55c70');
+const bloomGlow = lightSprite('#fff6dccc', '#ffe2a033');
 const shade = ctx.createLinearGradient(0, 0, 0, H);
 shade.addColorStop(0, '#18324722'); shade.addColorStop(.32, '#18324700'); shade.addColorStop(1, '#18324732');
 
@@ -113,27 +122,32 @@ function updateAudio() {
   flightAudio.paused = snapshot.phase !== 'flying' && snapshot.phase !== 'retry';
   flightAudio.stalled = snapshot.phase === 'retry';
   soundscape.updateFlight(flightAudio);
+  const region = resolveMusicRegion(snapshot.phase, snapshot.distanceToGate);
+  if (region !== musicRegion) { musicRegion = region; soundscape.setMusicRegion(region, REGION_CROSSFADE_SEC); }
 }
 function unlockAudio() { void audioEngine.unlock(); }
 soundscape.startAmbience();
 function handleEvent(event) {
-  if (!event) return;
+  const directive = director.dispatch(event);
+  if (!directive) return;
   const pan = clamp((event.offsetX ?? snapshot.correction?.dx ?? 0) / 10, -.75, .75);
-  if (event.type === 'gate_pass' || event.type === 'course_complete') {
-    feel.triggerHitStop(42, 'gate-pass');
-    squashSpring.trigger(1.13, { reducedMotion });
+  feel.addTrauma(directive.trauma);
+  if (directive.hitStopMs > 0) feel.triggerHitStop(directive.hitStopMs, directive.type);
+  squashSpring.trigger(directive.squash, { reducedMotion });
+  triggerImpact(fovImpact, directive.fovKickDeg);
+  triggerImpact(bloomImpact, directive.bloomKick);
+  if (directive.type === 'gate_pass' || directive.type === 'course_complete') {
     celebration = 1;
     const gp = projectGlider(snapshot.flight, snapshot.camera.x, snapshot.camera.y, W, H);
     celebrationX = clamp(gp.x, 120, W - 120);
     celebrationY = clamp(gp.y, 120, H - 120);
-    soundscape.playGatePass(event.gateNumber, 4, pan);
+    soundscape.playGatePass(event.gateNumber, 4, pan, directive.hitStopMs / 1000);
     setText(ui.toast, `${String(event.gateNumber).padStart(2, '0')} / 04  航门通过 · ${Math.round(event.accuracy * 100)}%`);
     toastUntil = clock + 1.7;
-  } else if (event.type === 'gate_miss') {
-    feel.addTrauma(.32);
+  } else if (directive.type === 'gate_miss') {
     soundscape.playGateMiss({ offsetPan: pan });
     trailCount = 0;
-  } else if (event.type === 'recovery') {
+  } else {
     soundscape.playRecoveryWhoosh({ pan });
   }
 }
@@ -155,6 +169,7 @@ function resume() { unlockAudio(); return accept(session.resume()); }
 function resetVisuals() {
   clearInput(); feel.reset(); squashSpring.reset(); celebration = 0; toastUntil = 0;
   trailCount = 0; trailHead = 0; previousBoost = false; previousUISignature = '';
+  director.reset(); resetImpact(fovImpact); resetImpact(bloomImpact);
 }
 function restart() { resetVisuals(); return accept(session.restart()); }
 function setControlMode(mode) {
@@ -182,6 +197,7 @@ window.__D03__ = Object.freeze({
   getInput: () => ({ ...input }),
   getCorrectionBox: () => lastCorrectionBox ? { ...lastCorrectionBox } : null,
   getProjectionParity,
+  getFeelAudit: () => ({ ...director.audit, musicRegion, fovKickDeg: liveFovKickDeg, bloomKick: liveBloom }),
 });
 
 createCornerControls({ audioEngine, feelEngine: feel, onReset: restart, position: 'top-right', theme: 'dark', container: $('#corner-controls'),
@@ -346,10 +362,6 @@ function resize() {
 new ResizeObserver(resize).observe(canvas);
 window.addEventListener('resize', resize, { passive: true });
 
-function diamond(x, y, size, color) {
-  ctx.strokeStyle = color; ctx.lineWidth = 1.7 * labelScale;
-  ctx.beginPath(); ctx.moveTo(x, y - size); ctx.lineTo(x + size, y); ctx.lineTo(x, y + size); ctx.lineTo(x - size, y); ctx.closePath(); ctx.stroke();
-}
 function drawAtmosphere(s) {
   if (reducedMotion || s.phase !== 'flying') return;
   ctx.lineCap = 'round';
@@ -393,16 +405,37 @@ function drawGates(s) {
       ctx.globalAlpha = 1;
       const color = s.correction.aligned ? '#86efc2' : '#ffe4a0';
       const radius = Math.min(proj.innerRadiusPx, 190);
-      diamond(proj.x, proj.y, Math.max(10, 8 * labelScale), color);
-      ctx.strokeStyle = color; ctx.lineWidth = 1.2 * labelScale;
-      const extent = radius * .84, leg = Math.min(18, extent * .27);
+      // In-scene dressing: the active gate hangs in the canyon from a rope, carrying a
+      // stencilled wooden distance tag and a brass wind chime. Alignment reads as a physical
+      // object — the chime settles when you are lined up and swings when you are not —
+      // instead of a HUD reticle.
+      const sway = Math.sin(clock * 1.7 + i * 1.3) * 0.05;
+      const unsettled = s.correction.aligned ? 0.35 : 1;
+      const chimeSwing = Math.sin(clock * (s.correction.aligned ? 2.1 : 5.3)) * 0.32 * unsettled;
+      const bandTop = proj.y - radius * 2;
+      ctx.save();
+      ctx.translate(proj.x, bandTop); ctx.rotate(sway); ctx.translate(-proj.x, -bandTop);
+      // Hemp rope from the canyon rim down to the ring's crown.
+      ctx.strokeStyle = '#6d563a'; ctx.lineWidth = 2.4 * labelScale; ctx.lineCap = 'round';
       ctx.beginPath();
-      for (let c = 0; c < 4; c++) {
-        const sx = c % 2 ? 1 : -1, sy = c < 2 ? -1 : 1;
-        const x = proj.x + sx * extent, y = proj.y + sy * extent;
-        ctx.moveTo(x - sx * leg, y); ctx.lineTo(x, y); ctx.lineTo(x, y - sy * leg);
-      }
+      ctx.moveTo(proj.x - radius * .1, -20); ctx.lineTo(proj.x - radius * .06, bandTop + radius * .16);
+      ctx.moveTo(proj.x + radius * .1, -20); ctx.lineTo(proj.x + radius * .06, bandTop + radius * .16);
       ctx.stroke();
+      ctx.strokeStyle = '#8f7350'; ctx.lineWidth = 1.1 * labelScale;
+      ctx.beginPath();
+      ctx.moveTo(proj.x - radius * .1, -20); ctx.lineTo(proj.x - radius * .06, bandTop + radius * .16);
+      ctx.stroke();
+      // Brass wind chime hung just inside the crown.
+      const chimeTop = bandTop + radius * .16, chimeLen = radius * .3;
+      ctx.save();
+      ctx.translate(proj.x, chimeTop); ctx.rotate(chimeSwing);
+      ctx.strokeStyle = '#6d563a'; ctx.lineWidth = 1.2 * labelScale;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, chimeLen * .55); ctx.stroke();
+      ctx.fillStyle = color; ctx.globalAlpha = .92;
+      ctx.beginPath(); ctx.roundRect(-radius * .05, chimeLen * .55, radius * .1, chimeLen * .45, radius * .04); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.restore();
+      // Stencilled wooden tag, nailed to the rope above the ring.
       const tagY = clamp(proj.y - Math.min(size * .5, 230) - 18 * labelScale, 84, 620);
       let tagX = clamp(proj.x, 90 * labelScale, W - 90 * labelScale);
       if (s.phase === 'retry') {
@@ -411,11 +444,17 @@ function drawGates(s) {
           tagX = clamp(proj.x - 108 * labelScale, 90 * labelScale, W - 90 * labelScale);
         }
       }
-      ctx.font = `500 ${12 * labelScale}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `600 ${12.5 * labelScale}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const text = `${String(i + 1).padStart(2, '0')}  /  ${Math.ceil(proj.depth)} m`;
-      const tw = ctx.measureText(text).width + 22 * labelScale;
-      ctx.fillStyle = '#183c45d9'; ctx.beginPath(); ctx.roundRect(tagX - tw / 2, tagY - 13 * labelScale, tw, 26 * labelScale, 5 * labelScale); ctx.fill();
-      ctx.fillStyle = color; ctx.fillText(text, tagX, tagY);
+      const tw = ctx.measureText(text).width + 26 * labelScale, th = 28 * labelScale;
+      ctx.fillStyle = '#4a3522'; ctx.beginPath(); ctx.roundRect(tagX - tw / 2, tagY - th / 2, tw, th, 3 * labelScale); ctx.fill();
+      ctx.fillStyle = '#6b4e32'; ctx.beginPath(); ctx.roundRect(tagX - tw / 2 + 1.5, tagY - th / 2 + 1.5, tw - 3, th - 4, 2 * labelScale); ctx.fill();
+      ctx.fillStyle = '#3d2b1b';
+      for (const side of [-1, 1]) { ctx.beginPath(); ctx.arc(tagX + side * (tw / 2 - 5 * labelScale), tagY, 1.6 * labelScale, 0, Math.PI * 2); ctx.fill(); }
+      // Stencilled cream paint, with a thin alignment-coloured underline so the state still reads.
+      ctx.fillStyle = '#f7edd9'; ctx.fillText(text, tagX, tagY);
+      ctx.fillStyle = color; ctx.fillRect(tagX - tw * .3, tagY + th * .32, tw * .6, 1.6 * labelScale);
+      ctx.restore();
       if (!s.correction.aligned && s.phase === 'flying') {
         const gProj = projectGlider(s.flight, s.camera.x, s.camera.y, W, H);
         const angle = Math.atan2(proj.y - gProj.y, proj.x - gProj.x);
@@ -551,12 +590,17 @@ function drawCelebration() {
   }
   ctx.globalAlpha = 1;
 }
-function render(dt, frame, spring) {
+function render(dt, frame, spring, fovKickDeg, bloom) {
   ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
   if (!assetsReady) { ctx.fillStyle = '#294e67'; ctx.fillRect(0, 0, W, H); return; }
   const s = snapshot;
   // A solid atmospheric underlay also covers the extreme bank/parallax margins.
   ctx.fillStyle = '#7ca8ba'; ctx.fillRect(0, 0, W, H);
+  const fovScale = reducedMotion ? 1 : fovToScale(fovKickDeg);
+  ctx.save();
+  // FOV impact scales the whole scene about the stage centre, so gates and the glider keep
+  // their exact 1:1 hitbox parity. Sky overscan (>=1.16) covers the widest kick.
+  ctx.translate(640, 360); ctx.scale(fovScale, fovScale); ctx.translate(-640, -360);
   ctx.save();
   ctx.translate(640 + frame.shake.x, 360 + frame.shake.y);
   ctx.rotate(reducedMotion ? 0 : -s.visual.bankAngle * .045 + frame.shake.roll);
@@ -568,8 +612,17 @@ function render(dt, frame, spring) {
   const zoom = overscan * (1 + (reducedMotion ? 0 : Math.sin(celebration * Math.PI) * .04));
   ctx.scale(zoom, zoom);
   ctx.drawImage(sky, -640 - s.camera.x * 7.5, -360 + s.camera.y * 6.5, W, H); ctx.restore();
-  ctx.fillStyle = shade; ctx.fillRect(0, 0, W, H);
   drawAtmosphere(s); drawGates(s); drawDrone(s, dt, spring); drawCelebration();
+  ctx.restore();
+  ctx.fillStyle = shade; ctx.fillRect(0, 0, W, H);
+  if (bloom > 0) {
+    const gp = projectGlider(s.flight, s.camera.x, s.camera.y, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = Math.min(1, bloom * (reducedMotion ? .4 : 1));
+    ctx.drawImage(bloomGlow, gp.x - 640, gp.y - 360, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
 }
 function frame(now) {
   const dt = lastTime ? Math.min((now - lastTime) / 1000, .05) : 0;
@@ -582,12 +635,18 @@ function frame(now) {
   }
   if (celebration > 0) renderDirty = true;
   celebration = Math.max(0, celebration - dt * 1.35);
+  // Impact envelopes run on the real clock, so the punch plays out even while hit-stop freezes the sim.
+  const fovKickDeg = stepImpact(fovImpact, dt);
+  const bloom = stepImpact(bloomImpact, dt);
+  liveFovKickDeg = fovKickDeg; liveBloom = bloom;
+  const impacting = fovImpact.elapsed !== Infinity || bloomImpact.elapsed !== Infinity;
+  if (impacting) renderDirty = true;
   const spring = squashSpring.step(dt);
   audioClock += dt;
   if (audioClock >= .05) { updateAudio(); audioClock = 0; }
   ui.toast.classList.toggle('visible', clock < toastUntil);
   if (renderDirty || snapshot.phase === 'flying' || (!reducedMotion && (snapshot.phase === 'retry' || celebration > 0 || !spring.settled))) {
-    render(dt, feelFrame, spring); renderDirty = false;
+    render(dt, feelFrame, spring, fovKickDeg, bloom); renderDirty = false;
   }
   requestAnimationFrame(frame);
 }

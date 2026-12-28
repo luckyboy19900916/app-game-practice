@@ -1,6 +1,6 @@
 # X28 Mastercraft — `shared/` Audio & Game-Feel API Reference
 
-Zero-dependency ES modules for Wave 1 demos (`demos/d01`, `demos/d07`, `demos/d14`, `demos/d10`).
+Zero-dependency ES modules shared by the [demo collection](../OVERVIEW.md). Each entry links to its current directory and checks.
 Import directly via relative paths (`../../shared/...`) — offline-ready, zero external CDN or audio files.
 
 ---
@@ -32,8 +32,10 @@ ui         ──────────────▶ master
     - `connectToBus(node, busName: 'music'|'ambience'|'sfx'|'ui')` — Enforces strict mixer routing (forbids `master` bypass).
     - `duckMusic({ depthDb = -6.5, attackSec = 0.025, holdSec = 0.08, releaseSec = 0.4 }): number` — Ducks ONLY `musicDuck`, never alters user `music` slider.
     - `createFoleyTrigger({ bus, variants, pitchSemitones, gainDb, filterJitter, cooldownMs, maxPolyphony, rng })` — Multi-variant anti-repeat Foley trigger.
+    - `createBusMeter(busName, { fftSize?, smoothing? })` — Non-intrusive `AnalyserNode` tap on a named bus for objective verification (`getRms()`, `getPeak()`, `getDominantBand()`, `dispose()`). Observation only: never feeds the destination, never alters the mix.
     - `getNoiseBuffer(type: 'white'|'pink'|'brown', { durationSec, seed, stereo })` — Cached seamless zero-crossing noise buffers.
     - `getDiagnostics()` / `dispose()`
+  - Debug hook: `?debug=audio` exposes the engine as `window.__X28_AUDIO__` so automated checks can read per-bus RMS instead of judging the mix by ear. Absent without the flag.
 - Pure helpers: `sliderToGain(s)`, `sliderToDb(s)`, `dbToGain(db)`, `midiToHz(m)`, `semitonesToRatio(st)`, `rampParam(param, target, tcOrDur, { mode, now })`, `generateSeamlessNoiseSamples(len, opts)`, `createSeamlessNoiseBuffer(ctx, opts)`, `createImpulseResponse(ctx, opts)`, `createSeededRng(seed)`.
 
 ---
@@ -191,11 +193,37 @@ sc.startAmbience();
 import { createEditorialUiSoundscape } from '../../shared/soundscapes/d04-d06-d15-editorial-ui.js';
 const sc = createEditorialUiSoundscape(audio, { quietScale: 0.7 });
 ```
-- Whisper-quiet optional stationery Foley strictly routed through `ui` bus (zero background noise bed; respects `audio.isMuted()` and `setEnabled(bool)`):
+- Whisper-quiet stationery Foley on the `ui` bus, over a quiet room-tone + Ab-major pad bed on `ambience`/`music` (respects `audio.isMuted()` and `setEnabled(bool)`):
+- `start()` / `startAmbience()` / `stop()` / `setEnabled(bool)` / `isEnabled()` / `getState()` / `dispose()`
 - `playAccordionFold(expanded: boolean, { reducedMotion? })`
 - `playSpringTick({ reducedMotion? })`
 - `playPaperToggle(isPaperMode: boolean)`
 - `playItemRemove()` / `playItemUndo()` / `playFocusTick()`
+
+### D12《原初点云匣》— `shared/soundscapes/d12-cairn-splat.js`
+```js
+import { createCairnSplatSoundscape, computeViewAcoustics } from '../../shared/soundscapes/d12-cairn-splat.js';
+const sc = createCairnSplatSoundscape(audio);
+```
+- Bespoke C#-minor glass drone on `music` plus a sparse stereo cloud of tiny pitched grains kept topped-up on the audio clock (zero timers) — the audible splat field; sea wash + night air on `ambience`.
+- `computeViewAcoustics(distance)` — pure `{ closeness, washHz, washGain, airGain }`; the bed opens as the camera closes in.
+- `updateView(distance)` / `setStill(flag)` (silences the grain cloud) / `playModeSwitch(mode)` / `playPresetTick(index, total)`
+- `start()` / `startAmbience()` / `stop()` / `getState()` / `dispose()`
+
+---
+
+## 4b. `shared/entry-gate.js`
+
+Web Audio cannot start without a user gesture. Rather than shipping the sound button switched off — which makes every demo silent by default and hides that sound exists — each demo opens with one deliberate entry gesture.
+
+```js
+import { createEntryGate } from '../../shared/entry-gate.js';
+createEntryGate({ audioEngine, isReducedMotion, label, hint, ariaLabel, theme: 'dark' | 'light', enabled, onEnter });
+```
+- Full-viewport veil (radial gradient + `backdrop-filter` blur) with a breathing ring, speaker glyph, label and hint. `role="button"`, `tabindex="0"`, Enter/Space activate.
+- `enter()` calls `audioEngine.unlock()`, then fades out; under reduced motion it detaches immediately with no animation.
+- `enabled: false` (or `?gate=0`) returns `null` and mounts nothing.
+- Returns `{ element, isEntered(), enter(), destroy() }`.
 
 ---
 
@@ -205,5 +233,5 @@ Run automated Node verification:
 ```bash
 node shared/verify-shared.mjs
 ```
-- **Automated / objective checks verified**: ESM syntax across all 13 files, squared volume mapping, seamless noise buffers (`<= -1 dBTP`, zero DC, smooth loop wrap), bus topology & non-bypass routing, mute/visibility/ducking isolation, anti-repeat Foley, real-time `trauma^2` decay, ID-guarded overlapping hit-stop, exact area-preserving squash spring (`60 Hz` vs `144 Hz`), input buffer & coyote time, WCAG 2.3.1 `<= 3 Hz` flash guard, ARIA/44px corner controls, zero harsh square/sawtooth waves across all 10 soundscapes, and **10/10 unique acoustic SHA-256 digests**.
+- **Automated / objective checks verified**: ESM syntax across all 15 files, squared volume mapping, seamless noise buffers (`<= -1 dBTP`, zero DC, smooth loop wrap), bus topology & non-bypass routing, mute/visibility/ducking isolation, anti-repeat Foley, real-time `trauma^2` decay, ID-guarded overlapping hit-stop, exact area-preserving squash spring (`60 Hz` vs `144 Hz`), input buffer & coyote time, WCAG 2.3.1 `<= 3 Hz` flash guard, ARIA/44px corner controls, `createBusMeter` observation-only audit, entry-gate unlock/one-shot audit, zero harsh square/sawtooth waves across all 11 soundscapes, and **11/11 unique acoustic SHA-256 digests**.
 - **Pending human review** (cannot be substituted by automated tests): Subjective headphone & laptop/phone speaker listening check (timbre warmth, ducking breathing feel, ambient balance) and live tactile playtest feel tuning.

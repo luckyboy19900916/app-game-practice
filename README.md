@@ -1,5 +1,7 @@
 # App 与游戏开发实践库
 
+[早期作品机制速览](OVERVIEW.md) · [共享接口](shared/API.md)
+
 [app-game-practice](https://github.com/luckyboy19900916/app-game-practice) 收录 App 和游戏开发中的具体做法。选一个开发任务，运行 Demo，按记录做一次操作，再对照源码、验证结果和改进方向，判断哪些做法值得复用。
 
 **[按开发方向找作品](#按开发方向找作品)** · **[快速启动](#快速启动本地展厅)** · **[本仓实践与评估](docs/PRACTICE.md)** · [逐项实践](docs/PRACTICE.md#逐项实践) · [下架作品技术复评](docs/PRACTICE.md#下架作品复评) · [X 站外验证与待补](docs/GAPS.md)

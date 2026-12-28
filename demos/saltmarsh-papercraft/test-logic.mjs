@@ -9,6 +9,13 @@ import {
   computeReedAngleDeg, CAMERA_VIEWS, clampOrbit, setOrbitOffset, createD07State,
   setClickTarget, walkToggle, toggleView, handleKeyDown, handleKeyUp, clearKeys,
   stepState,
+  FOLD_CLASS_SCALE, FOLD_TUNING, FOLD_EVENT, FOLD_EVENT_KINDS, FOLD_PIECE_IDS,
+  createFoldPiece, stepFoldPiece, grabFoldPiece, setFoldHoldAngle, releaseFoldPiece,
+  grabFold, setFoldHold, nudgeFoldHold, releaseFold, toggleFoldHold,
+  WIND, createWind, triggerWind, windFrontX, windSweepSec, gustAt, windPeakTimeSec, advanceWind,
+  computeReedWindSwingDeg, computeWingWindSwingDeg,
+  TILT_SHIFT, parseDofEnabled, clampFocusY, computeTiltShiftRadius,
+  paperEventPitch,
 } from './d07-logic.mjs';
 
 let passed = 0;
@@ -40,6 +47,85 @@ function assertWalkBounds(state) {
   assert.ok(Math.abs(state.player.x) <= WALK_LIMIT_X);
   assert.ok(Math.abs(state.player.z) <= WALK_LIMIT_Z);
   assert.ok(isPointOnPaper(state.player.x, state.player.z));
+}
+
+// ---------------------------------------------------------------------------
+// Fold-piece measurement helpers (test-side only; the machine itself is pure).
+// ---------------------------------------------------------------------------
+const FOLD_DT = 1 / 240;
+function recordPiece(piece, target, seconds, dt = FOLD_DT) {
+  const count = Math.round(seconds / dt);
+  const samples = [];
+  for (let index = 1; index <= count; index++) {
+    stepFoldPiece(piece, target, dt);
+    samples.push([index * dt, piece.angle]);
+  }
+  return samples;
+}
+function localExtrema(samples) {
+  const found = [];
+  for (let index = 1; index < samples.length - 1; index++) {
+    const before = samples[index - 1][1];
+    const at = samples[index][1];
+    const after = samples[index + 1][1];
+    if ((at > before && at >= after) || (at < before && at <= after)) found.push(samples[index]);
+  }
+  return found;
+}
+function localMaxima(samples) {
+  const found = [];
+  for (let index = 1; index < samples.length - 1; index++) {
+    const before = samples[index - 1][1];
+    const at = samples[index][1];
+    const after = samples[index + 1][1];
+    if (at > before && at >= after) found.push(samples[index]);
+  }
+  return found;
+}
+/** First instant from which the flap never leaves the target again. */
+function settleTime(samples, target) {
+  for (let index = 0; index < samples.length; index++) {
+    let settled = true;
+    for (let scan = index; scan < samples.length; scan++) {
+      if (Math.abs(samples[scan][1] - target) >= 1e-9) { settled = false; break; }
+    }
+    if (settled) return samples[index][0];
+  }
+  return Infinity;
+}
+function measureFold(piece, from, to, seconds = 2.4, dt = FOLD_DT) {
+  const step = Math.abs(to - from);
+  const samples = recordPiece(piece, to, seconds, dt);
+  const reached = samples.find(([, angle]) => (to > from ? angle >= to : angle <= to));
+  const peak = samples.reduce((best, [, angle]) => Math.max(best, angle), -Infinity);
+  const trough = samples.reduce((best, [, angle]) => Math.min(best, angle), Infinity);
+  const extrema = localExtrema(samples);
+  const main = extrema.filter(([, angle]) => Math.abs(angle - to) >= 0.02 * step);
+  const micro = extrema.filter(([, angle]) => {
+    const distance = Math.abs(angle - to);
+    return distance >= 0.002 * step && distance < 0.02 * step;
+  });
+  return {
+    samples,
+    step,
+    riseSec: reached ? reached[0] : Infinity,
+    overshoot: (peak - to) / step,
+    trough,
+    settleSec: settleTime(samples, to),
+    mainCycles: main.length / 2,
+    microCycles: micro.length / 2,
+    flutterHz: main.length >= 3 ? 1 / (main[2][0] - main[0][0]) : 0,
+    main,
+    micro,
+  };
+}
+function collectFoldEvents(state, frames = 900) {
+  const events = [];
+  for (let frame = 0; frame < frames; frame++) {
+    stepState(state, 1 / 60, 0);
+    for (const event of state.foldEvents) events.push({ ...event, frame });
+  }
+  return events;
 }
 
 test('folio dimensions, landmarks, and closed paper boundaries are exact', () => {
@@ -578,6 +664,446 @@ test('separate instances do not alias and identical inputs yield identical resul
   }
   assert.equal(snapshot(idle), beforeIdle);
   assert.ok(Object.isFrozen(START_POS) && Object.isFrozen(HERO_POS) && Object.isFrozen(NEAR_POS));
+});
+
+// ---------------------------------------------------------------------------
+// G1 · Fold feel: overshoot, flutter, page-slam rebounds, nesting, size classes.
+// ---------------------------------------------------------------------------
+test('wing piece rises within 0.25s, overshoots 12-20%, flutters 4-7Hz for 2-3 cycles, settles 0.6-1.1s', () => {
+  const wing = createFoldPiece('small', 0);
+  const measured = measureFold(wing, 0, 1);
+  assert.ok(measured.riseSec > 0 && measured.riseSec <= 0.25, `rise ${measured.riseSec}s`);
+  assert.ok(measured.overshoot >= 0.12 && measured.overshoot <= 0.20, `overshoot ${measured.overshoot}`);
+  assert.ok(measured.flutterHz >= 4 && measured.flutterHz <= 7, `flutter ${measured.flutterHz}Hz`);
+  assert.ok(measured.mainCycles >= 2 && measured.mainCycles <= 3, `cycles ${measured.mainCycles}`);
+  assert.ok(measured.settleSec >= 0.6 && measured.settleSec <= 1.1, `settle ${measured.settleSec}s`);
+  // The overshoot is a real excursion past the stop, and the flap ends exactly on it.
+  assert.ok(measured.samples.every(([, angle]) => angle >= 0 && angle <= FOLD_TUNING.holdMax));
+  assert.equal(wing.angle, 1);
+  assert.equal(wing.phase, 'settled');
+  assert.equal(wing.velocity, 0);
+});
+
+test('the main flutter is followed by a distinct secondary micro-flutter that also dies out', () => {
+  const wing = createFoldPiece('small', 0);
+  const measured = measureFold(wing, 0, 1);
+  assert.ok(measured.microCycles >= 1, `micro cycles ${measured.microCycles}`);
+  assert.ok(measured.microCycles <= measured.mainCycles);
+  // Micro-flutter is an order of magnitude smaller than the main flutter and strictly after it.
+  const lastMain = measured.main.at(-1)[0];
+  assert.ok(measured.micro.every(([time]) => time > lastMain));
+  const microPeak = Math.max(...measured.micro.map(([, angle]) => Math.abs(angle - 1)));
+  const mainPeak = Math.max(...measured.main.map(([, angle]) => Math.abs(angle - 1)));
+  assert.ok(microPeak < mainPeak * 0.2, `micro ${microPeak} vs main ${mainPeak}`);
+  assert.ok(microPeak > 0.002, 'micro-flutter is above the 0.2% perceptibility floor');
+  // The envelope reaches exactly zero: nothing rings on after the plan duration.
+  assert.equal(measured.samples.at(-1)[1], 1);
+});
+
+test('retreating is a soft fall with exactly 2 page-slam rebounds, each under 3%', () => {
+  const wing = createFoldPiece('small', 0);
+  recordPiece(wing, 1, 1.4);
+  assert.equal(wing.angle, 1);
+  const samples = recordPiece(wing, 0, 1.4);
+  const step = 1;
+  // The fall ends with velocity, so the contact instant is analytic, not sampled.
+  const contactSec = FOLD_TUNING.fallSec / FOLD_CLASS_SCALE.small;
+  const beforeContact = samples.filter(([time]) => time <= contactSec);
+  assert.ok(beforeContact.length > 20, 'the fall is sampled');
+  assert.ok(beforeContact.every(([, angle]) => angle >= 0 && angle <= 1),
+    'the fall stays between the open stop and the page');
+  assert.ok(beforeContact.at(-1)[1] < 0.05, 'the flap is nearly flat at contact');
+  // Soft fall: it never dips below the page and never overshoots past the closed stop.
+  assert.ok(samples.every(([, angle]) => angle >= -1e-12));
+  const afterContact = samples.filter(([time]) => time > contactSec);
+  const bounces = localMaxima(afterContact).filter(([, angle]) => angle > 1e-9);
+  assert.equal(bounces.length, 2, `expected 2 rebounds, saw ${bounces.length}`);
+  for (const [time, angle] of bounces) {
+    assert.ok(angle / step < 0.03, `rebound ${angle / step} at ${time}s must stay under 3%`);
+    assert.ok(angle / step > 0, 'rebound is a real lift off the page');
+  }
+  assert.ok(bounces[0][1] > bounces[1][1], 'the second rebound is smaller than the first');
+  assert.ok(bounces[1][0] - bounces[0][0] > 0.05, 'rebounds are separated in time, not a buzz');
+  const settle = settleTime(samples, 0);
+  assert.ok(settle < 1.0, `page slam settles in ${settle}s`);
+  assert.equal(wing.angle, 0);
+});
+
+test('wing and neck unfold with at least 40ms of nested lag', () => {
+  const wing = createFoldPiece('small', 0);
+  const neck = createFoldPiece('large', FOLD_TUNING.nestedLagSec);
+  assert.ok(FOLD_TUNING.nestedLagSec >= 0.04);
+  const wingSamples = recordPiece(wing, 1, 2.0);
+  const neckSamples = recordPiece(neck, 1, 2.0);
+  const onset = samples => samples.find(([, angle]) => angle > 1e-6)[0];
+  const wingOnset = onset(wingSamples);
+  const neckOnset = onset(neckSamples);
+  assert.ok(neckOnset - wingOnset >= 0.04, `nested lag ${neckOnset - wingOnset}s`);
+  // The lag is a start offset, not a slower curve: both still land on the stop.
+  assert.equal(wing.angle, 1);
+  assert.equal(neck.angle, 1);
+  // Measured from its own onset the neck still rises fast.
+  assert.ok(neckOnset - wingOnset < 0.25);
+});
+
+test('large pieces are slower than small pieces at a frequency ratio of about 1.14 : 0.88', () => {
+  assert.equal(FOLD_CLASS_SCALE.small, 1.14);
+  assert.equal(FOLD_CLASS_SCALE.large, 0.88);
+  // Sampled at 2400Hz so the extrema times are not quantized by the frame clock.
+  const fine = 1 / 2400;
+  const small = measureFold(createFoldPiece('small', 0), 0, 1, 2.4, fine);
+  const large = measureFold(createFoldPiece('large', 0), 0, 1, 2.4, fine);
+  assert.ok(small.flutterHz > large.flutterHz);
+  assert.ok(small.riseSec < large.riseSec);
+  const measuredRatio = small.flutterHz / large.flutterHz;
+  const configuredRatio = FOLD_CLASS_SCALE.small / FOLD_CLASS_SCALE.large;
+  assert.ok(Math.abs(measuredRatio - configuredRatio) < 0.02, `ratio ${measuredRatio} vs ${configuredRatio}`);
+  // Both classes stay inside the authored 4-7Hz flutter window.
+  assert.ok(small.flutterHz >= 4 && small.flutterHz <= 7);
+  assert.ok(large.flutterHz >= 4 && large.flutterHz <= 7);
+  // Overshoot is a property of the strut, not of the flap size.
+  assert.ok(Math.abs(small.overshoot - large.overshoot) < 0.01);
+});
+
+// ---------------------------------------------------------------------------
+// G1 · Hand-held folds.
+// ---------------------------------------------------------------------------
+test('a hand-held wing parks at any angle, holds it for over a second, and springs back within 1s', () => {
+  for (const parked of [0, 0.17, 0.42, 0.73, 1, 1.25]) {
+    const wing = createFoldPiece('small', 0);
+    recordPiece(wing, 1, 1.4);
+    const grabbed = grabFoldPiece(wing, parked);
+    assert.equal(grabbed, parked);
+    // Held for 1.25s: the angle must not drift by a single ulp.
+    const before = wing.angle;
+    for (let frame = 0; frame < 300; frame++) {
+      const events = stepFoldPiece(wing, 1, FOLD_DT);
+      assert.equal(events, 0, 'a held flap emits no motion events');
+      assert.equal(wing.angle, before);
+      assert.equal(wing.velocity, 0);
+    }
+    assert.equal(wing.phase, 'held');
+    assert.equal(releaseFoldPiece(wing), true);
+    const samples = recordPiece(wing, 1, 1.5);
+    const settle = settleTime(samples, 1);
+    assert.ok(settle <= 1.0, `parked at ${parked}, settles in ${settle}s`);
+    assert.equal(wing.angle, 1);
+    // Releasing a held flap never re-applies the nested lag.
+    if (parked !== 1) {
+      assert.ok(samples.find(([, angle]) => angle !== parked)[0] < 0.02, 'release moves immediately');
+    }
+  }
+});
+
+test('hold angle is clamped to the physical flap range and only moves while held', () => {
+  const wing = createFoldPiece('small', 0);
+  recordPiece(wing, 1, 1.4);
+  assert.equal(setFoldHoldAngle(wing, 0.5), 1, 'no hold, no change');
+  grabFoldPiece(wing, 0.5);
+  assert.equal(setFoldHoldAngle(wing, -3), 0);
+  assert.equal(setFoldHoldAngle(wing, 9), FOLD_TUNING.holdMax);
+  assert.equal(setFoldHoldAngle(wing, 0.63), 0.63);
+  assert.equal(releaseFoldPiece(wing), true);
+  assert.equal(releaseFoldPiece(wing), false, 'double release is a no-op');
+});
+
+test('state-level grab, nudge and release drive the wing piece and leave walking intact', () => {
+  const state = createD07State('?dist=near&wind=0');
+  assert.equal(state.foldHold, null);
+  assert.equal(grabFold(state, 'wing', 0.4), 0.4);
+  assert.equal(state.foldHold, 'wing');
+  assert.equal(setFoldHold(state, 0.66), 0.66);
+  assert.equal(nudgeFoldHold(state, 1), 0.66 + FOLD_TUNING.holdNudge);
+  assert.equal(nudgeFoldHold(state, -1), 0.66);
+  for (let frame = 0; frame < 90; frame++) stepState(state, 1 / 60, 0);
+  assert.equal(state.pieces.wing.angle, 0.66, 'parked for 1.5s');
+  // Walking and the base hinge are untouched by a held flap.
+  handleKeyDown(state, 's', focused);
+  const beforeZ = state.player.z;
+  stepState(state, 1 / 60, 0);
+  assert.ok(state.player.z > beforeZ);
+  clearKeys(state);
+  assert.equal(releaseFold(state), true);
+  assert.equal(state.foldHold, null);
+  for (let frame = 0; frame < 90; frame++) stepState(state, 1 / 60, 0);
+  assert.equal(state.pieces.wing.angle, 1, 'springs back to the latched stop');
+});
+
+test('keyboard fold-hold and gust keys work, and every existing keyboard operation still completes', () => {
+  const state = createD07State('?wind=0');
+  assert.deepEqual(handleKeyDown(state, 'f', focused), { handled: true, action: 'toggleFoldHold' });
+  assert.equal(state.foldHold, 'wing');
+  assert.deepEqual(handleKeyDown(state, ']', focused), { handled: true, action: 'nudgeFoldHold' });
+  const raised = state.pieces.wing.angle;
+  assert.ok(raised > 0, 'the bracket key raises the held flap off the page');
+  assert.deepEqual(handleKeyDown(state, '[', focused), { handled: true, action: 'nudgeFoldHold' });
+  assert.ok(state.pieces.wing.angle < raised, 'the other bracket key lowers it again');
+  assert.deepEqual(handleKeyDown(state, 'f', { ...focused, repeat: true }), { handled: false });
+  assert.equal(state.foldHold, 'wing', 'key repeat never toggles the hold');
+  // Movement and view keys are unaffected while a flap is held.
+  assert.deepEqual(handleKeyDown(state, 'd', focused), { handled: true, action: 'move' });
+  assert.deepEqual(handleKeyDown(state, 'v', focused), { handled: true, action: 'toggleView' });
+  assert.equal(state.viewTarget, 1);
+  clearKeys(state);
+  assert.deepEqual(handleKeyDown(state, 'f', focused), { handled: true, action: 'toggleFoldHold' });
+  assert.equal(state.foldHold, null);
+  assert.deepEqual(handleKeyDown(state, '[', focused), { handled: false });
+  assert.deepEqual(handleKeyDown(state, 'g', focused), { handled: true, action: 'triggerWind', started: true });
+  assert.equal(state.wind.active, true);
+  // A full keyboard journey still completes: walk in by keys alone and bloom.
+  handleKeyDown(state, 'd', focused);
+  ticks(state, 148, 0);
+  clearKeys(state);
+  handleKeyDown(state, 'w', focused);
+  ticks(state, 34, 0);
+  clearKeys(state);
+  ticks(state, 120, 0);
+  assert.ok(pose(state).baseDeg >= 80, `keyboard approach reaches ${pose(state).baseDeg} deg`);
+  assert.equal(state.pieces.wing.angle, 1);
+  assert.equal(state.pieces.neck.angle, 1);
+});
+
+// ---------------------------------------------------------------------------
+// G1 · Wind as a readable event.
+// ---------------------------------------------------------------------------
+test('the gust front sweeps left to right: leftmost reeds peak at least 0.6s before the rightmost', () => {
+  const wind = createWind(false);
+  assert.equal(gustAt(wind, 0, 0), 0);
+  assert.equal(windFrontX(wind), null);
+  assert.equal(triggerWind(wind), true);
+  assert.equal(triggerWind(wind), false, 'a gust already in flight is not restarted');
+  const swinging = REED_CLUSTERS.filter(cluster => cluster.kind !== 'horizon');
+  const leftmost = swinging.reduce((best, cluster) => (cluster.x < best.x ? cluster : best));
+  const rightmost = swinging.reduce((best, cluster) => (cluster.x > best.x ? cluster : best));
+  const peakTime = new Map();
+  const peakSwing = new Map();
+  for (let frame = 0; frame < 900; frame++) {
+    for (const cluster of swinging) {
+      const swing = computeReedWindSwingDeg(wind, cluster);
+      if (swing > (peakSwing.get(cluster.id) ?? 0)) {
+        peakSwing.set(cluster.id, swing);
+        peakTime.set(cluster.id, wind.clock);
+      }
+    }
+    advanceWind(wind, 1 / 240);
+  }
+  assert.ok(peakTime.get(rightmost.id) - peakTime.get(leftmost.id) >= 0.6,
+    `delta ${peakTime.get(rightmost.id) - peakTime.get(leftmost.id)}s`);
+  // Every cluster peaks exactly when the (slightly warped) front crosses it.
+  for (const cluster of swinging) {
+    const expected = windPeakTimeSec(cluster.x, cluster.z);
+    assert.ok(Math.abs(peakTime.get(cluster.id) - expected) <= 1.5 / 240,
+      `${cluster.id} peaked at ${peakTime.get(cluster.id)}s, front passes at ${expected}s`);
+  }
+  // The warped front still advances monotonically along the sheet.
+  const ordered = [...swinging].sort((a, b) => a.x - b.x);
+  for (let index = 1; index < ordered.length; index++) {
+    assert.ok(windPeakTimeSec(ordered[index].x, ordered[index].z)
+      > windPeakTimeSec(ordered[index - 1].x, ordered[index - 1].z) - 0.2);
+  }
+  assert.equal(wind.active, false, 'the gust leaves the sheet');
+});
+
+test('reeds bow at least 3x harder than the heron wing piece under the same gust', () => {
+  const wind = createWind(false);
+  triggerWind(wind);
+  let reedPeak = 0;
+  let wingPeak = 0;
+  for (let frame = 0; frame < 900; frame++) {
+    for (const cluster of REED_CLUSTERS) {
+      if (cluster.kind !== 'horizon') reedPeak = Math.max(reedPeak, computeReedWindSwingDeg(wind, cluster));
+    }
+    wingPeak = Math.max(wingPeak, computeWingWindSwingDeg(wind));
+    advanceWind(wind, 1 / 240);
+  }
+  assert.ok(reedPeak > 0 && wingPeak > 0);
+  assert.ok(reedPeak >= 3 * wingPeak, `reed ${reedPeak}deg vs wing ${wingPeak}deg`);
+  assert.ok(reedPeak <= 90 && wingPeak <= 90, 'swing stays physically plausible');
+});
+
+test('gust strength is a travelling lobe that peaks exactly when the front passes a position', () => {
+  const wind = createWind(false);
+  triggerWind(wind);
+  for (const [x, z] of [[-3.95, 2.22], [0.15, -1.35], [3.85, -1.10]]) {
+    const peakAt = windPeakTimeSec(x, z);
+    assert.ok(peakAt > 0 && peakAt < windSweepSec() + 1);
+    wind.clock = peakAt;
+    assert.ok(gustAt(wind, x, z) > 0.999, `gust at peak is ${gustAt(wind, x, z)}`);
+    wind.clock = peakAt + WIND.gustWidth * 3 / WIND.speed;
+    assert.ok(gustAt(wind, x, z) < 0.01, 'the lobe has passed');
+    wind.clock = peakAt - WIND.gustWidth * 3 / WIND.speed;
+    assert.ok(gustAt(wind, x, z) < 0.01, 'the lobe has not arrived');
+  }
+});
+
+// ---------------------------------------------------------------------------
+// G1 · Tilt-shift depth of field.
+// ---------------------------------------------------------------------------
+test('tilt-shift radius is exactly zero inside the focal band and grows monotonically outside it', () => {
+  const focus = 0.5;
+  for (let y = focus - TILT_SHIFT.bandHalf; y <= focus + TILT_SHIFT.bandHalf + 1e-12; y += 0.001) {
+    assert.equal(computeTiltShiftRadius(y, focus), 0, `in-band y=${y}`);
+  }
+  let previous = 0;
+  let strictlyIncreasing = 0;
+  for (let distance = 0; distance <= 0.5; distance += 0.0005) {
+    const radius = computeTiltShiftRadius(focus + distance, focus);
+    assert.ok(radius >= previous, `radius must not shrink at distance ${distance}`);
+    if (radius > previous) strictlyIncreasing++;
+    previous = radius;
+  }
+  assert.ok(strictlyIncreasing > 100, 'the ramp is genuinely increasing, not a step');
+  assert.equal(computeTiltShiftRadius(0, focus), TILT_SHIFT.maxRadius);
+  assert.equal(computeTiltShiftRadius(1, focus), TILT_SHIFT.maxRadius);
+  // The focal band is symmetric: the miniature look does not lean to one side.
+  for (const distance of [0.1, 0.2, 0.35]) {
+    close(computeTiltShiftRadius(focus + distance, focus), computeTiltShiftRadius(focus - distance, focus));
+  }
+  assert.ok(clampFocusY(-5) === TILT_SHIFT.focusMin && clampFocusY(5) === TILT_SHIFT.focusMax);
+  assert.ok(TILT_SHIFT.focusMin > TILT_SHIFT.bandHalf && TILT_SHIFT.focusMax < 1 - TILT_SHIFT.bandHalf);
+});
+
+test('?dof=0 disables the depth of field and every other value leaves it on', () => {
+  for (const query of ['?dof=0', '?dof=OFF', '?dof=false', '?dof=No', '?dist=near&dof=0']) {
+    assert.equal(parseDofEnabled(query), false, query);
+  }
+  for (const query of ['', '?dof=1', '?dof=', '?dof=true', '?dist=near']) {
+    assert.equal(parseDofEnabled(query), true, query);
+  }
+  assert.ok(TILT_SHIFT.taps >= 16, 'the bokeh kernel has enough taps to read as a disc');
+  assert.ok(TILT_SHIFT.goldenAngle > 2.39 && TILT_SHIFT.goldenAngle < 2.40);
+});
+
+// ---------------------------------------------------------------------------
+// G1 · Per-event synthesized paper sound.
+// ---------------------------------------------------------------------------
+test('paper event pitch is seeded by position: same spot repeats, different spots differ', () => {
+  for (const kind of Object.values(FOLD_EVENT_KINDS)) {
+    const first = paperEventPitch(kind, 0.48, 0.12);
+    assert.equal(paperEventPitch(kind, 0.48, 0.12), first, `${kind} must be reproducible`);
+    assert.ok(first > 0.6 && first < 1.7, `${kind} pitch ratio ${first} stays in a musical range`);
+    assert.notEqual(paperEventPitch(kind, 0.48, 0.13), first, `${kind} must change with z`);
+    assert.notEqual(paperEventPitch(kind, 0.49, 0.12), first, `${kind} must change with x`);
+  }
+  // Different event kinds at the same spot are distinguishable too.
+  const kinds = Object.values(FOLD_EVENT_KINDS);
+  const pitches = new Set(kinds.map(kind => paperEventPitch(kind, 0.48, 0.12)));
+  assert.equal(pitches.size, kinds.length);
+  // Seeding is stable against tiny float noise in the caller.
+  assert.equal(paperEventPitch('lock', 0.4800001, 0.12), paperEventPitch('lock', 0.48, 0.12));
+});
+
+test('one full unfold emits at least 3 distinguishable independent sound events', () => {
+  const state = createD07State('?dist=far&wind=0');
+  setClickTarget(state, ...NEAR_POS);
+  const events = collectFoldEvents(state);
+  const kinds = new Set(events.map(event => event.kind));
+  assert.ok(kinds.size >= 3, `only ${kinds.size} distinct kinds: ${[...kinds]}`);
+  assert.ok(kinds.has('rise') && kinds.has('lock') && kinds.has('settle'));
+  // Independent: the three kinds land on three different frames, not one burst.
+  const firstFrame = kind => events.find(event => event.kind === kind).frame;
+  const riseFrame = firstFrame('rise');
+  const lockFrame = firstFrame('lock');
+  const settleFrame = firstFrame('settle');
+  assert.ok(lockFrame > riseFrame, 'lock follows rise');
+  assert.ok(settleFrame > lockFrame, 'settle follows lock');
+  assert.ok(lockFrame - riseFrame >= 8, 'rise and lock are separated by real time');
+  // Every emitted event carries the position that seeds its pitch.
+  for (const event of events) {
+    assert.ok(Number.isFinite(event.x) && Number.isFinite(event.z));
+    assert.ok(FOLD_PIECE_IDS.includes(event.piece));
+  }
+  // The whole sequence is reproducible bit for bit.
+  const again = createD07State('?dist=far&wind=0');
+  setClickTarget(again, ...NEAR_POS);
+  assert.deepEqual(collectFoldEvents(again), events);
+});
+
+test('the same approach from the same position yields identical pitches, a different position differs', () => {
+  const run = (targetX, targetZ) => {
+    const state = createD07State('?dist=far&wind=0');
+    setClickTarget(state, targetX, targetZ);
+    return collectFoldEvents(state).map(event => paperEventPitch(event.kind, event.x, event.z));
+  };
+  const first = run(...NEAR_POS);
+  assert.ok(first.length >= 3);
+  assert.deepEqual(run(...NEAR_POS), first, 'same position, same pitches');
+  const elsewhere = run(0.9, -1.6);
+  assert.ok(elsewhere.length >= 3);
+  assert.notDeepEqual(elsewhere, first, 'different position, different pitches');
+});
+
+// ---------------------------------------------------------------------------
+// G1 · Determinism and boundedness of the new channels.
+// ---------------------------------------------------------------------------
+test('fold pieces and the gust stay deterministic, bounded and dt-independent', () => {
+  const reference = createD07State('?dist=far&wind=0');
+  setClickTarget(reference, ...NEAR_POS);
+  for (let frame = 0; frame < 900; frame++) stepState(reference, 1 / 60, 0);
+  const coarse = createD07State('?dist=far&wind=0');
+  setClickTarget(coarse, ...NEAR_POS);
+  for (let frame = 0; frame < 450; frame++) stepState(coarse, 1 / 30, 0);
+  assert.equal(coarse.pieces.wing.angle, reference.pieces.wing.angle);
+  assert.equal(coarse.pieces.neck.angle, reference.pieces.neck.angle);
+  // Reversals never throw a flap outside its physical range or leave it ringing.
+  const wild = createD07State('?wind=0');
+  for (let frame = 0; frame < 1200; frame++) {
+    if (frame % 90 === 0) setClickTarget(wild, ...(frame % 180 === 0 ? NEAR_POS : START_POS));
+    stepState(wild, [1 / 144, 1 / 60, 0.05, 1 / 240][frame % 4], 0);
+    for (const id of FOLD_PIECE_IDS) {
+      const piece = wild.pieces[id];
+      assert.ok(Number.isFinite(piece.angle) && Number.isFinite(piece.velocity));
+      assert.ok(piece.angle >= -1e-9 && piece.angle <= FOLD_TUNING.holdMax + 1e-9, `${id} angle ${piece.angle}`);
+    }
+  }
+  for (let frame = 0; frame < 300; frame++) stepState(wild, 1 / 60, 0);
+  for (const id of FOLD_PIECE_IDS) {
+    assert.equal(wild.pieces[id].phase, 'settled');
+    assert.equal(wild.pieces[id].angle, wild.pieces[id].latched ? 1 : 0);
+  }
+});
+
+test('reduced motion snaps every flap and the auto gust never fires when disabled', () => {
+  const state = createD07State('?reducedMotion=1&wind=0');
+  setClickTarget(state, ...NEAR_POS);
+  stepState(state, 1 / 60, 0);
+  assert.equal(state.pieces.wing.angle, 1);
+  assert.equal(state.pieces.neck.angle, 1);
+  assert.equal(state.pieces.wing.phase, 'settled');
+  setClickTarget(state, ...START_POS);
+  stepState(state, 1 / 60, 0);
+  assert.equal(state.pieces.wing.angle, 0);
+  assert.equal(state.pieces.neck.angle, 0);
+  assert.equal(state.wind.active, false);
+  // With auto gusts enabled the wind still never disturbs a reduced-motion flap's snap.
+  const windy = createD07State('?reducedMotion=1');
+  for (let frame = 0; frame < 600; frame++) stepState(windy, 1 / 60, 0);
+  assert.equal(windy.wind.active, false, 'a full 10s of frames with auto gusts disabled');
+  assert.equal(windy.pieces.wing.angle, 0);
+});
+
+test('fold events fire in the authored order for one flap and carry the FOLD_EVENT bitmask', () => {
+  const wing = createFoldPiece('small', 0);
+  const fired = [];
+  for (let frame = 0; frame < 400; frame++) {
+    const mask = stepFoldPiece(wing, 1, FOLD_DT);
+    if (mask) fired.push(mask);
+  }
+  const order = fired.flatMap(mask => Object.keys(FOLD_EVENT_KINDS)
+    .map(Number).filter(bit => mask & bit).map(bit => FOLD_EVENT_KINDS[bit]));
+  assert.deepEqual(order, ['rise', 'lock', 'settle']);
+  const falling = createFoldPiece('small', 0);
+  recordPiece(falling, 1, 1.4);
+  const firedDown = [];
+  for (let frame = 0; frame < 400; frame++) {
+    const mask = stepFoldPiece(falling, 0, FOLD_DT);
+    if (mask) firedDown.push(mask);
+  }
+  const downOrder = firedDown.flatMap(mask => Object.keys(FOLD_EVENT_KINDS)
+    .map(Number).filter(bit => mask & bit).map(bit => FOLD_EVENT_KINDS[bit]));
+  assert.deepEqual(downOrder, ['fall', 'slam', 'rebound1', 'rebound2', 'settle']);
+  assert.equal(FOLD_EVENT.RISE, 1);
+  assert.equal(FOLD_EVENT.REBOUND2, 64);
 });
 
 console.log(`\n${passed}/${passed + failed} tests PASS${failed ? `; ${failed} FAIL` : ' — 100% PASS'}`);

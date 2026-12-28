@@ -675,6 +675,65 @@ export function createAudioEngine(options = {}) {
     return irCache.get(key);
   }
 
+  /**
+   * Non-intrusive AnalyserNode tap on a named bus, for objective audio verification.
+   * Purely observational: it never feeds the destination and never alters the mix.
+   */
+  function createBusMeter(busName, meterOptions = {}) {
+    const audioCtx = ensureContext();
+    if (!audioCtx || typeof audioCtx.createAnalyser !== 'function') return null;
+    const bus = getBus(busName);
+    if (!bus) return null;
+
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = meterOptions.fftSize ?? 2048;
+    analyser.smoothingTimeConstant = meterOptions.smoothing ?? 0.5;
+    bus.connect(analyser);
+
+    const timeDomain = new Float32Array(analyser.fftSize);
+    const spectrum = new Float32Array(analyser.frequencyBinCount);
+    const binHz = audioCtx.sampleRate / analyser.fftSize;
+
+    return {
+      node: analyser,
+      getRms() {
+        analyser.getFloatTimeDomainData(timeDomain);
+        let sum = 0;
+        for (let i = 0; i < timeDomain.length; i++) sum += timeDomain[i] * timeDomain[i];
+        return Math.sqrt(sum / timeDomain.length);
+      },
+      getPeak() {
+        analyser.getFloatTimeDomainData(timeDomain);
+        let peak = 0;
+        for (let i = 0; i < timeDomain.length; i++) {
+          const magnitude = Math.abs(timeDomain[i]);
+          if (magnitude > peak) peak = magnitude;
+        }
+        return peak;
+      },
+      getDominantBand() {
+        analyser.getFloatFrequencyData(spectrum);
+        let bestBin = 0;
+        let bestDb = -Infinity;
+        for (let i = 1; i < spectrum.length; i++) {
+          if (spectrum[i] > bestDb) {
+            bestDb = spectrum[i];
+            bestBin = i;
+          }
+        }
+        return { hz: bestBin * binHz, db: bestDb };
+      },
+      dispose() {
+        try {
+          bus.disconnect(analyser);
+        } catch {
+          // Tap already detached
+        }
+        analyser.disconnect();
+      },
+    };
+  }
+
   function onMuteChange(cb) {
     if (typeof cb !== 'function') return () => {};
     muteListeners.add(cb);
@@ -789,6 +848,7 @@ export function createAudioEngine(options = {}) {
     rampParam,
     getNoiseBuffer,
     getReverbImpulse,
+    createBusMeter,
     createFoleyTrigger: (cfg) => createFoleyTrigger(api, cfg),
     getDiagnostics() {
       return {
@@ -804,6 +864,13 @@ export function createAudioEngine(options = {}) {
     },
     dispose,
   };
+
+  // Opt-in verification hook: `?debug=audio` exposes the engine so automated checks can read
+  // per-bus RMS through an AnalyserNode instead of judging the mix by ear.
+  if (typeof window !== 'undefined' && typeof location !== 'undefined'
+    && new URLSearchParams(location.search).get('debug') === 'audio') {
+    window.__X28_AUDIO__ = api;
+  }
 
   return api;
 }

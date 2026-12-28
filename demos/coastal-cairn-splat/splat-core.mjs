@@ -162,7 +162,7 @@ export function computeProjectionMatrix(fovYRad, aspect, near, far, out = new Fl
 }
 export function parseQueryParams(search = '') {
   const q=new URLSearchParams(search), preset=Object.hasOwn(CAMERA_PRESETS,q.get('preset')) ? q.get('preset') : 'overview';
-  const out={ mode:q.get('mode')==='pixel'?'pixel':'smooth', preset, still:q.get('still')==='1', reducedMotion:q.get('reducedMotion')==='1' };
+  const out={ mode:q.get('mode')==='smooth'?'smooth':'pixel', preset, still:q.get('still')==='1', reducedMotion:q.get('reducedMotion')==='1' };
   for (const [key,name,lo,hi] of [['yaw','yaw',-Infinity,Infinity],['pitch','pitch',-0.12,1.38],['dist','distance',2.2,14]]) {
     if (q.has(key) && q.get(key).trim() !== '' && Number.isFinite(Number(q.get(key)))) out[name]=clamp(Number(q.get(key)),lo,hi);
   }

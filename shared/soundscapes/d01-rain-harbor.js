@@ -123,8 +123,7 @@ export function createRainHarborSoundscape(audioEngine, options = {}) {
   });
 
   // Subtle damp cobblestone tap for dry-shore misclick rejection
-  const dryTapFoley = audioEngine.createFoleyTrigger({
-    bus: 'ui',
+  const dryTapFoley = audioEngine.createFoleyTrigger({    bus: 'ui',
     cooldownMs: 90,
     maxPolyphony: 4,
     pitchSemitones: 0.6,
@@ -154,6 +153,47 @@ export function createRainHarborSoundscape(audioEngine, options = {}) {
         src.stop(now + 0.15);
       }
       return 0.16;
+    }),
+  });
+
+  // Page fold: a dry paper crease, played while the reflection layer is turned
+  const paperFoldFoley = audioEngine.createFoleyTrigger({
+    bus: 'sfx',
+    cooldownMs: 150,
+    maxPolyphony: 3,
+    pitchSemitones: 1.2,
+    gainDb: 1.8,
+    filterJitter: 0.16,
+    rng,
+    variants: [0, 1, 2].map((idx) => ({ ctx, engine, busNode, now, pitchRatio, gainScale, filterScale, params }) => {
+      const intensity = clamp(params.intensity ?? 0.7, 0.2, 1.2);
+      const panner = createPanner(ctx, clamp(params.pan ?? 0, -0.7, 0.7));
+      panner.connect(busNode);
+
+      const paperBuf = engine.getNoiseBuffer('white', { durationSec: 1.6, seed: SOUNDSCAPE_SPEC.noiseSeed + 61 });
+      if (paperBuf) {
+        const src = ctx.createBufferSource();
+        src.buffer = paperBuf;
+        src.loop = true;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime((2100 + idx * 620) * filterScale * pitchRatio, now);
+        bp.frequency.linearRampToValueAtTime((1500 + idx * 420) * filterScale * pitchRatio, now + 0.28);
+        bp.Q.setValueAtTime(1.5, now);
+
+        const g = ctx.createGain();
+        const peak = 0.085 * intensity * gainScale;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(peak, now + 0.02);
+        g.gain.setTargetAtTime(0.0001, now + 0.05, 0.09);
+
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(panner);
+        src.start(now, (idx * 0.37) % 1.2);
+        src.stop(now + 0.5);
+      }
+      return 0.34;
     }),
   });
 
@@ -337,11 +377,21 @@ export function createRainHarborSoundscape(audioEngine, options = {}) {
     carryShimmerOsc.connect(carryShimmerGain);
     carryShimmerGain.connect(padFilter);
 
+    // Held-time drone: silent at rest, swells only while world time is held
+    const holdDroneOsc = ctx.createOscillator();
+    holdDroneOsc.type = 'sine';
+    holdDroneOsc.frequency.setValueAtTime(midiToHz(38), now);
+    const holdDroneGain = ctx.createGain();
+    holdDroneGain.gain.setValueAtTime(0, now);
+    holdDroneOsc.connect(holdDroneGain);
+    holdDroneGain.connect(padFilter);
+
     rainSrc.start(now);
     lapSrc.start(now);
     lapLfo.start(now);
     padLfo.start(now);
     carryShimmerOsc.start(now);
+    holdDroneOsc.start(now);
 
     nodes = {
       ambMaster,
@@ -358,6 +408,8 @@ export function createRainHarborSoundscape(audioEngine, options = {}) {
       padLfo,
       carryShimmerOsc,
       carryShimmerGain,
+      holdDroneOsc,
+      holdDroneGain,
     };
 
     rampParam(ambMaster.gain, 1.0, 0.35, { now });
@@ -391,7 +443,7 @@ export function createRainHarborSoundscape(audioEngine, options = {}) {
       rampParam(old.ambMaster.gain, 0, 0.12, { mode: 'linear', now });
       rampParam(old.padGain.gain, 0, 0.12, { mode: 'linear', now });
       const stopAt = now + 0.18;
-      const stoppables = [old.rainSrc, old.lapSrc, old.lapLfo, old.padLfo, old.carryShimmerOsc, ...old.padOscs];
+      const stoppables = [old.rainSrc, old.lapSrc, old.lapLfo, old.padLfo, old.carryShimmerOsc, old.holdDroneOsc, ...old.padOscs];
       for (const s of stoppables) {
         try {
           s.stop(stopAt);
@@ -635,6 +687,62 @@ export function createRainHarborSoundscape(audioEngine, options = {}) {
     }
   }
 
+  /**
+   * Held time. The weather beds are slowed like tape rather than muted, and a
+   * low D2 drone swells underneath, so the held moment is heard as well as seen.
+   */
+  function setTimeScale(scale01 = 1) {
+    const scale = clamp(Number(scale01) || 1, 0.05, 1);
+    if (!nodes) return false;
+    const ctx = audioEngine.getContext();
+    if (!ctx) return false;
+    const now = ctx.currentTime;
+    const rate = 0.35 + 0.65 * scale;
+    rampParam(nodes.rainSrc.playbackRate, rate, 0.18, { now });
+    rampParam(nodes.lapSrc.playbackRate, rate, 0.22, { now });
+    rampParam(nodes.holdDroneGain.gain, scale < 0.99 ? 0.055 : 0, 0.25, { now });
+    return true;
+  }
+
+  /**
+   * The leviathan passes overhead only in the reflection layer: a slow, deep
+   * call that never rises to the surface mix.
+   */
+  function playBeastCall() {
+    if (!audioEngine.isReady() || audioEngine.isMuted()) return false;
+    const ctx = audioEngine.getContext();
+    const busNode = audioEngine.getBus('sfx');
+    if (!ctx || !busNode) return false;
+    const now = ctx.currentTime;
+
+    const panner = createPanner(ctx, -0.25);
+    panner.connect(busNode);
+
+    for (const [midi, level, detune] of [[38, 0.11, -4], [45, 0.05, 5]]) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.detune.setValueAtTime(detune, now);
+      osc.frequency.setValueAtTime(midiToHz(midi) * 1.18, now);
+      osc.frequency.linearRampToValueAtTime(midiToHz(midi) * 0.82, now + 1.5);
+      osc.frequency.linearRampToValueAtTime(midiToHz(midi) * 0.96, now + 2.6);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(level, now + 0.55);
+      g.gain.setTargetAtTime(0.0001, now + 1.3, 0.55);
+
+      osc.connect(g);
+      g.connect(panner);
+      osc.start(now);
+      osc.stop(now + 3.4);
+    }
+    return true;
+  }
+
+  function playPaperFold(intensity = 0.7, pan = 0) {
+    return paperFoldFoley.trigger({ intensity, pan });
+  }
+
   return {
     spec: SOUNDSCAPE_SPEC,
     start,
@@ -650,6 +758,9 @@ export function createRainHarborSoundscape(audioEngine, options = {}) {
     playDiscoverBoat: () => triggerDiscovery('boat'),
     playDiscoverManta: () => triggerDiscovery('manta'),
     setCarryAmbiance,
+    setTimeScale,
+    playBeastCall,
+    playPaperFold,
     getState: () => ({ running, world: currentWorld, carry: carryState, diveProgress, divePhase }),
     dispose,
   };

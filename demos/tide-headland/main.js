@@ -1,5 +1,6 @@
 import { createAudioEngine } from '../../shared/audio-engine.js';
 import { createFeelEngine, createCornerControls } from '../../shared/feel-engine.js';
+import { createEntryGate } from '../../shared/entry-gate.js';
 import { createTideWeatherSoundscape } from '../../shared/soundscapes/d08-d13-tide-weather.js';
 import { clamp, parseQueryParams, computeWeatherState, computeResponsiveCrop, stepClock, COASTLINE } from './d08-logic.mjs';
 
@@ -9,9 +10,17 @@ const slider = document.querySelector('#passage');
 const playButton = document.querySelector('#play');
 const stillButton = document.querySelector('#still');
 const initial = parseQueryParams(location.search);
-const audioEngine = createAudioEngine({ initialMuted: true });
+const audioEngine = createAudioEngine();
 const feelEngine = createFeelEngine(initial.reducedMotion === null ? {} : { initialReducedMotion: initial.reducedMotion });
 const soundscape = createTideWeatherSoundscape(audioEngine);
+createEntryGate({
+  audioEngine,
+  enabled: new URLSearchParams(location.search).get('gate') !== '0',
+  isReducedMotion: () => feelEngine.isReducedMotion(),
+  label: '进入',
+  hint: '点击任意处 · 开启声音',
+  ariaLabel: '进入候潮并开启声音',
+});
 let state = { phase: initial.phase, t: 0, still: initial.still, paused: false, reducedMotion: feelEngine.isReducedMotion() };
 let renderer = null;
 let plates = [];
@@ -123,6 +132,41 @@ void main() {
   float pathCenter = 0.283594 + (uv.y - 0.472222) * 0.10;
   float lightPath = exp(-pow((uv.x - pathCenter) / (0.028 + depth * 0.15), 2.0));
   paint += amber * lightPath * sea * uWeather.z * (0.022 + glint * 0.10) * depth;
+  // Kuwahara-like painting: sample 4 quadrants, pick the one with lowest variance.
+  // This creates brush-stroke regions that preserve edges (horizon, coastline, lighthouse).
+  float kuwaharaKernel = 0.0035;
+  vec3 kuwaharaColor = paint;
+  float minVariance = 1e10;
+  for (int i = 0; i < 4; i++) {
+    vec2 quadrantOffset = vec2(
+      (i == 0 || i == 3) ? -kuwaharaKernel : kuwaharaKernel,
+      (i == 0 || i == 1) ? -kuwaharaKernel : kuwaharaKernel
+    );
+    vec3 sum = vec3(0.0);
+    vec3 sumSq = vec3(0.0);
+    for (int j = 0; j < 4; j++) {
+      vec2 subOffset = vec2(
+        (j == 0 || j == 3) ? -kuwaharaKernel * 0.5 : kuwaharaKernel * 0.5,
+        (j == 0 || j == 1) ? -kuwaharaKernel * 0.5 : kuwaharaKernel * 0.5
+      );
+      vec2 samplePos = clamp(sampleUV + quadrantOffset + subOffset, vec2(0.0), vec2(1.0));
+      vec3 c = texture(uMist, samplePos).rgb * weights.x
+        + texture(uRain, samplePos).rgb * weights.y
+        + texture(uDusk, samplePos).rgb * weights.z;
+      sum += c;
+      sumSq += c * c;
+    }
+    vec3 mean = sum / 4.0;
+    vec3 variance = sumSq / 4.0 - mean * mean;
+    float v = variance.r + variance.g + variance.b;
+    if (v < minVariance) {
+      minVariance = v;
+      kuwaharaColor = mean;
+    }
+  }
+  // Blend Kuwahara with original based on scene complexity (edges get less smoothing).
+  float edgeStrength = length(paint - kuwaharaColor);
+  paint = mix(kuwaharaColor, paint, smoothstep(0.02, 0.08, edgeStrength));
   fragColor = vec4(paint, 1.0);
 }`;
 

@@ -1,13 +1,24 @@
 import { INITIAL_NOTES, createJournalStore, parseQueryParams, createSpringAccordionState, setSpringTarget, stepSpring } from './d04-logic.mjs';
 import { createAudioEngine } from '../../shared/audio-engine.js';
 import { createFeelEngine, createCornerControls } from '../../shared/feel-engine.js';
+import { createEntryGate } from '../../shared/entry-gate.js';
 import { createEditorialUiSoundscape } from '../../shared/soundscapes/d04-d06-d15-editorial-ui.js';
 
 const query = parseQueryParams(location.search);
 const store = createJournalStore(query);
-const audioEngine = createAudioEngine({ initialMuted: true });
+const audioEngine = createAudioEngine();
 const feelEngine = createFeelEngine(query.reducedMotion ? { initialReducedMotion: true } : {});
 const soundscape = createEditorialUiSoundscape(audioEngine, { quietScale: 0.7 });
+soundscape.startAmbience();
+createEntryGate({
+  audioEngine,
+  enabled: new URLSearchParams(location.search).get('gate') !== '0',
+  isReducedMotion: () => feelEngine.isReducedMotion(),
+  theme: 'light',
+  label: '翻开',
+  hint: '点击任意处 · 开启声音',
+  ariaLabel: '翻开折页观察站并开启声音',
+});
 const notes = document.querySelector('#notes');
 const live = document.querySelector('#live');
 const undoButton = document.querySelector('#undo');
@@ -26,12 +37,22 @@ function updateTelemetry() {
 function paintDetail(row) {
   const { spring, detail, inner } = row;
   const progress = Math.min(1, Math.max(0, spring.height / (row.fullHeight || 1)));
+  // 3D fold: rotateX from -90deg (closed) to 0deg (open), with paper thickness shadow.
+  const angle = (1 - progress) * -90;
   detail.style.height = `${spring.height}px`;
+  detail.style.transformOrigin = 'top center';
+  detail.style.transform = `rotateX(${angle}deg)`;
+  detail.style.backfaceVisibility = 'hidden';
+  // Crease shadow intensifies as the fold approaches flat.
+  const shadowIntensity = progress * 0.3;
+  detail.style.boxShadow = `inset 0 ${2 + progress * 4}px ${4 + progress * 8}px rgba(89, 73, 50, ${shadowIntensity})`;
   inner.style.opacity = String(progress);
   inner.style.transform = `translateY(${(1 - progress) * -3}px)`;
   if (spring.settled) {
     detail.hidden = spring.target === 0;
     detail.style.height = spring.target > 0 ? 'auto' : '0px';
+    detail.style.transform = '';
+    detail.style.boxShadow = '';
     inner.style.transform = '';
   }
 }

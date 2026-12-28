@@ -4,6 +4,9 @@ import {
   createD07State, computeHeronKinematics, computeReedAngleDeg, getBoardwalkPlanks,
   setClickTarget, walkToggle, toggleView, setOrbitOffset, handleKeyDown,
   handleKeyUp, clearKeys, stepState, distanceToHeron,
+  FOLD_TUNING, WIND, TILT_SHIFT, parseDofEnabled, clampFocusY,
+  windFrontX, computeReedWindSwingDeg, computeWingWindSwingDeg, triggerWind,
+  grabFold, setFoldHold, releaseFold, paperEventPitch,
 } from './d07-logic.mjs';
 import { createAudioEngine } from '../../shared/audio-engine.js';
 import { createFeelEngine, createCornerControls } from '../../shared/feel-engine.js';
@@ -30,14 +33,21 @@ const cornerControls = createCornerControls({ container: document.querySelector(
 let renderer = null;
 let scene, camera, heronBaseGroup, heronBody, leftWing, rightWing, traveler, ripple;
 let heronMaterial, wingMaterial, waterMaterial, dustGeometry;
+let windInk = null;
+let frameTexture = null, postScene = null, postCamera = null, postMaterial = null;
 let assetsReady = false;
 let contextLost = false;
+let frozen = false;
 let frameId = 0;
 let previousTime = 0;
 let visualTime = 0;
 let rippleAge = 2;
 let cameraAzimuth = CAMERA_VIEWS.path.azimuth;
 let readoutClock = 0;
+let focusY = 0.5;
+let focusOverride = null;
+let dofPasses = 0;
+const dofEnabled = parseDofEnabled(location.search);
 const radians = Math.PI / 180;
 const reeds = [];
 const raycaster = new THREE.Raycaster();
@@ -45,6 +55,8 @@ const pointer = new THREE.Vector2();
 const rayHits = [];
 const lookAt = new THREE.Vector3();
 const panPoint = new THREE.Vector3();
+const frameOrigin = new THREE.Vector2(0, 0);
+const drawSize = new THREE.Vector2();
 const marshTint = new THREE.Color('#e4e3cf');
 const ivoryTint = new THREE.Color('#f4efe3');
 const dustBase = new Float32Array(120);
@@ -78,6 +90,11 @@ function updateReadout() {
   stage.dataset.bloomed = String(kin.bloomed);
   stage.dataset.concealed = String(kin.concealed);
   stage.dataset.reducedMotion = String(state.reducedMotion);
+  stage.dataset.wing = state.pieces.wing.angle.toFixed(3);
+  stage.dataset.neck = state.pieces.neck.angle.toFixed(3);
+  stage.dataset.foldHold = state.foldHold ?? '';
+  stage.dataset.wind = state.wind.active ? '1' : '0';
+  stage.dataset.dof = String(dofEnabled);
   const walkText = distanceToHeron(state.player.x, state.player.z) > 1.5 ? 'Walk closer' : 'Return';
   const viewText = state.viewTarget ? 'Path view' : 'Shore view';
   if (walkLabel.textContent !== walkText) walkLabel.textContent = walkText;
@@ -113,6 +130,50 @@ Object.defineProperty(window, '__D07__', { configurable: false, writable: false,
   getReadout() { updateReadout(); return Object.freeze({ ...stage.dataset }); },
   walkToHeron,
   toggleView: changeView,
+  getDof() {
+    return Object.freeze({ enabled: dofEnabled, focusY, passes: dofPasses, bandHalf: TILT_SHIFT.bandHalf,
+      falloff: TILT_SHIFT.falloff, maxRadius: TILT_SHIFT.maxRadius, taps: TILT_SHIFT.taps });
+  },
+  setFocusY(value) {
+    focusOverride = Number.isFinite(value) ? clampFocusY(value) : null;
+    if (focusOverride !== null) focusY = focusOverride;
+  },
+  setFrozen(value) {
+    frozen = Boolean(value);
+    if (frozen) cancelAnimationFrame(frameId);
+    else if (assetsReady && !contextLost) { previousTime = 0; frameId = requestAnimationFrame(animate); }
+  },
+  renderNow(withDof = dofEnabled) { renderFrame(Boolean(withDof)); },
+  dofProbe() { return dofProbe(); },
+  dofKernelProbe(yNorms) { return dofKernelProbe(yNorms); },
+  overHeron(clientX, clientY) { return pointerOverHeron({ clientX, clientY }); },
+  heronScreen() {
+    const rect = canvas.getBoundingClientRect();
+    panPoint.set(HERO_POS[0], 0.55, HERO_POS[1]).project(camera);
+    return Object.freeze({ x: rect.left + (panPoint.x * 0.5 + 0.5) * rect.width,
+      y: rect.top + (-panPoint.y * 0.5 + 0.5) * rect.height });
+  },
+  projectPoint(x, y, z) {
+    const rect = canvas.getBoundingClientRect();
+    panPoint.set(x, y, z).project(camera);
+    return Object.freeze({ x: rect.left + (panPoint.x * 0.5 + 0.5) * rect.width,
+      y: rect.top + (-panPoint.y * 0.5 + 0.5) * rect.height });
+  },
+  grabWing(angle) { return grabFold(state, 'wing', angle); },
+  setWing(angle) { return setFoldHold(state, angle); },
+  releaseWing() { return releaseFold(state); },
+  triggerGust() { return triggerWind(state.wind); },
+  getWind() { return Object.freeze({ active: state.wind.active, clock: state.wind.clock, front: windFrontX(state.wind) }); },
+  /** The lean actually applied to each reed cluster this frame, in degrees. */
+  reedLeans() {
+    return Object.freeze(REED_CLUSTERS.map(cluster => {
+      const card = reeds.find(entry => entry.cluster === cluster);
+      return Object.freeze({ id: cluster.id, kind: cluster.kind, x: cluster.x, z: cluster.z,
+        leanDeg: card ? -card.root.rotation.z / radians : 0 });
+    }));
+  },
+  wingGustDeg() { return computeWingWindSwingDeg(state.wind); },
+  getAudio() { return sc.getState(); },
 }) });
 
 for (const button of [walkBtn, viewBtn]) {
@@ -134,6 +195,7 @@ stage.addEventListener('keydown', e => {
   });
   if (result.handled) { e.preventDefault(); explored(); }
   if (result.action === 'toggleView') { sc.playCameraToggle(); updateReadout(); }
+  if (result.action === 'toggleFoldHold' || result.action === 'nudgeFoldHold' || result.action === 'triggerWind') updateReadout();
 });
 stage.addEventListener('keyup', e => { if (handleKeyUp(state, e.key).handled) e.preventDefault(); });
 stage.addEventListener('blur', () => clearKeys(state));
@@ -141,10 +203,27 @@ window.addEventListener('blur', () => { clearKeys(state); cancelDrag(); sc.updat
 
 let activePointer = -1;
 let downX = 0, downY = 0, orbitStartAz = 0, orbitStartEl = 0, dragging = false;
+let grabbing = false, grabStartAngle = 0;
 function cancelDrag() {
   activePointer = -1;
   dragging = false;
-  stage.classList.remove('dragging');
+  if (grabbing) {
+    grabbing = false;
+    releaseFold(state);
+  }
+  stage.classList.remove('dragging', 'grabbing');
+}
+function pointerRay(e) {
+  const rect = canvas.getBoundingClientRect();
+  pointer.set((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  rayHits.length = 0;
+}
+function pointerOverHeron(e) {
+  if (!assetsReady || contextLost || !heronBaseGroup) return false;
+  pointerRay(e);
+  raycaster.intersectObject(heronBaseGroup, true, rayHits);
+  return rayHits.length > 0;
 }
 canvas.addEventListener('pointerdown', e => {
   if (activePointer !== -1 || !e.isPrimary || e.button !== 0) return;
@@ -154,10 +233,24 @@ canvas.addEventListener('pointerdown', e => {
   orbitStartAz = state.orbitAz; orbitStartEl = state.orbitEl;
   dragging = false;
   canvas.setPointerCapture(e.pointerId);
+  // A press that lands on the heron takes the wing flap in hand instead of orbiting.
+  if (pointerOverHeron(e)) {
+    grabbing = true;
+    grabStartAngle = state.pieces.wing.angle;
+    grabFold(state, 'wing', grabStartAngle);
+    stage.classList.add('grabbing');
+    explored();
+  }
 });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== activePointer) return;
   const dx = e.clientX - downX, dy = e.clientY - downY;
+  if (grabbing) {
+    // Drag up opens the flap, drag down closes it; release hands it back to the spring.
+    const rect = canvas.getBoundingClientRect();
+    setFoldHold(state, grabStartAngle - dy / (rect.height * 0.42));
+    return;
+  }
   if (Math.hypot(dx, dy) >= 6) dragging = true;
   if (dragging) {
     stage.classList.add('dragging');
@@ -167,7 +260,7 @@ canvas.addEventListener('pointermove', e => {
 });
 canvas.addEventListener('pointerup', e => {
   if (e.pointerId !== activePointer) return;
-  if (!dragging && Math.hypot(e.clientX - downX, e.clientY - downY) < 6 && assetsReady && !contextLost) {
+  if (!dragging && !grabbing && Math.hypot(e.clientX - downX, e.clientY - downY) < 6 && assetsReady && !contextLost) {
     const rect = canvas.getBoundingClientRect();
     pointer.set((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
@@ -324,22 +417,60 @@ function buildScene(tex) {
   });
   // Each cluster is two crossed fold-cards with per-cluster yaw/size variation, so both camera
   // angles see lit faces of the same pigment (single planes bleached front-lit and darkened back-lit).
+  // The root group carries the wind lean, so both cards of a cluster bow together.
   REED_CLUSTERS.forEach((cluster, index) => {
     const baseYaw = Math.sin(index * 12.9898) * 0.35;
     const size = 0.88 + (Math.sin(index * 78.233) * 0.5 + 0.5) * 0.3;
+    const root = new THREE.Group();
+    root.position.set(cluster.x, 0.009, cluster.z);
+    scene.add(root);
     for (const offset of [-0.62, 0.62]) {
       const yaw = new THREE.Group();
-      yaw.position.set(cluster.x + offset * 0.05, 0.009, cluster.z);
+      yaw.position.set(offset * 0.05, 0, 0);
       yaw.rotation.y = baseYaw + offset;
       const hinge = new THREE.Group();
       const mesh = cutout(tex['reeds-cutout'], cluster.height * 1.8 * size, cluster.height * size, tex['paper-bump']);
       mesh.material.color.set('#d4caae');
       hinge.add(mesh);
       yaw.add(hinge);
-      scene.add(yaw);
-      reeds.push({ hinge, cluster });
+      root.add(yaw);
+      reeds.push({ hinge, root, cluster });
     }
   });
+  // A pale ink wind line printed on the sheet; the gust front drags it left -> right.
+  windInk = new THREE.Group();
+  windInk.position.y = 0.007;
+  windInk.visible = false;
+  for (const strand of [
+    { shift: 0, width: 0.055, alpha: 0.5, warp: 1 },
+    { shift: -0.17, width: 0.03, alpha: 0.32, warp: 1.25 },
+    { shift: 0.15, width: 0.024, alpha: 0.28, warp: 0.8 },
+  ]) {
+    const positions = [];
+    const colors = [];
+    const indices = [];
+    const segments = 48;
+    for (let i = 0; i <= segments; i++) {
+      const u = i / segments;
+      const z = -3.05 + 6.1 * u;
+      const warp = WIND.frontWarp * Math.sin(z * 1.1 + 0.4) * strand.warp + Math.sin(z * 3.1 + strand.shift * 40) * 0.035;
+      const fade = Math.pow(Math.sin(Math.PI * u), 0.6) * strand.alpha;
+      positions.push(strand.shift + warp - strand.width / 2, 0, z, strand.shift + warp + strand.width / 2, 0, z);
+      colors.push(1, 1, 1, fade, 1, 1, 1, fade);
+      if (i < segments) {
+        const a = i * 2;
+        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+    geometry.setIndex(indices);
+    windInk.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+      color: '#6f8791', vertexColors: true, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide,
+    })));
+  }
+  scene.add(windInk);
   const lighthouseHinge = new THREE.Group();
   lighthouseHinge.position.set(-3.75, 0.006, -2.42);
   lighthouseHinge.rotation.x = -Math.PI / 2 + 84 * radians;
@@ -443,12 +574,70 @@ function buildScene(tex) {
   scene.add(new THREE.Points(dustGeometry, dustMaterial));
 }
 
+function buildDofPipeline() {
+  postMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+      tScene: { value: null },
+      uRadiusScale: { value: new THREE.Vector2(1, 1) },
+      uFocusY: { value: 0.5 },
+      uBandHalf: { value: TILT_SHIFT.bandHalf },
+      uBandEpsilon: { value: TILT_SHIFT.bandEpsilon },
+      uFalloff: { value: TILT_SHIFT.falloff },
+      uMaxRadius: { value: TILT_SHIFT.maxRadius },
+      uGoldenAngle: { value: TILT_SHIFT.goldenAngle },
+      uTaps: { value: TILT_SHIFT.taps },
+    },
+    depthTest: false,
+    depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    // Tilt-shift: a horizontal focal band stays pixel-identical, everything outside it is
+    // blurred on a golden-angle (Vogel) disc so the page reads as a miniature.
+    fragmentShader: `uniform sampler2D tScene;
+      uniform vec2 uRadiusScale;
+      uniform float uFocusY, uBandHalf, uBandEpsilon, uFalloff, uMaxRadius, uGoldenAngle;
+      uniform int uTaps;
+      varying vec2 vUv;
+      void main(){
+        float distance = abs(vUv.y - uFocusY) - uBandHalf;
+        if (distance <= uBandEpsilon) {
+          gl_FragColor = texelFetch(tScene, ivec2(gl_FragCoord.xy), 0);
+          return;
+        }
+        float radius = uMaxRadius * pow(min(1.0, distance / uFalloff), 1.35);
+        vec2 disc = radius * uRadiusScale;
+        vec3 sum = texelFetch(tScene, ivec2(gl_FragCoord.xy), 0).rgb;
+        float weight = 1.0;
+        for (int i = 0; i < 64; i++) {
+          if (i >= uTaps) break;
+          float t = (float(i) + 0.5) / float(uTaps);
+          float angle = float(i) * uGoldenAngle;
+          sum += texture2D(tScene, vUv + sqrt(t) * disc * vec2(cos(angle), sin(angle))).rgb;
+          weight += 1.0;
+        }
+        gl_FragColor = vec4(sum / weight, 1.0);
+      }`,
+  });
+  postScene = new THREE.Scene();
+  postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMaterial);
+  quad.frustumCulled = false;
+  postScene.add(quad);
+}
 function resize() {
   if (!renderer || !camera) return;
   const width = stage.clientWidth, height = stage.clientHeight;
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
+  if (postMaterial) {
+    renderer.getDrawingBufferSize(drawSize);
+    frameTexture?.dispose();
+    frameTexture = new THREE.FramebufferTexture(drawSize.x, drawSize.y);
+    frameTexture.magFilter = THREE.LinearFilter;
+    frameTexture.minFilter = THREE.LinearFilter;
+    postMaterial.uniforms.tScene.value = frameTexture;
+    postMaterial.uniforms.uRadiusScale.value.set(drawSize.y / drawSize.x, 1);
+  }
   updateCamera();
 }
 window.addEventListener('resize', resize);
@@ -490,20 +679,126 @@ function updatePaperPose() {
   heronMaterial.color.copy(marshTint).lerp(ivoryTint, kin.revealWarmth);
   heronMaterial.opacity = 0.34 + 0.66 * kin.revealWarmth;
   wingMaterial.color.copy(heronMaterial.color);
-  wingMaterial.opacity = heronMaterial.opacity * (0.25 + 0.75 * kin.wingSpread);
-  const breath = state.reducedMotion ? 0 : Math.sin(visualTime * 1.7) * 0.024 * kin.wingSpread * state.foldNorm;
+  // The wing and neck flaps run their own spring machine, so they overshoot, flutter and nest.
+  const wingAngle = state.pieces.wing.angle;
+  const neckAngle = state.pieces.neck.angle;
+  const gust = computeWingWindSwingDeg(state.wind) * radians;
+  wingMaterial.opacity = heronMaterial.opacity * (0.25 + 0.75 * Math.min(1, wingAngle));
+  const breath = state.reducedMotion ? 0 : Math.sin(visualTime * 1.7) * 0.024 * Math.min(1, wingAngle);
   // Wings stay tucked compactly along the heron's back when flat, fanning gracefully outward & upward on bloom.
-  leftWing.rotation.set(0, 0.08 + kin.wingSpread * 0.62 + breath, -0.34 + kin.wingSpread * 0.54);
-  rightWing.rotation.set(0, -0.08 - kin.wingSpread * 0.68 - breath, -0.34 + kin.wingSpread * 0.62);
-  leftWing.scale.setScalar(0.46 + kin.wingSpread * 0.54);
+  leftWing.rotation.set(0, 0.08 + wingAngle * 0.62 + breath, -0.34 + wingAngle * 0.54 - gust);
+  rightWing.rotation.set(0, -0.08 - wingAngle * 0.68 - breath, -0.34 + wingAngle * 0.62 - gust);
+  leftWing.scale.setScalar(0.46 + wingAngle * 0.54);
   rightWing.scale.copy(leftWing.scale);
-  heronBody.scale.y = 0.93 + 0.07 * kin.neckUnfurl;
+  // The neck strut lifts the wing shoulders: the nested linkage is visible, not implied.
+  leftWing.position.y = rightWing.position.y = 1.02 + 0.05 * neckAngle;
+  heronBody.scale.y = 0.93 + 0.07 * neckAngle;
   for (let i = 0; i < reeds.length; i++) {
-    reeds[i].hinge.rotation.x = -Math.PI / 2 + computeReedAngleDeg(reeds[i].cluster, state.player.x, state.player.z, state.foldNorm) * radians;
+    const { hinge, root, cluster } = reeds[i];
+    hinge.rotation.x = -Math.PI / 2 + computeReedAngleDeg(cluster, state.player.x, state.player.z, state.foldNorm) * radians;
+    // The gust front bows each cluster toward +x as it passes; horizon reeds stay poised.
+    root.rotation.z = cluster.kind === 'horizon' ? 0 : -computeReedWindSwingDeg(state.wind, cluster) * radians;
+  }
+  const front = windFrontX(state.wind);
+  if (front === null) {
+    windInk.visible = false;
+  } else {
+    const strength = Math.min(1, (SHEET_W / 2 - 0.15 - Math.abs(front)) / 0.9);
+    windInk.visible = strength > 0;
+    windInk.position.x = front;
+    for (const strand of windInk.children) strand.material.opacity = Math.max(0, strength) * 0.85;
   }
 }
+function applyDofPass() {
+  renderer.copyFramebufferToTexture(frameOrigin, frameTexture);
+  postMaterial.uniforms.uFocusY.value = focusY;
+  renderer.render(postScene, postCamera);
+  dofPasses++;
+}
+function renderFrame(withDof) {
+  renderer.render(scene, camera);
+  if (withDof && postMaterial && frameTexture) applyDofPass();
+}
+/**
+ * Measure the blur the tilt-shift pass actually applies: draw a single white pixel on a black
+ * frame, run the pass over it, and report how far the impulse spreads on that row.
+ */
+function dofKernelProbe(yNorms) {
+  const gl = renderer.getContext();
+  const ratio = renderer.getPixelRatio();
+  renderer.getDrawingBufferSize(drawSize);
+  const width = drawSize.x, height = drawSize.y;
+  const buffer = new Uint8Array(width * height * 4);
+  renderer.setRenderTarget(null);
+  renderer.setScissorTest(false);
+  renderer.setClearColor(0x000000, 1);
+  renderer.clear();
+  const centreX = Math.floor(width / 2);
+  const measured = [];
+  for (const yNorm of yNorms) {
+    const row = Math.floor(yNorm * height);
+    renderer.setScissor(centreX / ratio, row / ratio, 1 / ratio, 1 / ratio);
+    renderer.setScissorTest(true);
+    renderer.setClearColor(0xffffff, 1);
+    renderer.clear();
+    renderer.setScissorTest(false);
+    renderer.setClearColor(0x000000, 1);
+    applyDofPass();
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
+    let left = 0, right = 0, lit = 0;
+    for (let x = 0; x < width; x++) {
+      const value = buffer[(row * width + x) * 4];
+      if (value > 0) {
+        lit++;
+        if (x < centreX) left = Math.max(left, centreX - x);
+        else right = Math.max(right, x - centreX);
+      }
+    }
+    measured.push({ yNorm, row, extentPx: Math.max(left, right), lit, radius: Math.max(left, right) / height });
+  }
+  return { width, height, focusY, measured };
+}
+/** Render the same frozen scene with and without the tilt-shift pass and measure every row. */
+function dofProbe() {
+  const gl = renderer.getContext();
+  renderer.getDrawingBufferSize(drawSize);
+  const width = drawSize.x, height = drawSize.y;
+  const read = () => {
+    const buffer = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
+    return buffer;
+  };
+  renderFrame(false);
+  const off = read();
+  renderFrame(true);
+  const on = read();
+  const rows = new Array(height);
+  const gradientOff = new Array(height);
+  const gradientOn = new Array(height);
+  for (let y = 0; y < height; y++) {
+    let max = 0;
+    let gOff = 0;
+    let gOn = 0;
+    for (let x = 0; x < width; x++) {
+      const at = (y * width + x) * 4;
+      for (let channel = 0; channel < 3; channel++) {
+        max = Math.max(max, Math.abs(off[at + channel] - on[at + channel]));
+      }
+      if (x > 0) {
+        for (let channel = 0; channel < 3; channel++) {
+          gOff += Math.abs(off[at + channel] - off[at - 4 + channel]);
+          gOn += Math.abs(on[at + channel] - on[at - 4 + channel]);
+        }
+      }
+    }
+    rows[y] = max;
+    gradientOff[y] = gOff;
+    gradientOn[y] = gOn;
+  }
+  return { width, height, focusY, rows, gradientOff, gradientOn };
+}
 function animate(time) {
-  if (contextLost || document.hidden) return;
+  if (contextLost || document.hidden || frozen) return;
   frameId = requestAnimationFrame(animate);
   const dt = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
   previousTime = time;
@@ -542,6 +837,9 @@ function animate(time) {
   }
   panPoint.set(HERO_POS[0], 0.6, HERO_POS[1]).project(camera);
   const pan = THREE.MathUtils.clamp(panPoint.x, -0.8, 0.8);
+  // The tilt-shift band follows the heron: the subject is always the sharp part of the miniature.
+  const focusTarget = focusOverride ?? clampFocusY(panPoint.y * 0.5 + 0.5);
+  focusY = state.reducedMotion ? focusTarget : focusY + (focusTarget - focusY) * (1 - Math.exp(-dt * 6));
   sc.updateFold(state.foldNorm, Math.abs(stepRes.foldVelocity) / 85, pan);
   if (stepRes.stepEvent) {
     panPoint.copy(traveler.position).project(camera);
@@ -552,22 +850,30 @@ function animate(time) {
     feelEngine.feedback('small');
     announcement.textContent = 'A heron unfolds from the reeds.';
   }
+  for (const event of state.foldEvents) {
+    panPoint.set(event.x, 0.3, event.z).project(camera);
+    sc.playFoldEvent({
+      kind: event.kind,
+      pitch: paperEventPitch(event.kind, event.x, event.z),
+      pan: THREE.MathUtils.clamp(panPoint.x, -0.85, 0.85),
+    });
+  }
   readoutClock += dt;
   if (readoutClock >= 0.1) { updateReadout(); readoutClock = 0; }
-  renderer.render(scene, camera);
+  renderFrame(dofEnabled);
 }
 function resumeScene() {
   cancelAnimationFrame(frameId);
   resize();
   updatePaperPose();
   traveler.position.set(state.player.x, 0.01, state.player.z);
-  renderer.render(scene, camera);
+  renderFrame(dofEnabled);
   fallback.hidden = true;
   canvas.style.visibility = 'visible';
   stage.dataset.renderer = 'webgl';
   walkBtn.disabled = viewBtn.disabled = false;
   previousTime = 0;
-  frameId = requestAnimationFrame(animate);
+  if (!frozen) frameId = requestAnimationFrame(animate);
 }
 document.addEventListener('visibilitychange', () => {
   clearKeys(state);
@@ -595,6 +901,7 @@ async function init() {
     renderer.toneMappingExposure = 1.03;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    buildDofPipeline();
     const tex = await loadTextures();
     buildScene(tex);
     resize();

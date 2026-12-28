@@ -1,4 +1,4 @@
-import { getPuddleRadii, packSmoothPuddleVertsFloat32, SMOOTH_VERTEX_COUNT } from './puddle-geometry.js';
+import { getPuddleRadii, packSmoothPuddleVertsFloat32, SMOOTH_VERTEX_COUNT, RIPPLE_SPEED } from './puddle-geometry.js';
 
 const VERTEX = `#version 300 es
 precision highp float;
@@ -11,9 +11,9 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 vUV;
 out vec4 fragColor;
-uniform sampler2D uRain,uLantern,uStone,uNormal,uTraveler,uBoat,uManta;
+uniform sampler2D uRain,uLantern,uStone,uNormal,uTraveler,uTravelerB,uBoat,uManta;
 uniform vec2 uResolution;
-uniform float uTime,uWorld,uFocus,uExpand,uDepth,uZoom,uSweep,uSeq,uTransition,uReduced,uCarry,uFrame,uTravelerAlpha,uCrossfade;
+uniform float uTime,uWorld,uFocus,uExpand,uDepth,uZoom,uFold,uSeq,uTransition,uReduced,uCarry,uFrame,uTravelerAlpha,uCrossfade,uShoreId,uBeast;
 uniform vec2 uTravelerPos;
 uniform vec4 uPuddleMetrics; // rx, ry, cy, steadyTopY
 uniform vec4 uStage; // horizonY, art centre x, art scale, traveler px
@@ -44,12 +44,38 @@ vec4 sprite(sampler2D tex,vec2 p,vec2 center,vec2 size, bool invert){
   return texture(tex,q);
 }
 vec3 over(vec3 base,vec4 s,float opacity){return mix(base,s.rgb,s.a*opacity);}
-vec4 traveler(vec2 p,vec2 foot,float size,bool inverted){
+vec4 traveler(sampler2D tex,vec2 p,vec2 foot,float size,bool inverted){
   vec2 q=(p-foot)*uResolution/size+vec2(.5,118./128.);
   if(inverted) q.y=118./128.-(p.y-foot.y)*uResolution.y/size;
   if(any(lessThan(q,vec2(0)))||any(greaterThan(q,vec2(1)))) return vec4(0);
   q.x=(q.x+uFrame)*.25;
-  return texture(uTraveler,q);
+  return texture(tex,q);
+}
+// Two identities share one sheet layout. id 0 is the rain-coat child of the
+// rain harbor, id 1 the kimono girl of the lantern market; the water always
+// shows the identity of the world on the far side.
+vec4 travelerById(float id,vec2 p,vec2 foot,float size,bool inverted){
+  if(id<.5) return traveler(uTraveler,p,foot,size,inverted);
+  return traveler(uTravelerB,p,foot,size,inverted);
+}
+float sdEll(vec2 p,vec2 c,vec2 r,float rot){
+  vec2 q=p-c; float cs=cos(rot),sn=sin(rot);
+  q=vec2(q.x*cs+q.y*sn,-q.x*sn+q.y*cs);
+  return (length(q/r)-1.)*min(r.x,r.y);
+}
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+// The leviathan: snout toward +x, tail lagging the swim stroke, dorsal up.
+float sdLeviathan(vec2 p,float t){
+  p.y-=sin(p.x*1.5-t*1.05)*.075*smoothstep(1.2,-1.8,p.x);
+  float d=sdEll(p,vec2(.30,.02),vec2(1.05,.34),-.04);
+  d=smin(d,sdEll(p,vec2(1.02,-.03),vec2(.46,.20),-.10),.16);
+  d=smin(d,sdEll(p,vec2(-.78,.04),vec2(.62,.10),-.05),.22);
+  float fl=sin(t*1.05)*.26;
+  d=smin(d,sdEll(p,vec2(-1.42,.20),vec2(.34,.075),-.68+fl),.07);
+  d=smin(d,sdEll(p,vec2(-1.42,-.16),vec2(.34,.075),.68-fl),.07);
+  d=smin(d,sdEll(p,vec2(.46,.42),vec2(.40,.085),-.55),.10);
+  d=smin(d,sdEll(p,vec2(-.18,-.31),vec2(.22,.075),.14),.14);
+  return d;
 }
 void main(){
   float aspect=uResolution.x/uResolution.y;
@@ -84,7 +110,7 @@ void main(){
   if(sd<4.) for(int i=0;i<12;i++){
     float age=uTime-uRipples[i].z;
     vec2 delta=(p-uRipples[i].xy)*uResolution*vec2(1.,2.6)/max(uResolution.x,480.);
-    float dist=length(delta),radius=age*.075;
+    float dist=length(delta),radius=age*${RIPPLE_SPEED};
     float envelope=exp(-pow((dist-radius)*100.,2.))*exp(-age*1.45)*step(0.,age)*uRipples[i].w;
     float wave=sin((dist-radius)*530.);
     refract+=delta/max(dist,.001)*envelope*wave*.009;
@@ -166,9 +192,11 @@ void main(){
   float bob=sin(uTime*1.6)*.75*(1.-uReduced);
   vec2 shadow=(p-foot)*uResolution/vec2(spriteSize*.23,spriteSize*.035);
   color*=1.-exp(-dot(shadow,shadow))*uTravelerAlpha*.47;
-  color=over(color,traveler(p+refract,vec2(foot.x,max(foot.y,uPuddleMetrics.w+.011)),spriteSize,true),water*.30*uTravelerAlpha);
+  // The water never mirrors the person standing on the shore: it shows the
+  // traveller of the other world, at a strength that survives the ripple field.
+  color=over(color,travelerById(1.-uShoreId,p+refract,vec2(foot.x,max(foot.y,uPuddleMetrics.w+.011)),spriteSize,true),water*.62*uTravelerAlpha);
   foot.y+=bob/uResolution.y;
-  color=over(color,traveler(p,foot,spriteSize,false),uTravelerAlpha);
+  color=over(color,travelerById(uShoreId,p,foot,spriteSize,false),uTravelerAlpha);
   // A continuous submerged volume, rather than a screen-covering flash.
   if(uDepth>.001){
     vec2 q=vUV;
@@ -177,14 +205,19 @@ void main(){
     shafts+=pow(.5+.5*sin(q.x*47.-q.y*7.+uTime*.31),16.)*.4;
     deep+=vec3(.09,.26,.28)*shafts*(1.-q.y)*.8;
     vec2 ceiling=vec2(q.x+sin(q.y*25.+uTime)*.008,1.-q.y*1.7);
-    float ceilingWorld=1.-world;
-    if(uSeq>.64 && uSeq<.78){
-      float origin=uSeq>=.70?1.-uWorld:uWorld;
-      float front=q.y-(uSweep*1.45-.22)+sin(q.x*12.+uTime)*.014;
-      ceilingWorld=mix(1.-origin,origin,1.-smoothstep(-.035,.035,front));
-    }
-    deep+=worldTex(ceiling,ceilingWorld)*exp(-q.y*3.6)*.80;
-    deep+=mix(vec3(.04,.12,.18),vec3(.30,.13,.05),ceilingWorld)*exp(-q.y*2.6)*.55;
+    // The reflection layer is a sheet of paper: folding it over is what swaps
+    // the world overhead. uFold 0 is a flat unturned page, 1 a flat turned one.
+    float origin=uSeq>=.70?1.-uWorld:uWorld;
+    const float R=.045;
+    float foldLine=uFold*1.04-.02+sin(q.x*9.+uTime*.6)*.010;
+    float dl=q.y-foldLine;
+    float turned=smoothstep(-R,R,dl);
+    float ceilingWorld=mix(origin,1.-origin,turned);
+    // The page being turned carries its own ceiling down with it, so the world
+    // it reveals appears directly beneath the curl. Both flat endpoints keep
+    // the original, unshifted reflection exactly.
+    float reveal=max(foldLine,0.)*turned*(1.-uFold);
+    deep+=worldTex(vec2(ceiling.x,ceiling.y+reveal*1.7),ceilingWorld)*exp(-max(q.y-reveal,0.)*7.)*.39;
     float caustic=pow(max(0.,sin(q.x*36.+sin(q.y*21.+uTime)*2.)*sin(q.y*32.-uTime*.7+sin(q.x*18.))),6.);
     deep+=caustic*vec3(.035,.10,.11)*(1.-q.y*.6);
     for(int i=0;i<3;i++){
@@ -193,6 +226,56 @@ void main(){
       vec2 size=vec2(.30-fi*.055,(.30-fi*.055)*aspect*.625);
       deep=over(deep,sprite(uManta,q,center,size,false),.46-fi*.10);
     }
+    // The leviathan is drawn into the reflection layer only. Nothing on the
+    // shore can ever frame it, because uBeast is zero until the camera is
+    // fully under the surface and past the half-way point of the dive.
+    if(uBeast>.001){
+      float bx=fract(.36+uTime*.021)*1.56-.28;
+      vec2 bc=vec2(bx,.27+.02*sin(uTime*.31));
+      vec2 bp=(q-bc)*vec2(aspect,1.)/.42;
+      float d=sdLeviathan(bp,uTime);
+      float m=(1.-smoothstep(-.012,.012,d))*uBeast;
+      // Light falls from the surface: the back catches it, the belly stays dark.
+      vec3 skin=mix(vec3(.008,.024,.048),vec3(.030,.092,.120),(1.-smoothstep(-.30,.22,bp.y)));
+      // Ventral grooves along the throat.
+      float throat=smoothstep(-.25,.45,bp.x)*(1.-smoothstep(.75,1.35,bp.x))*smoothstep(-.04,.26,bp.y);
+      skin*=1.-throat*.32*(.5+.5*sin(bp.y*52.+bp.x*6.));
+      // A row of bioluminescent spots that breathe along the flank.
+      float lane=exp(-pow(abs(bp.y-.03)/.045,2.))*smoothstep(-1.25,1.05,bp.x);
+      float cell=fract(bp.x*4.2-uTime*.35);
+      skin+=vec3(.10,.42,.44)*lane*exp(-pow(abs(cell-.5)/.13,2.))*(.55+.45*sin(uTime*1.7+bp.x*3.));
+      // Rim light and the eye.
+      skin+=vec3(.05,.17,.21)*exp(-pow(abs(d)/.05,2.));
+      skin+=vec3(.10,.30,.34)*exp(-pow(abs(d)/.012,2.))*.35;
+      skin+=vec3(.75,.95,.92)*(1.-smoothstep(.0,.03,length(bp-vec2(.80,.05))))*.55;
+      deep=mix(deep,skin,m*.94);
+    }
+    if(uFold>.0005&&uFold<.9995){
+      // The curl: a half cylinder of paper whose crest faces the camera.
+      float a=clamp(dl/R,-1.,1.);
+      float nz=sqrt(max(0.,1.-a*a));
+      vec3 n=normalize(vec3(0.,a,nz));
+      float cyl=1.-smoothstep(R*.90,R*1.02,abs(dl));
+      float fibre=hash(vec2(floor(q.x*640.),floor(a*5.)+.5))*.55+hash(vec2(floor(q.x*180.),floor(a*13.)+.5))*.45;
+      vec3 paper=mix(vec3(.66,.62,.54),vec3(.93,.90,.84),fibre);
+      float lambert=.28+.72*max(dot(n,normalize(vec3(.22,-.58,.78))),0.);
+      float spec=pow(max(dot(n,normalize(vec3(.08,-.46,.88))),0.),42.);
+      paper=paper*lambert+vec3(.55,.60,.62)*spec;
+      // Sheet thickness: the cut edge of the turned page, lit from above.
+      float thick=.0075;
+      float edge=smoothstep(-R-thick,-R-thick*.3,dl)*(1.-smoothstep(-R*.9,-R*.6,dl));
+      vec3 edgeCol=vec3(.99,.96,.89)*(.72+.28*fibre);
+      // Shadows: the lifted sheet darkens the page it lands on and the page
+      // it lifts off, and the crease itself stays in shade.
+      float onNew=1.-turned,onOld=turned;
+      float shNew=exp(-max(-dl-R,0.)*30.)*.40;
+      float shOld=exp(-max(dl-R,0.)*15.)*.55;
+      float crease=exp(-pow(abs(dl-R)/.006,2.))*.28;
+      deep*=1.-(shNew*onNew+shOld*onOld+crease*onOld);
+      deep=mix(deep,paper,cyl);
+      deep=mix(deep,edgeCol,edge*(1.-cyl));
+      deep*=1.-exp(-pow(abs(dl+R+thick)/.003,2.))*.45;
+    }
     // The child sinks through the light and turns one slow somersault.
     float there=smoothstep(.30,.40,uSeq)*(1.-smoothstep(.78,.88,uSeq));
     if(there>.001){
@@ -200,18 +283,12 @@ void main(){
       vec2 at=vec2(.5+.018*sin(uTime*1.1),mix(.34,.52,smoothstep(.32,.76,uSeq)));
       vec2 d=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*((q-at)*uResolution);
       deep+=exp(-dot(d,d)/(kidPx*kidPx*.5))*vec3(.16,.22,.17)*there;
-      vec4 kid=traveler((d-vec2(0.,kidPx*.422)*1.)/uResolution*(uStage.w/kidPx),vec2(0.),uStage.w,false);
+      vec4 kid=travelerById(uShoreId,(d-vec2(0.,kidPx*.422)*1.)/uResolution*(uStage.w/kidPx),vec2(0.),uStage.w,false);
       kid.rgb=mix(kid.rgb,kid.rgb*vec3(.62,.95,1.02)+vec3(0.,.02,.04),.45);
       deep=over(deep,kid,there);
     }
     float submerged=smoothstep(.12,.78,uDepth);
     color=mix(color,deep,submerged);
-    if(uSeq>.64 && uSeq<.80){
-      float sweep=uSweep*1.45-.22;
-      float wave=q.y-sweep+sin(q.x*12.+uTime)*.014;
-      color+=exp(-abs(wave)*80.)*vec3(.10,.22,.23);
-      color+=exp(-abs(wave)*24.)*vec3(.045,.035,.07);
-    }
   }
   if(uReduced>.5 && uTransition>.5) color+=sin(uSeq*3.141593)*vec3(.018,.016,.012);
   float vignette=1.-.17*pow(length((vUV-.5)*vec2(1.,.8)),1.6);
@@ -227,7 +304,19 @@ out vec2 vLocal;
 out float vAlpha;
 out vec3 vColor;
 uniform vec2 uResolution;
-uniform float uTime,uWorld,uDepth,uSeq,uReduced,uTransition;
+uniform vec4 uPuddleMetrics; // rx, ry, cy, steadyTopY
+uniform vec2 uPuddleVerts[${SMOOTH_VERTEX_COUNT}];
+uniform float uTime,uWorld,uDepth,uSeq,uReduced,uTransition,uZoom;
+float inPuddle(vec2 p){
+  bool inside=false;
+  for(int i=0,j=${SMOOTH_VERTEX_COUNT - 1};i<${SMOOTH_VERTEX_COUNT};j=i++){
+    vec2 a=uPuddleVerts[j],b=uPuddleVerts[i];
+    if((a.y>p.y)!=(b.y>p.y)){
+      if(p.x<a.x+(p.y-a.y)*(b.x-a.x)/(b.y-a.y)) inside=!inside;
+    }
+  }
+  return inside?1.:0.;
+}
 void main(){
   vec2 corner=vec2(float((gl_VertexID==1||gl_VertexID==2||gl_VertexID==4)?1:0),float((gl_VertexID==2||gl_VertexID==4||gl_VertexID==5)?1:0))-.5;
   float t=uTime*(1.-uReduced);
@@ -244,17 +333,30 @@ void main(){
       size=vec2(1.5+aSeed.z*2.7);vAlpha=(.18+.15*sin(t*.7+aSeed.x*22.))*(1.-uDepth);
       vColor=vec3(1.,.62,.22);
     }
+    // The world's own weather stops at the waterline; the water belongs to
+    // the other world's sky.
+    vAlpha*=1.-inPuddle((pos-vec2(.5,.83))/uZoom+vec2(.5,.83));
   }else if(kind<1.5){
     pos=vec2(aSeed.x+sin(t*.5+aSeed.y*12.)*.015,fract(aSeed.y-t*(.055+aSeed.z*.045)));
     size=vec2(2.+aSeed.z*7.);vAlpha=uDepth*.31;vColor=vec3(.32,.81,.88);
-  }else{
+  }else if(kind<2.5){
     float age=(uSeq-.18)*4.2;
     float angle=aSeed.x*6.283185;
     pos=vec2(.5,.83)+vec2(cos(angle)*age*(.1+aSeed.z*.15),-sin(aSeed.y*3.14159)*age*.5+age*age*.42);
     size=vec2(1.6,3.7);vAlpha=step(0.,age)*(1.-smoothstep(.15,.65,age))*uTransition*(1.-uReduced);vColor=vec3(.62,.86,.9);
+  }else{
+    // Reflection-layer rain. Same streaks, same speeds, every component of the
+    // velocity negated: in the water the rain falls upward, away from the shore.
+    vec2 pc=vec2(.5,uPuddleMetrics.z),pr=vec2(uPuddleMetrics.x,uPuddleMetrics.y);
+    pos=vec2(pc.x-pr.x+fract(aSeed.x+t*(.035+aSeed.z*.025))*2.*pr.x,
+             pc.y-pr.y+fract(aSeed.y-t*(.35+aSeed.z*.25))*2.*pr.y);
+    size=vec2(.65,10.+aSeed.z*16.);vAlpha=(.10+aSeed.z*.16)*(1.-uDepth)*(1.-uReduced);
+    vColor=uWorld<.5?vec3(1.,.66,.30):vec3(.62,.80,.92);
+    vAlpha*=inPuddle((pos-vec2(.5,.83))/uZoom+vec2(.5,.83));
   }
   vec2 offset=corner*size/uResolution;
   if(kind<.5&&uWorld<.5) offset.x-=offset.y*.24*uResolution.y/uResolution.x;
+  if(kind>2.5) offset.x+=offset.y*.24*uResolution.y/uResolution.x;
   vec2 p=pos+offset;
   gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.);vLocal=corner*2.;
 }`;
@@ -310,22 +412,23 @@ export async function createRenderer(canvas) {
   if(!gl) throw new Error('此处的水面需要 WebGL 2。请在支持硬件加速的现代浏览器中打开《渡影》。');
   const program=compileProgram(gl,VERTEX,FRAGMENT);
   const particles=compileProgram(gl,PARTICLE_VERTEX,PARTICLE_FRAGMENT);
-  const u=uniforms(gl,program,'uResolution uTime uWorld uFocus uExpand uDepth uZoom uSweep uSeq uTransition uReduced uCarry uFrame uTravelerPos uTravelerAlpha uCrossfade uPuddleMetrics uStage uPuddleVerts[0] uRipples[0]');
-  const pu=uniforms(gl,particles,'uResolution uTime uWorld uDepth uSeq uReduced uTransition');
-  const files=['harbor-world.webp','lantern-world.webp','cobblestone-albedo.webp','cobblestone-normal.png','traveler-sheet.png','origami-boat.png','luminous-manta.png'];
+  const u=uniforms(gl,program,'uResolution uTime uWorld uFocus uExpand uDepth uZoom uFold uSeq uTransition uReduced uCarry uFrame uTravelerPos uTravelerAlpha uCrossfade uShoreId uBeast uPuddleMetrics uStage uPuddleVerts[0] uRipples[0]');
+  const pu=uniforms(gl,particles,'uResolution uTime uWorld uDepth uSeq uReduced uTransition uZoom uPuddleMetrics uPuddleVerts[0]');
+  const files=['harbor-world.webp','lantern-world.webp','cobblestone-albedo.webp','cobblestone-normal.png','traveler-sheet.png','traveler-sheet-lantern.png','origami-boat.png','luminous-manta.png'];
   const textures=await Promise.all(files.map((name,i)=>loadTexture(gl,`./assets/${name}`,i===2||i===3)));
   gl.useProgram(program);
-  ['uRain','uLantern','uStone','uNormal','uTraveler','uBoat','uManta'].forEach((name,i)=>gl.uniform1i(gl.getUniformLocation(program,name),i));
+  ['uRain','uLantern','uStone','uNormal','uTraveler','uTravelerB','uBoat','uManta'].forEach((name,i)=>gl.uniform1i(gl.getUniformLocation(program,name),i));
   const verts=new Float32Array(SMOOTH_VERTEX_COUNT*2);
   const metrics={rx:.31,ry:.086,cy:.83,steadyTopY:.744};
   const stage=[0,0,0,0];
   const ripples=new Float32Array(12*4); for(let i=0;i<12;i++) ripples[i*4+2]=-100;
   let rippleIndex=0;
   // Static, deterministic seeds. All motion is evaluated by the GPU.
-  const count=280,seeds=new Float32Array(count*4);
+  // kind 0 world weather, 1 underwater bubbles, 2 dive splash, 3 reflection rain.
+  const count=400,seeds=new Float32Array(count*4);
   let seed=4017;
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
-  for(let i=0;i<count;i++) { seeds[i*4]=random();seeds[i*4+1]=random();seeds[i*4+2]=random();seeds[i*4+3]=i<190?0:i<248?1:2; }
+  for(let i=0;i<count;i++) { seeds[i*4]=random();seeds[i*4+1]=random();seeds[i*4+2]=random();seeds[i*4+3]=i<190?0:i<248?1:i<280?2:3; }
   const vao=gl.createVertexArray(),buffer=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,seeds,gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);gl.vertexAttribDivisor(0,1);gl.bindVertexArray(null);
   let width=1,height=1,dpr=1,dprCap=2;
@@ -334,7 +437,7 @@ export async function createRenderer(canvas) {
   function soften(){if(dpr<=1.25)return false;dprCap=Math.max(1.25,dpr-.5);resize();return true;}
   function ripple(x,y,time,intensity=.6){const i=rippleIndex*4;ripples[i]=x;ripples[i+1]=y;ripples[i+2]=time;ripples[i+3]=intensity;rippleIndex=(rippleIndex+1)%12;}
   function clearRipples(){for(let i=0;i<12;i++) ripples[i*4+2]=-100;}
-  function render(state,time,expand,focus){
+  function render(state,time,expand,focus,fold,beast){
     const world=state.world==='lantern'?1:0;
     const reduced=state.reducedMotion?1:0;
     gl.disable(gl.BLEND);gl.useProgram(program);gl.bindVertexArray(null);
@@ -347,10 +450,11 @@ export async function createRenderer(canvas) {
     gl.uniform2fv(u['uPuddleVerts[0]'],verts);gl.uniform4fv(u['uRipples[0]'],ripples);
     gl.uniform2f(u.uResolution,width,height);gl.uniform1f(u.uTime,reduced?0:time);gl.uniform1f(u.uWorld,world);
     gl.uniform1f(u.uFocus,focus);gl.uniform1f(u.uExpand,expand);gl.uniform1f(u.uDepth,state.diveDepth);
-    gl.uniform1f(u.uZoom,state.cameraZoom);gl.uniform1f(u.uSweep,state.flipSweep);gl.uniform1f(u.uSeq,state.seq);
+    gl.uniform1f(u.uZoom,state.cameraZoom);gl.uniform1f(u.uFold,fold);gl.uniform1f(u.uSeq,state.seq);
     gl.uniform1f(u.uTransition,state.transitioning?1:0);gl.uniform1f(u.uReduced,reduced);
     gl.uniform1f(u.uCarry,state.discovery==='near'?1:state.discovery==='far'?2:0);
     gl.uniform1f(u.uFrame,state.phase==='approach'?2:state.phase==='enter'||state.phase==='underwater'||state.phase==='flip'?3:reduced?0:Math.floor(time*.65)%2);
+    gl.uniform1f(u.uShoreId,world);gl.uniform1f(u.uBeast,beast);
     const leap=state.phase==='enter'&&!reduced?Math.sin(state.progress*Math.PI)*.055:0;
     const portraitStandShift=Math.max(0,metrics.steadyTopY-.744)*(1-Math.min(1,Math.max(0,(state.travelerPos.y-.732)/.098)));
     gl.uniform2f(u.uTravelerPos,state.travelerPos.x,state.travelerPos.y+portraitStandShift-leap);gl.uniform1f(u.uTravelerAlpha,reduced?1:state.travelerAlpha);
@@ -361,6 +465,8 @@ export async function createRenderer(canvas) {
     gl.useProgram(particles);gl.bindVertexArray(vao);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.uniform2f(pu.uResolution,width,height);gl.uniform1f(pu.uTime,time);gl.uniform1f(pu.uWorld,world);
     gl.uniform1f(pu.uDepth,state.diveDepth);gl.uniform1f(pu.uSeq,state.seq);gl.uniform1f(pu.uReduced,reduced);gl.uniform1f(pu.uTransition,state.transitioning?1:0);
+    gl.uniform1f(pu.uZoom,state.cameraZoom);
+    gl.uniform4f(pu.uPuddleMetrics,metrics.rx,metrics.ry,metrics.cy,metrics.steadyTopY);gl.uniform2fv(pu['uPuddleVerts[0]'],verts);
     gl.drawArraysInstanced(gl.TRIANGLES,0,6,count);gl.bindVertexArray(null);gl.disable(gl.BLEND);
   }
   function dispose(){textures.forEach(t=>gl.deleteTexture(t));gl.deleteBuffer(buffer);gl.deleteVertexArray(vao);gl.deleteProgram(program);gl.deleteProgram(particles);}

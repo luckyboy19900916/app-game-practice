@@ -3,6 +3,7 @@
  * Palette: Bb Lydian quiet nocturnal pine woodland (Bb3..F5)
  * Features:
  *  - Whisper-quiet twilight woodland pine hush (never overpowering or fatiguing)
+ *  - Nocturnal Bb-Lydian hush pad on the music bus, sitting under the forest air
  *  - Ultra-subtle velvety owl feather rustle panned spatially toward gaze direction (left/right/up/down/center)
  *  - Delicate barely-there soft eyelid blink whisper
  *  - Warm brass/glass lantern toggle click with gentle golden filament resonance
@@ -178,8 +179,48 @@ export function createOwlGlimpseSoundscape(audioEngine, options = {}) {
     nightSrc.start(now);
     breezeLfo.start(now);
 
-    nodes = { ambGain, nightSrc, breezeLfo };
+    // Nocturnal Bb-Lydian hush pad (routed strictly to music bus, never louder than the forest)
+    const padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.setValueAtTime(610, now);
+    padFilter.Q.setValueAtTime(0.7, now);
+
+    const padGain = ctx.createGain();
+    padGain.gain.setValueAtTime(0.0001, now);
+    padFilter.connect(padGain);
+    audioEngine.connectToBus(padGain, 'music');
+
+    // Bb2 + F3 + D4 (root / fifth / major third): the raised 4th (E) only arrives as a faint shimmer
+    const padVoiceSpecs = [
+      { midi: 46, type: 'sine', detune: -4, level: 0.42 },
+      { midi: 53, type: 'triangle', detune: 5, level: 0.24 },
+      { midi: 62, type: 'sine', detune: -6, level: 0.17 },
+    ];
+    const padOscs = padVoiceSpecs.map((spec) => {
+      const osc = ctx.createOscillator();
+      osc.type = spec.type;
+      osc.frequency.setValueAtTime(midiToHz(spec.midi), now);
+      osc.detune.setValueAtTime(spec.detune, now);
+      const vg = ctx.createGain();
+      vg.gain.setValueAtTime(spec.level, now);
+      osc.connect(vg);
+      vg.connect(padFilter);
+      osc.start(now);
+      return osc;
+    });
+
+    const padLfo = ctx.createOscillator();
+    padLfo.type = 'sine';
+    padLfo.frequency.setValueAtTime(0.07, now);
+    const padLfoDepth = ctx.createGain();
+    padLfoDepth.gain.setValueAtTime(85, now);
+    padLfo.connect(padLfoDepth);
+    padLfoDepth.connect(padFilter.frequency);
+    padLfo.start(now);
+
+    nodes = { ambGain, nightSrc, breezeLfo, padGain, padOscs, padLfo };
     rampParam(ambGain.gain, 0.14, 0.6, { now });
+    rampParam(padGain.gain, 0.075, 0.9, { now });
   }
 
   function start() {
@@ -207,8 +248,9 @@ export function createOwlGlimpseSoundscape(audioEngine, options = {}) {
 
     if (ctx) {
       rampParam(old.ambGain.gain, 0, 0.14, { mode: 'linear', now });
-      const stopAt = now + 0.18;
-      for (const s of [old.nightSrc, old.breezeLfo]) {
+      rampParam(old.padGain.gain, 0, 0.16, { mode: 'linear', now });
+      const stopAt = now + 0.22;
+      for (const s of [old.nightSrc, old.breezeLfo, old.padLfo, ...old.padOscs]) {
         try {
           s.stop(stopAt);
         } catch {

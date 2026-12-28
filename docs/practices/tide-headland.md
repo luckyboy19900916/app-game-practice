@@ -8,7 +8,7 @@
 
 分开保存潮位和静止开关。进入静止时归零动画时钟，退出时恢复播放并重新确定帧间隔。
 
-从 [`main.js#L253`](../../demos/tide-headland/main.js#L253) 读起。[复评时的源码](https://github.com/luckyboy19900916/app-game-practice/blob/92f4f10bbe1e45eee1fea196d358370a24d7ff72/demos/tide-headland/main.js#L253)
+从 [`main.js#L297`](../../demos/tide-headland/main.js#L297) 读起。[复评时的源码](https://github.com/luckyboy19900916/app-game-practice/blob/92f4f10bbe1e45eee1fea196d358370a24d7ff72/demos/tide-headland/main.js#L297)
 
 ## 实际操作
 

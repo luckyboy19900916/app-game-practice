@@ -4,6 +4,8 @@
 
 **2026-12-27 独立后续研究归档：** [M6 Web 与 M9 离线影片源码、验证和未解决问题](archive/2026-12-27/README.md)。两条版本均未终验，不覆盖下方 C 版。
 
+早期两种独立实验可按各自说明复跑单帧。[H2](../../experiments/leafstorm-20261224/demos/leafstorm-tram-h2/README.md) 验证绘制街景中的风场与车叶接触，[I1](../../experiments/leafstorm-20261224/demos/leafstorm-tram-i1/README.md) 使用 Blender 实体几何与透视相机。二者均为研究样本，未作正式版本验收。
+
 ![本作 4 秒实渲预览](preview.jpg)
 
 直接双击 **index.html**。C 不覆盖 A、B，不需要安装引擎、访问网站、播放原片或连接艺术服务。声音须点击「开启声音」。手机如把 HTML 当文本预览，可下载后用能执行本地 JavaScript 的浏览器打开；12 秒手机版 MP4 可以直接看。

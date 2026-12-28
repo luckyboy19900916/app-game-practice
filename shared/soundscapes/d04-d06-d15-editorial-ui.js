@@ -3,12 +3,13 @@
  * Palette: Ab major whisper-quiet tactile stationery micro-Foley (Ab4..Eb6)
  * Design ethos:
  *  - Ultra-subtle, refined, optional tactile feedback strictly routed to `ui` bus at restrained volume
- *  - Zero continuous background noise bed (silent while reading!)
+ *  - A quiet study room rather than a soundtrack: low room tone plus a barely-there Ab major warmth,
+ *    so reading stays silent in the foreground but the page is never in a vacuum
  *  - Crisp cotton-paper accordion fold/unfold, delicate spring settle tick,
  *    soft paper-slip remove slide & warm ascending paper-return undo chime
  */
 
-import { clamp, createSeededRng, midiToHz } from '../audio-engine.js';
+import { clamp, createSeededRng, midiToHz, rampParam } from '../audio-engine.js';
 
 export const SOUNDSCAPE_SPEC = Object.freeze({
   id: 'd04-d06-d15-editorial-ui',
@@ -24,6 +25,10 @@ export function createEditorialUiSoundscape(audioEngine, options = {}) {
   const rng = createSeededRng(options.seed ?? SOUNDSCAPE_SPEC.noiseSeed);
   const quietScale = clamp(options.quietScale ?? SOUNDSCAPE_SPEC.defaultQuietScale, 0.1, 1.0);
   let enabled = options.enabled !== false;
+  let running = false;
+  let disposed = false;
+  let unsubUnlock = null;
+  let nodes = null;
 
   // 1. Crisp cotton-paper fold / unfold micro-rustle (4 variants)
   const foldFoley = audioEngine.createFoleyTrigger({
@@ -208,13 +213,149 @@ export function createEditorialUiSoundscape(audioEngine, options = {}) {
     return tickFoley.trigger({ reducedMotion: true });
   }
 
+  /**
+   * Quiet study room: low room tone (ambience) + barely-there Ab major warmth (music).
+   * Deliberately near subliminal — the page stays silent in the foreground.
+   */
+  function buildContinuousBed() {
+    if (nodes || disposed || !enabled) return;
+    const ctx = audioEngine.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const ambGain = ctx.createGain();
+    ambGain.gain.setValueAtTime(0.0001, now);
+    audioEngine.connectToBus(ambGain, 'ambience');
+
+    const brownBuf = audioEngine.getNoiseBuffer('brown', {
+      durationSec: 5.0,
+      seed: SOUNDSCAPE_SPEC.noiseSeed,
+      stereo: true,
+    });
+    const roomSrc = ctx.createBufferSource();
+    roomSrc.buffer = brownBuf;
+    roomSrc.loop = true;
+
+    const roomLp = ctx.createBiquadFilter();
+    roomLp.type = 'lowpass';
+    roomLp.frequency.setValueAtTime(210, now);
+    roomLp.Q.setValueAtTime(0.7, now);
+
+    const airBuf = audioEngine.getNoiseBuffer('pink', {
+      durationSec: 4.0,
+      seed: SOUNDSCAPE_SPEC.noiseSeed + 3,
+      stereo: true,
+    });
+    const airSrc = ctx.createBufferSource();
+    airSrc.buffer = airBuf;
+    airSrc.loop = true;
+
+    const airBp = ctx.createBiquadFilter();
+    airBp.type = 'bandpass';
+    airBp.frequency.setValueAtTime(2600, now);
+    airBp.Q.setValueAtTime(0.9, now);
+
+    const airGain = ctx.createGain();
+    airGain.gain.setValueAtTime(0.05, now);
+
+    roomSrc.connect(roomLp);
+    roomLp.connect(ambGain);
+    airSrc.connect(airBp);
+    airBp.connect(airGain);
+    airGain.connect(ambGain);
+
+    const padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.setValueAtTime(480, now);
+    padFilter.Q.setValueAtTime(0.7, now);
+
+    const padGain = ctx.createGain();
+    padGain.gain.setValueAtTime(0.0001, now);
+    padFilter.connect(padGain);
+    audioEngine.connectToBus(padGain, 'music');
+
+    // Ab2 + Eb3 + C4: root / fifth / major third, one octave below the Foley palette
+    const padVoiceSpecs = [
+      { midi: 44, type: 'sine', detune: -4, level: 0.4 },
+      { midi: 51, type: 'triangle', detune: 5, level: 0.22 },
+      { midi: 60, type: 'sine', detune: -6, level: 0.16 },
+    ];
+    const padOscs = padVoiceSpecs.map((spec) => {
+      const osc = ctx.createOscillator();
+      osc.type = spec.type;
+      osc.frequency.setValueAtTime(midiToHz(spec.midi), now);
+      osc.detune.setValueAtTime(spec.detune, now);
+      const vg = ctx.createGain();
+      vg.gain.setValueAtTime(spec.level, now);
+      osc.connect(vg);
+      vg.connect(padFilter);
+      osc.start(now);
+      return osc;
+    });
+
+    const padLfo = ctx.createOscillator();
+    padLfo.type = 'sine';
+    padLfo.frequency.setValueAtTime(0.06, now);
+    const padLfoDepth = ctx.createGain();
+    padLfoDepth.gain.setValueAtTime(60, now);
+    padLfo.connect(padLfoDepth);
+    padLfoDepth.connect(padFilter.frequency);
+
+    roomSrc.start(now);
+    airSrc.start(now);
+    padLfo.start(now);
+
+    nodes = { ambGain, roomSrc, airSrc, padGain, padOscs, padLfo };
+    rampParam(ambGain.gain, 0.1, 0.7, { now });
+    rampParam(padGain.gain, 0.05, 1.1, { now });
+  }
+
+  function start() {
+    if (disposed || !enabled) return false;
+    running = true;
+    if (audioEngine.isReady()) {
+      buildContinuousBed();
+      return true;
+    }
+    if (!unsubUnlock) {
+      unsubUnlock = audioEngine.onUnlock(() => {
+        if (running && !disposed && enabled) buildContinuousBed();
+      });
+    }
+    return false;
+  }
+
+  function stop() {
+    running = false;
+    if (!nodes) return;
+    const ctx = audioEngine.getContext();
+    const now = ctx ? ctx.currentTime : 0;
+    const old = nodes;
+    nodes = null;
+
+    if (ctx) {
+      rampParam(old.ambGain.gain, 0, 0.14, { mode: 'linear', now });
+      rampParam(old.padGain.gain, 0, 0.16, { mode: 'linear', now });
+      const stopAt = now + 0.22;
+      for (const s of [old.roomSrc, old.airSrc, old.padLfo, ...old.padOscs]) {
+        try {
+          s.stop(stopAt);
+        } catch {
+          // Ignore already stopped sources
+        }
+      }
+    }
+  }
+
   return {
     spec: SOUNDSCAPE_SPEC,
-    start: () => true,
-    startAmbience: () => true,
-    stop: () => {},
+    start,
+    startAmbience: start,
+    stop,
     setEnabled: (flag) => {
       enabled = Boolean(flag);
+      if (!enabled) stop();
+      else if (!running) start();
       return enabled;
     },
     isEnabled: () => enabled,
@@ -224,8 +365,16 @@ export function createEditorialUiSoundscape(audioEngine, options = {}) {
     playItemRemove,
     playItemUndo,
     playFocusTick,
+    getState: () => ({ running, enabled, bedActive: Boolean(nodes) }),
     dispose: () => {
+      if (disposed) return;
+      stop();
+      disposed = true;
       enabled = false;
+      if (unsubUnlock) {
+        unsubUnlock();
+        unsubUnlock = null;
+      }
     },
   };
 }

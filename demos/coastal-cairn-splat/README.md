@@ -27,7 +27,8 @@
 运行自动化自检：
 
 ```bash
-node demos/coastal-cairn-splat/tests/splat-core.test.mjs && node --experimental-vm-modules demos/coastal-cairn-splat/tests/viewer.test.mjs
+node demos/coastal-cairn-splat/tests/splat-core.test.mjs
+node --experimental-vm-modules demos/coastal-cairn-splat/tests/viewer.test.mjs
 ```
 
 ## 交互说明
@@ -41,5 +42,6 @@ node demos/coastal-cairn-splat/tests/splat-core.test.mjs && node --experimental-
 
 ## 实测验收与未证明边界
 
-- **实测结果**：`splat-core.test.mjs` 与 `viewer.test.mjs` 全部通过；Live Chrome 桌面/移动 0 报错。
+- **参数回退待核对**。2026-12-15 在 `f3e7d69` 上复跑核心测试为 9/9。本地工作区的 [parseQueryParams](splat-core.mjs) 在省略模式或传 `?mode=bad` 时都返回 `pixel`，[核心测试](tests/splat-core.test.mjs) 对非法值仍预期 `smooth`，结果 8/9。[查看器测试](tests/viewer.test.mjs) 单独执行通过。请分开判断默认值和非法值回退。
+- **既有画面记录**。此前 Chrome 桌面与移动视口未见报错。本次只复跑 Node 检查，试用方法见[原初点云匣核对页](../../docs/mechanisms/coastal-cairn-splat.md)。
 - **未证明边界**：所有验收均在桌面无头/实机 Chrome（含 4× CPU 限频与 390×844 移动视口模拟）下完成；**尚未**进行真实物理手机触屏/温控实测、人类盲测主观评分或系统级 VoiceOver 读屏实测。

@@ -8,7 +8,7 @@
 
 新风向加入正在运行的阵风队列，最多同时保留四阵风。暂停时停住模拟时间，重置时一起清掉风和落叶。
 
-从 [`app.js#L42`](../../demos/wind-pixel-forest/app.js#L42) 读起。[复评时的源码](https://github.com/luckyboy19900916/app-game-practice/blob/92f4f10bbe1e45eee1fea196d358370a24d7ff72/demos/wind-pixel-forest/app.js#L42)
+从 [`app.js#L63`](../../demos/wind-pixel-forest/app.js#L63) 读起。[复评时的源码](https://github.com/luckyboy19900916/app-game-practice/blob/92f4f10bbe1e45eee1fea196d358370a24d7ff72/demos/wind-pixel-forest/app.js#L63)
 
 ## 实际操作
 

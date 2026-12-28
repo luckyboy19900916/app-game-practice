@@ -240,9 +240,11 @@ function resize() {
 }
 function drawCat(id, x, y, scaleX = 1, scaleY = 1, alpha = 1) {
   const cat = CHARACTERS[id]; ctx.save(); ctx.globalAlpha = alpha;
+  // Cats are protagonists: ≥12% screen share. Increased from 248 to 320.
+  ctx.drawImage(images[id], -320 * cat.anchorX, -320 * cat.anchorY, 320, 320);
   ellipse(ctx, x, y + 1, 61, 10, '#392e2440');
   ctx.translate(x, y); ctx.scale(scaleX, scaleY);
-  ctx.drawImage(images[id], -248 * cat.anchorX, -248 * cat.anchorY, 248, 248);
+  ctx.drawImage(images[id], -320 * cat.anchorX, -320 * cat.anchorY, 320, 320);
   ctx.restore();
 }
 function draw(now) {

@@ -31,6 +31,27 @@ let renderer;
 const camera = { x: 230, velocity: 0, scale: 1, visibleNativeWidth: 480 };
 let snapCamera = true;
 let lastAudioTime = -Infinity, previousEnergy = 0;
+// Spring lean per tree: tracks position and velocity, evolves with damping.
+// After a gust, the lean overshoots to negative values before settling to 0.
+const treeSprings = {
+  oak: { lean: 0, velocity: 0, stiffness: 18, damping: 2.8 },
+  birch: { lean: 0, velocity: 0, stiffness: 22, damping: 3.2 },
+  spruce: { lean: 0, velocity: 0, stiffness: 16, damping: 2.5 },
+};
+function updateTreeSprings(dt, windField) {
+  for (const [name, spring] of Object.entries(treeSprings)) {
+    const wind = windField[name] ?? 0;
+    const torque = wind * 0.8;
+    const springForce = -spring.stiffness * spring.lean;
+    const dampingForce = -spring.damping * spring.velocity;
+    const acceleration = torque + springForce + dampingForce;
+    spring.velocity += acceleration * dt;
+    spring.lean += spring.velocity * dt;
+    if (Math.abs(spring.lean) < 0.001 && Math.abs(spring.velocity) < 0.001) {
+      spring.lean = 0; spring.velocity = 0;
+    }
+  }
+}
 
 function engage() {
   if (!interacted) { interacted = true; document.body.dataset.interacted = 'true'; }
@@ -91,6 +112,11 @@ Object.defineProperty(window, '__D14_STATE__', {
       dpr: Math.min(devicePixelRatio || 1, 2),
       leafCount: renderer?.leafCount ?? 0, dragging: ribbon.active,
       gusts: Object.freeze(activeGusts.map(gust => Object.freeze({ ...gust }))),
+      treeSprings: Object.freeze({
+        oak: Object.freeze({ lean: treeSprings.oak.lean, velocity: treeSprings.oak.velocity }),
+        birch: Object.freeze({ lean: treeSprings.birch.lean, velocity: treeSprings.birch.velocity }),
+        spruce: Object.freeze({ lean: treeSprings.spruce.lean, velocity: treeSprings.spruce.velocity }),
+      }),
     });
   },
 });
@@ -238,6 +264,11 @@ async function start() {
       if (simTime >= latestEnd()) setPlaying(false);
     }
     sampleGustFrontState(activeGusts, simTime, DEFAULT_TREE_ANCHORS, frontOut);
+    updateTreeSprings(dt, {
+      oak: frontOut.speciesWeights.oak * frontOut.intensity * (dir === 'west' ? 1 : -1),
+      birch: frontOut.speciesWeights.birch * frontOut.intensity * (dir === 'west' ? 1 : -1),
+      spruce: frontOut.speciesWeights.spruce * frontOut.intensity * (dir === 'west' ? 1 : -1),
+    });
     if (playing && !document.hidden && (frontOut.intensity > 0 || previousEnergy > 0)) dirty = true;
     previousEnergy = frontOut.intensity;
     stepCamera(camera, frontOut, dt, snapCamera || feelEngine.isReducedMotion() || (freeze && !interacted));

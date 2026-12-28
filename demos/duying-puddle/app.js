@@ -1,4 +1,8 @@
-import { classifyWaterZone, getPuddleRadii, packSmoothPuddleVertsFloat32, SMOOTH_VERTEX_COUNT, canonicalPhaseSeq, sampleDiveState, createDiveStateMachine } from './puddle-geometry.js';
+import {
+  classifyWaterZone, getPuddleRadii, packSmoothPuddleVertsFloat32, SMOOTH_VERTEX_COUNT, canonicalPhaseSeq, sampleDiveState,
+  createDiveStateMachine, normalizeWorldId, QA_PHASE_SEQ, beastVisibility, createFoldSpring, stepTimeScale,
+  FOLD_SEQ_START, FOLD_SEQ_END, TIME_HOLD_SCALE,
+} from './puddle-geometry.js';
 import { createRenderer } from './webgl-renderer.js';
 import { createFriends } from './friends.js';
 import { createAudioEngine } from '../../shared/audio-engine.js';
@@ -19,17 +23,21 @@ const ARRIVE={rain:'回到雨港啦',lantern:'呀，水的那一边是灯市'};
 const FOUND={near:'一只小纸船，想跟你去对岸',far:'一条发光的大鱼，想看看天空'};
 const CAME={near:'小纸船也跟来啦',far:'看，大鱼游到天上去了'};
 const params=new URLSearchParams(location.search);
-const initialWorld=params.get('world')==='lantern'?'lantern':'rain';
+const initialWorld=normalizeWorldId(params.get('world'));
 const validFocus=value=>value==='near'||value==='far'?value:'none';
 const initialFocus=validFocus(params.get('focus'));
 const initialDiscovery=validFocus(params.get('discovery'));
 const phaseNames=['steady','approach','enter','underwater','flip','emerge'];
-const requestedPhase=phaseNames.includes(params.get('phase'))?params.get('phase'):'steady';
+const rawPhase=params.get('phase');
+const qaPhase=rawPhase!==null&&Object.prototype.hasOwnProperty.call(QA_PHASE_SEQ,rawPhase)?rawPhase:null;
+const requestedPhase=phaseNames.includes(rawPhase)?rawPhase:'steady';
 const hasSeq=params.has('seq')&&Number.isFinite(Number(params.get('seq')));
-const hasTimeline=hasSeq||requestedPhase!=='steady';
-const requestedSeq=hasSeq?Math.max(0,Math.min(1,Number(params.get('seq')))):canonicalPhaseSeq(requestedPhase);
+const hasTimeline=hasSeq||requestedPhase!=='steady'||qaPhase!==null;
+const requestedSeq=hasSeq?Math.max(0,Math.min(1,Number(params.get('seq')))):qaPhase!==null?QA_PHASE_SEQ[qaPhase]:canonicalPhaseSeq(requestedPhase);
 const initialTime=Number.isFinite(Number(params.get('t')))?Math.max(0,Number(params.get('t'))):0;
 let frozen=params.get('freeze')==='1'||(hasTimeline&&params.get('freeze')!=='0');
+// `?flip=` pins the page fold of a frozen QA frame at an exact angle.
+const foldOverride=frozen&&params.has('flip')&&Number.isFinite(Number(params.get('flip')))?Math.max(0,Math.min(1,Number(params.get('flip')))):null;
 const audioEngine=createAudioEngine();
 const feelEngine=createFeelEngine(params.has('reducedMotion')?{initialReducedMotion:params.get('reducedMotion')==='1'}:{});
 const soundscape=createRainHarborSoundscape(audioEngine,{initialWorld});
@@ -50,21 +58,34 @@ if(hasTimeline){
 }
 let renderer=null;
 let time=initialTime;
+let timeScale=1;
+let timeHeld=false;
 let expand=Math.max(state.focus==='none'?0:1,state.reducedMotion?0:state.diveDepth);
 let focusAmount=state.focus==='near'?-1:state.focus==='far'?1:0;
 let frameId=0,lastTime=0,accumulator=0,ambientClock=0,hoverClock=0,audioClock=0;
 let pointerX=-1,pointerY=-1,hovering=false;
-let lastPhase='',lastWorld='',lastFocus='',lastDiscovery='',lastReduced='';
+let lastPhase='',lastWorld='',lastFocus='',lastDiscovery='',lastReduced='',lastBeast=false;
 let hintTimer=0,interacted=false,knocking=true,disposed=false;
 let inviteClock=1.2,slowMs=0,slowFrames=0;
 let randomSeed=120201;
 let press=null,drawing=false,swallowClick=false;
 const rect={left:0,top:0,width:1,height:1};
 const qaVertices=new Float32Array(SMOOTH_VERTEX_COUNT*2);
+// The page fold is a real spring: parked by a drag, released to the nearest
+// endpoint, and otherwise slaved to the dive timeline.
+const foldSpring=createFoldSpring(0);
+const foldGrab={pending:false,active:false,pointerId:-1,startY:0,grabY:0,grabFold:0};
+const FOLD_GRAB_MIN_SEQ=0.34;
+const FOLD_GRAB_GAIN=1.04;
 function random(){randomSeed=(Math.imul(randomSeed,1664525)+1013904223)>>>0;return randomSeed/4294967296;}
 function carryName(value){return value==='near'?'boat':value==='far'?'manta':'none';}
 function currentAspect(){return rect.width/Math.max(1,rect.height);}
 function updateRect(){const r=canvas.getBoundingClientRect();rect.left=r.left;rect.top=r.top;rect.width=r.width;rect.height=r.height;}
+function currentFold(){
+  if(foldOverride!==null) return foldOverride;
+  return foldGrab.active||foldSpring.releasing?foldSpring.value:state.flipSweep;
+}
+function currentBeast(){return beastVisibility(state.seq,state.diveDepth);}
 function syncState(){
   if(state.phase!==lastPhase){
     const arrived=state.phase==='steady'&&lastPhase!=='';
@@ -82,6 +103,8 @@ function syncState(){
   if(state.discovery!==lastDiscovery){document.body.dataset.discovery=state.discovery;soundscape.setCarryAmbiance(carryName(state.discovery));lastDiscovery=state.discovery;}
   const reduced=state.reducedMotion?'true':'false';
   if(reduced!==lastReduced){document.body.dataset.reducedMotion=reduced;lastReduced=reduced;}
+  const beast=currentBeast()>=.5;
+  if(beast!==lastBeast){if(beast)soundscape.playBeastCall();lastBeast=beast;}
 }
 function say(text,hold=0,next=null){
   clearTimeout(hintTimer);whisper.textContent=text;whisper.hidden=false;whisper.classList.remove('quiet');
@@ -137,6 +160,8 @@ function reset(){
   machine=createDiveStateMachine({world:initialWorld,focus:initialFocus,discovery:initialDiscovery,reducedMotion:feelEngine.isReducedMotion()});
   state=machine.state;expand=initialFocus==='none'?0:1;focusAmount=initialFocus==='near'?-1:initialFocus==='far'?1:0;
   accumulator=0;lastTime=0;ambientClock=0;audioClock=0;hoverClock=0;pointerX=-1;pointerY=-1;hovering=false;canvas.style.cursor='default';
+  timeScale=1;setTimeHeld(false);foldSpring.park(state.flipSweep);
+  foldGrab.pending=false;foldGrab.active=false;foldGrab.pointerId=-1;
   renderer?.clearRipples();soundscape.setHoverWater(false,0);soundscape.setDiveProgress(0,'idle');
   syncState();say(INVITE);
   status.textContent='水面已复归宁静。';
@@ -157,7 +182,9 @@ const unsubscribeMotion=feelEngine.onReducedMotionChange(reduced=>{
   const focus=old.transitioning&&old.worldFlipped?old.discovery:old.focus;
   machine=createDiveStateMachine({world:origin,focus,discovery:old.discovery,reducedMotion:reduced});
   if(old.transitioning){machine.cross();machine.update(old.seq*(reduced?450:4200));}
-  fixture=null;state=machine.state;syncState();
+  fixture=null;state=machine.state;
+  foldGrab.pending=false;foldGrab.active=false;foldGrab.pointerId=-1;foldSpring.park(state.flipSweep);
+  syncState();
 });
 
 Object.defineProperty(window,'__D01_STATE__',{configurable:false,enumerable:false,get(){
@@ -168,23 +195,62 @@ Object.defineProperty(window,'__D01_STATE__',{configurable:false,enumerable:fals
   minX=(minX-.5)*state.cameraZoom+.5;maxX=(maxX-.5)*state.cameraZoom+.5;
   minY=(minY-.83)*state.cameraZoom+.83;maxY=(maxY-.83)*state.cameraZoom+.83;
   const puddleRect=Object.freeze({x:rect.left+minX*rect.width,y:rect.top+minY*rect.height,left:rect.left+minX*rect.width,top:rect.top+minY*rect.height,right:rect.left+maxX*rect.width,bottom:rect.top+maxY*rect.height,width:(maxX-minX)*rect.width,height:(maxY-minY)*rect.height});
-  return Object.freeze({phase:state.phase,side:state.world,world:state.world,focus:state.focus,discovery:state.discovery,reducedMotion:state.reducedMotion,seq:state.seq,transitioning:state.transitioning,expand01:expand,currentExpand01:expand,time,frozen,dpr:renderer?.dpr||1,friends:friends.modes,cameraZoom:state.cameraZoom,diveDepth:state.diveDepth,flipSweep:state.flipSweep,travelerPos:Object.freeze({x:state.travelerPos.x,y:state.travelerPos.y}),puddleRect,puddleScreenRect:puddleRect});
+  return Object.freeze({phase:state.phase,side:state.world,world:state.world,focus:state.focus,discovery:state.discovery,reducedMotion:state.reducedMotion,seq:state.seq,transitioning:state.transitioning,expand01:expand,currentExpand01:expand,time,frozen,dpr:renderer?.dpr||1,friends:friends.modes,cameraZoom:state.cameraZoom,diveDepth:state.diveDepth,flipSweep:state.flipSweep,fold:currentFold(),foldDragging:foldGrab.active,foldReleasing:foldSpring.releasing,foldTarget:foldSpring.target,timeScale,timeHeld,beastVisibility:currentBeast(),shoreIdentity:state.world,reflectionIdentity:state.world==='rain'?'lantern':'rain',travelerPos:Object.freeze({x:state.travelerPos.x,y:state.travelerPos.y}),puddleRect,puddleScreenRect:puddleRect});
 }});
 function pointerPosition(event){
   // Match the shader's normalized canvas coordinates and camera transform.
   const nx=(event.clientX-rect.left)/rect.width,ny=(event.clientY-rect.top)/rect.height;
   pointerX=(nx-.5)/state.cameraZoom+.5;pointerY=(ny-.83)/state.cameraZoom+.83;
 }
+function canGrabFold(){
+  return Boolean(renderer)&&!frozen&&!state.reducedMotion&&state.transitioning&&state.seq>=FOLD_GRAB_MIN_SEQ&&state.seq<=FOLD_SEQ_END;
+}
+function onPointerDown(event){
+  if(!event.isPrimary||event.button>0) return;
+  if(!canGrabFold()) return beginDrawing(event);
+  foldGrab.pending=true;foldGrab.active=false;foldGrab.pointerId=event.pointerId;
+  foldGrab.startY=(event.clientY-rect.top)/rect.height;
+}
+function onPointerMove(event){
+  pointerPosition(event);
+  if(press) moveDrawing(event);
+  if(foldGrab.pending&&!canGrabFold()&&!foldGrab.active) releaseFoldGrab();
+  if(foldGrab.pending&&!foldGrab.active&&event.pointerId===foldGrab.pointerId){
+    const ny=(event.clientY-rect.top)/rect.height;
+    // A press alone must not disturb the dive; the page is only taken once
+    // the pointer has actually travelled.
+    if(Math.abs(ny-foldGrab.startY)>.012){
+      // The page is measured from the press point, so the fold tracks the
+      // pointer 1:1 from the very first pixel of travel.
+      canvas.setPointerCapture?.(event.pointerId);foldGrab.active=true;foldGrab.grabY=foldGrab.startY;foldGrab.grabFold=foldSpring.value;
+      soundscape.playPaperFold(.8);hideHint();
+    }
+  }
+  if(foldGrab.active){
+    if(event.pointerId===foldGrab.pointerId){
+      const ny=(event.clientY-rect.top)/rect.height;
+      foldSpring.park(foldGrab.grabFold+(ny-foldGrab.grabY)*FOLD_GRAB_GAIN);
+    }
+    return;
+  }
+  updateHover();
+}
+function releaseFoldGrab(event){
+  if(event&&foldGrab.pointerId!==-1&&event.pointerId!==foldGrab.pointerId) return;
+  if(foldGrab.active) foldSpring.release();
+  foldGrab.pending=false;foldGrab.active=false;foldGrab.pointerId=-1;
+}
+function onPointerLeave(){pointerX=-1;pointerY=-1;hovering=false;canvas.style.cursor='default';soundscape.setHoverWater(false,0);releaseFoldGrab();}
 function updateHover(){
+  if(foldGrab.active) return;
   const wet=!state.transitioning&&classifyWaterZone(pointerX,pointerY,expand,currentAspect())!=='';
   if(wet!==hovering){hovering=wet;canvas.style.cursor=wet?'pointer':'default';soundscape.setHoverWater(wet,pointerX*2-1);}
 }
-function onPointerDown(event){
+function beginDrawing(event){
   if(!renderer||state.transitioning||!event.isPrimary||event.button>0) return;
   press={id:event.pointerId,x:event.clientX,y:event.clientY};drawing=false;swallowClick=false;
 }
-function onPointerMove(event){
-  pointerPosition(event);updateHover();
+function moveDrawing(event){
   if(!press||event.pointerId!==press.id) return;
   // A still finger taps; a moving one draws.
   if(!drawing&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>9){
@@ -194,11 +260,11 @@ function onPointerMove(event){
   if(drawing) for(const e of event.getCoalescedEvents?.()||[event]) friends.extend(e.clientX-rect.left,e.clientY-rect.top);
 }
 function onPointerUp(event){
+  releaseFoldGrab(event);
   if(!press||event.pointerId!==press.id) return;
   if(drawing){friends.end();swallowClick=true;audioEngine.unlock();}
   press=null;drawing=false;
 }
-function onPointerLeave(){pointerX=-1;pointerY=-1;hovering=false;canvas.style.cursor='default';soundscape.setHoverWater(false,0);}
 function onClick(event){
   if(!renderer) return;
   if(swallowClick){swallowClick=false;return;}
@@ -223,7 +289,15 @@ function onClick(event){
 function isInteractiveControl(el){
   return Boolean(el&&typeof el==='object'&&(el.isContentEditable||/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(el.tagName||'')||(typeof el.closest==='function'&&el.closest('button,[role="button"],a,input,textarea,select'))));
 }
+function setTimeHeld(next){
+  if(next===timeHeld) return;
+  timeHeld=next;
+  document.body.dataset.timeHeld=next?'true':'false';
+  soundscape.setTimeScale(next?TIME_HOLD_SCALE:1);
+  status.textContent=next?'时间被按住了。':'时间恢复流动。';
+}
 function onKeyDown(event){
+  if(event.key==='Shift'){setTimeHeld(true);return;}
   if(isInteractiveControl(event.target)||isInteractiveControl(document.activeElement)||event.altKey||event.metaKey||event.ctrlKey) return;
   const key=event.key.toLowerCase();
   if(!['enter',' ','arrowleft','arrowright','r','m'].includes(key)) return;
@@ -233,11 +307,33 @@ function onKeyDown(event){
   firstInteraction();
   if(key==='enter'||key===' ') cross();else peek(key==='arrowleft'?'near':'far');
 }
+function onKeyUp(event){if(event.key==='Shift') setTimeHeld(false);}
+function onWindowBlur(){setTimeHeld(false);releaseFoldGrab();}
 function resize(){renderer?.resize();updateRect();friends.resize(rect.width,rect.height);placeHint();}
-function visibility(){lastTime=0;accumulator=0;if(document.hidden){cancelAnimationFrame(frameId);frameId=0;}else if(renderer&&!frameId&&!disposed) frameId=requestAnimationFrame(frame);}
+function visibility(){lastTime=0;accumulator=0;setTimeHeld(false);if(document.hidden){cancelAnimationFrame(frameId);frameId=0;}else if(renderer&&!frameId&&!disposed) frameId=requestAnimationFrame(frame);}
 const STEP=1/60;
+function rebuildAtFoldEndpoint(){
+  // Both fold endpoints sit on the fully submerged plateau of the timeline, so
+  // resuming there is seamless in every channel except the page itself.
+  const seq=foldSpring.target>.5?FOLD_SEQ_END:FOLD_SEQ_START;
+  const old=state;
+  const origin=old.worldFlipped?(old.world==='rain'?'lantern':'rain'):old.world;
+  const focus=old.worldFlipped?old.discovery:old.focus;
+  machine=createDiveStateMachine({world:origin,focus,discovery:old.discovery,reducedMotion:feelEngine.isReducedMotion()});
+  machine.cross();machine.update(seq*(state.reducedMotion?450:4200));
+  state=machine.state;foldSpring.park(state.flipSweep);
+}
 function tick(dt){
-  time+=dt;state=machine.update(dt*1000);
+  timeScale=stepTimeScale(timeScale,timeHeld,dt);
+  time+=dt*timeScale;
+  const holding=foldGrab.active||foldSpring.releasing;
+  if(!holding) state=machine.update(dt*timeScale*1000);
+  if(foldSpring.releasing){
+    foldSpring.step(dt);
+    if(!foldSpring.releasing) rebuildAtFoldEndpoint();
+  }else if(!foldGrab.active){
+    foldSpring.park(state.flipSweep);
+  }
   const target=Math.max(state.focus==='none'?0:1,state.reducedMotion?0:state.diveDepth);
   expand+=(target-expand)*Math.min(1,dt*5.5);
   if(Math.abs(target-expand)<.0001) expand=target;
@@ -264,7 +360,7 @@ function frame(now){
   if(!frozen&&gap>0&&gap<250){slowMs+=gap;if(++slowFrames===60){if(slowMs>60*22)renderer.soften();slowMs=slowFrames=0;}}
   const dt=lastTime?Math.min(.05,Math.max(0,(now-lastTime)/1000)):0;lastTime=now;
   if(!frozen){accumulator+=dt;while(accumulator>=STEP){tick(STEP);accumulator-=STEP;}friends.update(dt,state,expand);}
-  renderer.render(state,time,expand,focusAmount);friends.render(state,expand);
+  renderer.render(state,time,expand,focusAmount,currentFold(),currentBeast());friends.render(state,expand);
   frameId=requestAnimationFrame(frame);
 }
 function onContextLost(event){event.preventDefault();cancelAnimationFrame(frameId);frameId=0;error.hidden=false;error.textContent='水面的光暂时散去了。图形环境恢复后，将重新映亮。';}
@@ -274,7 +370,7 @@ async function onContextRestored(){
 function showError(e){veil.classList.add('gone');console.error('D01:',e);error.textContent=e.message?.includes('WebGL')?e.message:'水面的光未能点亮。请检查本地素材与图形加速后重新打开。';error.hidden=false;whisper.classList.add('quiet');}
 function dispose(){
   disposed=true;cancelAnimationFrame(frameId);clearTimeout(hintTimer);unsubscribeMotion();controls.destroy();soundscape.dispose();audioEngine.dispose();feelEngine.dispose();renderer?.dispose();
-  window.removeEventListener('resize',resize);window.removeEventListener('keydown',onKeyDown);document.removeEventListener('visibilitychange',visibility);
+  window.removeEventListener('resize',resize);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('blur',onWindowBlur);document.removeEventListener('visibilitychange',visibility);
   canvas.removeEventListener('pointerdown',onPointerDown);canvas.removeEventListener('pointerup',onPointerUp);canvas.removeEventListener('pointercancel',onPointerUp);canvas.removeEventListener('pointermove',onPointerMove);canvas.removeEventListener('pointerleave',onPointerLeave);canvas.removeEventListener('click',onClick);canvas.removeEventListener('webglcontextlost',onContextLost);canvas.removeEventListener('webglcontextrestored',onContextRestored);
 }
 async function start(){
@@ -284,12 +380,13 @@ async function start(){
     // Pre-warm the ripple field at deterministic ages for stable still captures.
     if(state.world==='rain'&&!state.reducedMotion) for(let i=0;i<5;i++)renderer.ripple(.3+random()*.4,.79+random()*.085,time-random()*1.4,.22);
     if(state.phase==='enter'&&!state.reducedMotion) renderer.ripple(.5,.83,time-.18,2.4);
+    foldSpring.park(state.flipSweep);
     canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointerup',onPointerUp);canvas.addEventListener('pointercancel',onPointerUp);
     canvas.addEventListener('pointermove',onPointerMove);canvas.addEventListener('pointerleave',onPointerLeave);canvas.addEventListener('click',onClick);
     canvas.addEventListener('webglcontextlost',onContextLost);canvas.addEventListener('webglcontextrestored',onContextRestored);
-    window.addEventListener('keydown',onKeyDown);window.addEventListener('resize',resize);document.addEventListener('visibilitychange',visibility);
+    window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp);window.addEventListener('blur',onWindowBlur);window.addEventListener('resize',resize);document.addEventListener('visibilitychange',visibility);
     window.addEventListener('pagehide',event=>{if(!event.persisted)dispose();});
-    renderer.render(state,time,expand,focusAmount);veil.classList.add('gone');frameId=requestAnimationFrame(frame);
+    renderer.render(state,time,expand,focusAmount,currentFold(),currentBeast());veil.classList.add('gone');frameId=requestAnimationFrame(frame);
   }catch(e){showError(e);}
 }
 start();

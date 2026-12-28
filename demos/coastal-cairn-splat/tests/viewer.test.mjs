@@ -44,10 +44,10 @@ async function boot(search='?still=1',osReduced=false) {
   document.querySelectorAll=s=>s.includes('data-mode')?modes:presets; window.devicePixelRatio=2;
   let reduced=osReduced, motionCallback=()=>{}, id=0,time=0; const frames=new Map(),errors=[];
   const feel={isReducedMotion:()=>reduced,onReducedMotionChange:fn=>{motionCallback=fn;return()=>{};},reset(){},dispose(){}};
-  const sound={still:false,start(){},setStill(v){this.still=v;},playScrubTick(){},dispose(){}};
+  const sound={still:false,start(){},setStill(v){this.still=v;},updateView(){},playModeSwitch(){},playPresetTick(){},dispose(){}};
   const bytes=readFileSync(new URL('../assets/coastal-cairn.splat',import.meta.url));
   const context=vm.createContext({window,document,location:{search},console:{error:(...args)=>errors.push(args)},
-    Float32Array,Uint32Array,Uint8Array,ArrayBuffer,Map,Math,Number,Object,Array,Error,
+    Float32Array,Uint32Array,Uint8Array,ArrayBuffer,Map,Math,Number,Object,Array,Error,URLSearchParams,
     ResizeObserver:class {observe(){} disconnect(){}},
     requestAnimationFrame:fn=>{frames.set(++id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id),
     fetch:async()=>({ok:true,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}),
@@ -58,7 +58,11 @@ async function boot(search='?still=1',osReduced=false) {
     '../../shared/feel-engine.js':{createFeelEngine:options=>{reduced=options.initialReducedMotion ?? osReduced;return feel;},createCornerControls:options=>{
       assert.equal(options.position,'top-right'); assert.equal(options.showSound,true); assert.equal(options.showReducedMotion,true); return {destroy(){}};
     }},
-    '../../shared/soundscapes/d08-d13-tide-weather.js':{createTideWeatherSoundscape:(_audio,options)=>{assert.equal(options.initialPhase,.85);return sound;}},
+    '../../shared/entry-gate.js':{createEntryGate:options=>{
+      assert.equal(options.label,'进入'); assert.equal(typeof options.isReducedMotion,'function');
+      return {element:null,isEntered:()=>false,enter(){},destroy(){}};
+    }},
+    '../../shared/soundscapes/d12-cairn-splat.js':{createCairnSplatSoundscape:()=>sound},
   };
   const module=new vm.SourceTextModule(readFileSync(new URL('../main.js',import.meta.url),'utf8'),{context});
   await module.link(specifier=>new vm.SyntheticModule(Object.keys(exports[specifier]),function(){
@@ -98,9 +102,9 @@ test('keyboard guard respects both target and active element; ordinary shortcuts
     h.document.activeElement=h.modes[0]; h.window.emit('keydown',{target:h.canvas,key,preventDefault:()=>prevented++});
     h.document.activeElement=null;
   }
-  assert.equal(prevented,0); assert.equal(h.api.getState().mode,'smooth'); assert.equal(h.api.getState().still,true);
+  assert.equal(prevented,0); assert.equal(h.api.getState().mode,'pixel'); assert.equal(h.api.getState().still,true);
   h.window.emit('keydown',{target:h.canvas,key:'p',preventDefault:()=>prevented++}); h.frame();
-  assert.equal(h.api.getState().mode,'pixel'); assert.equal(prevented,1);
+  assert.equal(h.api.getState().mode,'smooth'); assert.equal(prevented,1);
   // Keyboard zoom (+/-) and pan (WASD / Shift+Arrow)
   const d0=h.api.getState().camera.distance;
   h.window.emit('keydown',{target:h.canvas,key:'+',preventDefault:()=>prevented++});

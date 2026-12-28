@@ -69,6 +69,12 @@ import {
 } from './soundscapes/d08-d13-tide-weather.js';
 import { createOwlGlimpseSoundscape, SOUNDSCAPE_SPEC as D05_SPEC } from './soundscapes/d05-owl-glimpse.js';
 import {
+  computeViewAcoustics,
+  createCairnSplatSoundscape,
+  SOUNDSCAPE_SPEC as D12_SPEC,
+} from './soundscapes/d12-cairn-splat.js';
+import { createEntryGate } from './entry-gate.js';
+import {
   createEditorialUiSoundscape,
   SOUNDSCAPE_SPEC as D04_D06_D15_SPEC,
 } from './soundscapes/d04-d06-d15-editorial-ui.js';
@@ -142,8 +148,40 @@ class MockNode {
     this.ctx._audit.edges.push({ from: this, to: dest });
     return dest;
   }
-  disconnect() {
-    this.outputs.length = 0;
+  disconnect(dest) {
+    if (!dest) {
+      this.outputs.length = 0;
+      this.ctx._audit.edges = this.ctx._audit.edges.filter((e) => e.from !== this);
+      return;
+    }
+    const idx = this.outputs.indexOf(dest);
+    if (idx >= 0) this.outputs.splice(idx, 1);
+    this.ctx._audit.edges = this.ctx._audit.edges.filter((e) => !(e.from === this && e.to === dest));
+  }
+}
+
+class MockAnalyserNode extends MockNode {
+  constructor(ctx) {
+    super('AnalyserNode', ctx);
+    this.fftSize = 2048;
+    this.smoothingTimeConstant = 0.8;
+  }
+  get frequencyBinCount() {
+    return this.fftSize / 2;
+  }
+  getFloatTimeDomainData(target) {
+    const signal = this.ctx._mockSignal;
+    const rate = this.ctx.sampleRate;
+    for (let i = 0; i < target.length; i++) {
+      target[i] = signal.amp * Math.sin((2 * Math.PI * signal.hz * i) / rate);
+    }
+  }
+  getFloatFrequencyData(target) {
+    const signal = this.ctx._mockSignal;
+    const binHz = this.ctx.sampleRate / this.fftSize;
+    target.fill(-120);
+    const bin = Math.round(signal.hz / binHz);
+    if (bin > 0 && bin < target.length) target[bin] = -6;
   }
 }
 
@@ -201,8 +239,9 @@ class MockOscillatorNode extends MockNode {
       this.ctx._audit.harshOscTypes.push(v);
     }
   }
-  start() {
+  start(t) {
     this.started = true;
+    this.startTime = t ?? this.ctx.currentTime;
   }
   stop() {
     this.stopped = true;
@@ -250,6 +289,7 @@ class MockAudioContext {
       suspendedCalls: 0,
       resumedCalls: 0,
     };
+    this._mockSignal = { hz: 440, amp: 0.5 };
     this.destination = { kind: 'AudioDestinationNode' };
   }
   advance(sec) {
@@ -257,6 +297,9 @@ class MockAudioContext {
   }
   createGain() {
     return new MockGainNode(this);
+  }
+  createAnalyser() {
+    return new MockAnalyserNode(this);
   }
   createBiquadFilter() {
     return new MockBiquadFilterNode(this);
@@ -308,7 +351,9 @@ test('1. Node ESM syntax checks pass for all shared modules', () => {
     'soundscapes/d09-window-seats.js',
     'soundscapes/d08-d13-tide-weather.js',
     'soundscapes/d05-owl-glimpse.js',
+    'soundscapes/d12-cairn-splat.js',
     'soundscapes/d04-d06-d15-editorial-ui.js',
+    'entry-gate.js',
     'verify-shared.mjs',
   ];
   for (const rel of files) {
@@ -893,6 +938,16 @@ test('16. D03 Canyon Flight windrush mapping, ascending gates 1..4, miss airbrak
     assert.equal(sc.playGatePass(gate, 4, 0), true);
     ctx.advance(0.2);
   }
+  // Hit-stop coupling: the root note still punctuates the freeze, the rest of the arpeggio
+  // waits out the hit-stop so audio and the resumed render clock stay in step.
+  const before = ctx._audit.nodes.length;
+  assert.equal(sc.playGatePass(2, 4, 0, 0.042), true);
+  const fresh = ctx._audit.nodes.slice(before).filter((n) => n.kind === 'OscillatorNode');
+  const starts = fresh.map((n) => n.startTime - ctx.currentTime).sort((a, b) => a - b);
+  assert.equal(starts.length, 2, 'gate pass schedules exactly two notes');
+  assert.ok(Math.abs(starts[0]) < 1e-6, `root note must start immediately, got +${starts[0]}s`);
+  assert.ok(starts[1] >= 0.042 + 0.052 - 1e-6, `second note must wait out the hit-stop, got +${starts[1]}s`);
+  ctx.advance(0.4);
   assert.equal(sc.playGateMiss({ offsetPan: -0.3 }), true);
   assert.equal(sc.playRecoveryWhoosh({ pan: 0 }), true);
   assert.equal(sc.playControlModeClick(), true);
@@ -977,6 +1032,9 @@ test('20. D04/D06/D15 Editorial UI whisper-quiet stationery micro-Foley & mute/d
   const ctx = engine.ensureContext();
   const sc = createEditorialUiSoundscape(engine);
 
+  assert.equal(sc.startAmbience(), true);
+  assert.equal(sc.getState().bedActive, true, 'quiet study room bed is running');
+
   assert.ok(sc.playAccordionFold(true));
   ctx.advance(0.1);
   assert.ok(sc.playAccordionFold(false));
@@ -990,7 +1048,9 @@ test('20. D04/D06/D15 Editorial UI whisper-quiet stationery micro-Foley & mute/d
   // Respects setEnabled(false) & engine mute cleanly
   sc.setEnabled(false);
   assert.equal(sc.playItemRemove(), false);
+  assert.equal(sc.getState().bedActive, false, 'disabling the soundscape tears the bed down');
   sc.setEnabled(true);
+  assert.equal(sc.getState().bedActive, true, 're-enabling restores the bed');
   engine.setMuted(true);
   assert.equal(sc.playItemUndo(), false);
 
@@ -999,7 +1059,115 @@ test('20. D04/D06/D15 Editorial UI whisper-quiet stationery micro-Foley & mute/d
   engine.dispose();
 });
 
-test('21. Portfolio SHA-256 acoustic uniqueness audit across ALL 10 Wave 1 + Wave 2 soundscapes', () => {
+test('21. D12 Cairn Splat view-coupled sea wash, grain cloud & pixel/smooth mode ticks', () => {
+  const near = computeViewAcoustics(2.2);
+  const far = computeViewAcoustics(14);
+  assert.equal(near.closeness, 1);
+  assert.equal(far.closeness, 0);
+  assert.ok(near.washGain > far.washGain && near.washHz > far.washHz, 'zooming in brings the sea up');
+
+  const engine = createAudioEngine({ AudioContextClass: MockAudioContext, autoUnlock: false, autoVisibilityFade: false });
+  const ctx = engine.ensureContext();
+  const sc = createCairnSplatSoundscape(engine);
+
+  assert.equal(sc.startAmbience(), true);
+  sc.updateView(4);
+  ctx.advance(1.0);
+  sc.updateView(12);
+  assert.equal(sc.setStill(true), true);
+  sc.updateView(12);
+
+  assert.equal(sc.playModeSwitch('pixel'), true);
+  ctx.advance(0.2);
+  assert.equal(sc.playModeSwitch('smooth'), true);
+  ctx.advance(0.2);
+  assert.equal(sc.playPresetTick(2, 4), true);
+
+  // Grains are scheduled ahead on the audio clock, so oscillators exist beyond the first update
+  const grainOscs = ctx._audit.nodes.filter((n) => n.kind === 'OscillatorNode');
+  assert.ok(grainOscs.length >= 6, `grain cloud scheduled oscillators (${grainOscs.length})`);
+
+  assertCleanAudioAudit(ctx, engine, 'D12');
+  sc.dispose();
+  engine.dispose();
+});
+
+test('22. createBusMeter taps a named bus for objective audio verification without feeding destination', () => {
+  const engine = createAudioEngine({ AudioContextClass: MockAudioContext, autoUnlock: false, autoVisibilityFade: false });
+  const ctx = engine.ensureContext();
+  ctx._mockSignal = { hz: 440, amp: 0.5 };
+
+  const meter = engine.createBusMeter('ambience');
+  assert.ok(meter, 'meter attached to ambience bus');
+  assert.ok(Math.abs(meter.getRms() - 0.5 / Math.SQRT2) < 1e-3, 'RMS of a 0.5-amplitude sine');
+  assert.ok(Math.abs(meter.getPeak() - 0.5) < 1e-3, 'peak of a 0.5-amplitude sine');
+  assert.ok(Math.abs(meter.getDominantBand().hz - 440) < 30, 'dominant band tracks the signal frequency');
+
+  assert.equal(ctx._audit.edges.filter((e) => e.to === ctx.destination).length, 1, 'meter never reaches destination');
+  assert.ok(engine.getBus('ambience').outputs.includes(meter.node), 'tap hangs off the ambience bus');
+
+  meter.dispose();
+  assert.ok(!engine.getBus('ambience').outputs.includes(meter.node), 'dispose detaches the tap');
+  engine.dispose();
+});
+
+test('23. Entry gate unlocks audio on first gesture and removes itself', () => {
+  const createEl = (tag) => {
+    const listeners = new Map();
+    const children = [];
+    return {
+      tagName: tag.toUpperCase(),
+      id: '',
+      style: { setProperty(k, v) { this[k] = v; } },
+      dataset: {},
+      children,
+      setAttribute() {},
+      getAttribute() { return null; },
+      appendChild(child) { children.push(child); return child; },
+      addEventListener(evt, fn) { if (!listeners.has(evt)) listeners.set(evt, new Set()); listeners.get(evt).add(fn); },
+      removeEventListener(evt, fn) { listeners.get(evt)?.delete(fn); },
+      dispatch(evt, eventObj) { for (const fn of listeners.get(evt) || []) fn(eventObj); },
+      remove() { const i = body.children.indexOf(this); if (i >= 0) body.children.splice(i, 1); },
+      focus() {},
+    };
+  };
+  const head = createEl('head');
+  const body = createEl('body');
+  const mockDoc = {
+    head,
+    body,
+    createElement: createEl,
+    getElementById: (id) => head.children.find((c) => c.id === id) || null,
+  };
+
+  const engine = createAudioEngine({ AudioContextClass: MockAudioContext, autoUnlock: false, autoVisibilityFade: false });
+  let entered = 0;
+  const gate = createEntryGate({
+    document: mockDoc,
+    audioEngine: engine,
+    isReducedMotion: () => true,
+    label: '进入',
+    onEnter: () => entered++,
+  });
+
+  assert.ok(gate, 'gate mounted');
+  assert.equal(body.children.length, 1);
+  assert.equal(gate.isEntered(), false);
+
+  gate.element.dispatch('pointerdown', {});
+  assert.equal(gate.isEntered(), true, 'first gesture enters');
+  assert.equal(entered, 1, 'onEnter fired exactly once');
+  assert.equal(body.children.length, 0, 'reduced motion removes the veil immediately');
+
+  // A second gesture must not re-fire onEnter
+  gate.element.dispatch('pointerdown', {});
+  assert.equal(entered, 1);
+
+  assert.equal(createEntryGate({ document: mockDoc, enabled: false }), null, 'gate can be disabled');
+  engine.dispose();
+});
+
+test('24. Portfolio SHA-256 acoustic uniqueness audit across ALL 11 soundscapes', () => {
   const specs = [
     D01_SPEC,
     D07_SPEC,
@@ -1010,6 +1178,7 @@ test('21. Portfolio SHA-256 acoustic uniqueness audit across ALL 10 Wave 1 + Wav
     D09_SPEC,
     D08_D13_SPEC,
     D05_SPEC,
+    D12_SPEC,
     D04_D06_D15_SPEC,
   ];
   const hashes = new Map();
@@ -1024,7 +1193,7 @@ test('21. Portfolio SHA-256 acoustic uniqueness audit across ALL 10 Wave 1 + Wav
     hashes.set(digest, spec.id);
     console.log(`      SHA-256  ${spec.id.padEnd(25)} ${digest.slice(0, 16)}...  (${spec.key})`);
   }
-  assert.equal(hashes.size, 10, 'all 10 Wave 1 + Wave 2 soundscapes have distinct acoustic SHA-256 digests');
+  assert.equal(hashes.size, 11, 'all 11 soundscapes have distinct acoustic SHA-256 digests');
 });
 
 // Summary

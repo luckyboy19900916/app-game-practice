@@ -1,6 +1,7 @@
 import { OWL_METRICS, TARGETS, deformOwlVertex, createPose, stepPose, parseQueryParams, getStageLayout, getLanternAnchor, clamp } from './d05-logic.mjs';
 import { createAudioEngine } from '../../shared/audio-engine.js';
 import { createFeelEngine, createCornerControls } from '../../shared/feel-engine.js';
+import { createEntryGate } from '../../shared/entry-gate.js';
 import { createOwlGlimpseSoundscape } from '../../shared/soundscapes/d05-owl-glimpse.js';
 
 const root = document.querySelector('#stage-root');
@@ -10,10 +11,18 @@ const lanternButtons = [...document.querySelectorAll('.lantern-btn')];
 const modeButtons = [...document.querySelectorAll('.mode-switch button')];
 const names = ['up', 'left', 'right', 'down'];
 const query = parseQueryParams(location.search);
-const audioEngine = createAudioEngine({ initialMuted: true });
+const audioEngine = createAudioEngine();
 const feelEngine = createFeelEngine();
 const soundscape = createOwlGlimpseSoundscape(audioEngine);
 soundscape.startAmbience();
+createEntryGate({
+  audioEngine,
+  enabled: new URLSearchParams(location.search).get('gate') !== '0',
+  isReducedMotion: () => feelEngine.isReducedMotion(),
+  label: '进入',
+  hint: '点击任意处 · 开启声音',
+  ariaLabel: '进入林间一瞥并开启声音',
+});
 let targetName = query.target, mode = query.mode, still = query.still;
 let locked = query.still || new URLSearchParams(location.search).has('target');
 let heldBlink = query.hasBlink ? query.blink : null;
@@ -355,7 +364,20 @@ function createCanvasRenderer(images) {
     ctx.fillStyle='#081b2859';ctx.fillRect(0,0,layout.width,layout.height);
     ctx.save();ctx.translate(layout.width/2,layout.perch);ctx.scale(1,.16);
     let shadow=ctx.createRadialGradient(0,0,0,0,0,layout.owlSize*.22);shadow.addColorStop(0,'#031918b0');shadow.addColorStop(1,'#03191800');ctx.fillStyle=shadow;ctx.fillRect(-layout.owlSize*.22,-layout.owlSize*.22,layout.owlSize*.44,layout.owlSize*.44);ctx.restore();
-    oc.clearRect(0,0,512,512);oc.drawImage(images[1],0,0);
+    oc.clearRect(0,0,512,512);
+    // Rim light: draw owl with warm glow to separate from dark background.
+    // The glow intensity scales with the nearest lantern's brightness.
+    const nearestLight = lights.reduce((best, l) => {
+      const dist = Math.hypot(l.x - layout.width/2, l.y - layout.perch);
+      return !best || dist < best.dist ? { dist, brightness: l.brightness } : best;
+    }, null);
+    const rimIntensity = nearestLight ? nearestLight.brightness * 0.6 : 0.3;
+    oc.save();
+    oc.shadowColor = `rgba(255, 200, 120, ${rimIntensity})`;
+    oc.shadowBlur = 18;
+    oc.drawImage(images[1],0,0);
+    oc.restore();
+    oc.drawImage(images[1],0,0);
     if(pose.blink>0){
       const b=pose.blink, rx=31.7, ry=26.6;
       const uArch=Math.max(0,Math.min(1,(b-.35)/.60));

@@ -5,6 +5,12 @@ import {
   createFlightState, getCorrection, advanceFlight, projectPoint, projectGate, projectGlider,
   createFlightSession, computeAutopilotInput, parseUrlOptions,
 } from "./flight-sim.mjs";
+import {
+  BASE_FOV_DEG, FEEL, FEEL_EVENT_TYPES, IMPACT_ATTACK_SEC, IMPACT_DECAY_SEC,
+  MUSIC_REGION_NAMES, APPROACH_DISTANCE,
+  resolveFeel, fovToScale, createImpactChannel, triggerImpact, resetImpact, stepImpact,
+  resolveMusicRegion, createFeelDirector,
+} from "./feel-table.mjs";
 
 const DT = 1 / 60;
 let passed = 0;
@@ -296,6 +302,120 @@ test("soft-mode bank maneuver keeps visible gate opening and hitbox in exact 1:1
   assert.ok(prevGate.x > 0 && prevGate.x < STAGE_WIDTH, `Gate stayed on screen (${prevGate.x})`);
   assert.ok(Math.hypot(prevGlider.x - prevGate.x, prevGlider.y - prevGate.y) < prevGate.innerRadiusPx,
     "Pre-crossing glider visibly inside rendered gate opening");
+});
+
+// --- G3: FEEL table, FOV/bloom impact channels, region-adaptive music ---
+
+test("FEEL table: every event carries a shake pulse and a named sound cue", () => {
+  for (const type of FEEL_EVENT_TYPES) {
+    const entry = FEEL[type];
+    assert.ok(entry.trauma > 0, `${type} needs a non-zero trauma so events and shakes stay 1:1`);
+    assert.equal(typeof entry.cue, "string", `${type} needs a cue name`);
+    assert.ok(entry.cue.length > 0, `${type} cue name must not be empty`);
+  }
+  assert.deepEqual([...FEEL_EVENT_TYPES].sort(), ["course_complete", "gate_miss", "gate_pass", "recovery"]);
+});
+
+test("FOV impact: graze widens >=3 deg within 0.1s, back to baseline within 0.5s, no jitter", () => {
+  const channel = createImpactChannel();
+  for (const accuracy of [0, 0.35, 0.6, 1]) {
+    resetImpact(channel);
+    triggerImpact(channel, resolveFeel({ type: "gate_pass", accuracy }).fovKickDeg);
+    const samples = [];
+    for (let tick = 0; tick < 60; tick += 1) samples.push(stepImpact(channel, DT));
+    const peak = Math.max(...samples);
+    assert.ok(peak >= 3, `accuracy ${accuracy}: peak FOV kick ${peak.toFixed(3)} deg must be >= 3`);
+    const peakTick = samples.indexOf(peak);
+    assert.ok(peakTick * DT <= 0.1, `accuracy ${accuracy}: peak reached at ${(peakTick * DT).toFixed(3)}s, must be <= 0.1s`);
+    const settleTick = samples.findIndex((value, index) => index > peakTick && value === 0);
+    assert.ok(settleTick > 0 && settleTick * DT <= 0.5,
+      `accuracy ${accuracy}: settled at ${(settleTick * DT).toFixed(3)}s, must be <= 0.5s`);
+    for (let i = 1; i <= peakTick; i += 1) assert.ok(samples[i] >= samples[i - 1], `rise must be monotonic at tick ${i}`);
+    for (let i = peakTick + 1; i < samples.length; i += 1) assert.ok(samples[i] <= samples[i - 1], `fall must be monotonic at tick ${i}`);
+  }
+  // A dead-centre pass is the floor, never zero, and a rim graze cuts harder.
+  assert.ok(resolveFeel({ type: "gate_pass", accuracy: 1 }).fovKickDeg >= 3);
+  assert.ok(resolveFeel({ type: "gate_pass", accuracy: 0 }).fovKickDeg
+    > resolveFeel({ type: "gate_pass", accuracy: 1 }).fovKickDeg);
+});
+
+test("FOV impact: widening shrinks the projected image, and the base FOV is the real camera FOV", () => {
+  near(BASE_FOV_DEG, 2 * Math.atan(360 / 518.4) * 180 / Math.PI, 1e-9);
+  assert.ok(fovToScale(0) === 1);
+  assert.ok(fovToScale(3.6) < 1, "widening the field of view shrinks the image");
+  assert.ok(fovToScale(-2.4) > 1, "narrowing the field of view magnifies the image");
+  // The widest kick must stay inside the sky overscan so no edge is exposed.
+  const widest = Math.max(...FEEL_EVENT_TYPES.map(type => Math.abs(resolveFeel({ type, accuracy: 0 }).fovKickDeg)));
+  assert.ok(fovToScale(widest) * 1.16 > 1, `sky overscan 1.16 must cover the widest kick (${widest} deg)`);
+});
+
+test("Bloom impact: zero for a miss, present for a pass, and bounded", () => {
+  assert.equal(resolveFeel({ type: "gate_miss" }).bloomKick, 0);
+  assert.ok(resolveFeel({ type: "gate_pass", accuracy: 1 }).bloomKick > 0);
+  assert.ok(resolveFeel({ type: "gate_pass", accuracy: 0 }).bloomKick
+    > resolveFeel({ type: "gate_pass", accuracy: 1 }).bloomKick);
+  for (const type of FEEL_EVENT_TYPES) {
+    const { bloomKick } = resolveFeel({ type, accuracy: 0 });
+    assert.ok(bloomKick >= 0 && bloomKick <= 1, `${type} bloom ${bloomKick} must stay in 0..1`);
+  }
+});
+
+test("Impact envelope: an idle channel is exactly zero and re-triggering never jumps", () => {
+  const channel = createImpactChannel();
+  assert.equal(stepImpact(channel, DT), 0);
+  triggerImpact(channel, 5);
+  stepImpact(channel, DT);
+  const before = stepImpact(channel, DT);
+  triggerImpact(channel, 1);
+  const after = stepImpact(channel, DT);
+  assert.ok(Math.abs(after - before) <= 5 * (1 / IMPACT_ATTACK_SEC) * DT + 1e-9, "a weaker re-trigger must not spike");
+  resetImpact(channel);
+  assert.equal(stepImpact(channel, DT), 0);
+  assert.ok(IMPACT_ATTACK_SEC + IMPACT_DECAY_SEC <= 0.5);
+});
+
+test("Music regions: standby / cruise / approach / retry resolve from phase and distance", () => {
+  assert.equal(resolveMusicRegion("ready"), "standby");
+  assert.equal(resolveMusicRegion("paused"), "standby");
+  assert.equal(resolveMusicRegion("done"), "standby");
+  assert.equal(resolveMusicRegion("flying", APPROACH_DISTANCE + 1), "cruise");
+  assert.equal(resolveMusicRegion("flying", APPROACH_DISTANCE), "approach");
+  assert.equal(resolveMusicRegion("flying", 0), "approach");
+  assert.equal(resolveMusicRegion("retry", 99), "retry");
+  for (const region of ["standby", "cruise", "approach", "retry"]) {
+    assert.ok(MUSIC_REGION_NAMES.includes(region), `${region} must be a declared region`);
+  }
+});
+
+test("Feel director: one full run yields events == sound cues == shake pulses", () => {
+  const session = createFlightSession({ mode: "soft" });
+  const director = createFeelDirector();
+  session.startOrToggle();
+  let sawPass = false, sawComplete = false;
+  for (let tick = 0; tick < 2400 && session.phase !== "done"; tick += 1) {
+    const { event } = session.step(computeAutopilotInput(session.flight), DT);
+    const directive = director.dispatch(event);
+    if (!directive) continue;
+    // Feedback is produced in the same call as the event, so first-frame latency is zero frames.
+    assert.ok(directive.trauma > 0 && directive.cue, "every dispatched event must carry both channels");
+    if (event.type === "gate_pass") sawPass = true;
+    if (event.type === "course_complete") sawComplete = true;
+  }
+  assert.equal(session.phase, "done", "autopilot must finish the course");
+  assert.ok(sawPass && sawComplete, "run must include both gate passes and course completion");
+  assert.ok(director.audit.events >= 4, `expected at least 4 events, got ${director.audit.events}`);
+  assert.equal(director.audit.cues, director.audit.events, "sound cues must equal events");
+  assert.equal(director.audit.shakes, director.audit.events, "shake pulses must equal events");
+  director.reset();
+  assert.deepEqual(director.audit, { events: 0, cues: 0, shakes: 0 });
+});
+
+test("Feel director: unknown and null events dispatch nothing", () => {
+  const director = createFeelDirector();
+  assert.equal(director.dispatch(null), null);
+  assert.equal(director.dispatch(undefined), null);
+  assert.equal(director.dispatch({ type: "not_a_real_event" }), null);
+  assert.deepEqual(director.audit, { events: 0, cues: 0, shakes: 0 });
 });
 
 console.log(`\n${passed}/${passed} tests passed (100%).`);
