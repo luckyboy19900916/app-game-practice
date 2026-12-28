@@ -1,0 +1,40 @@
+{
+  "name": "SeaGiant_Still",
+  "bounds_m": [
+    [
+      -3.1966657638549805,
+      -1.2942107915878296,
+      -0.5976921916007996
+    ],
+    [
+      3.20123291015625,
+      3.088850498199463,
+      9.53524112701416
+    ]
+  ],
+  "dimensions_m": [
+    6.3978986740112305,
+    4.3830612897872925,
+    10.13293331861496
+  ],
+  "vertices": 58603,
+  "polygons": 54772,
+  "materials": [
+    "SG_03_DeepWetReef",
+    "SG_09_Barnacle",
+    "SG_05_OxidisedBronze",
+    "SG_06_SaltRope",
+    "SG_04_ClinkerDriftwood",
+    "SG_01_WarmReefBasalt",
+    "SG_02_SaltWeatheredStone",
+    "SG_07_SeaMoss",
+    "SG_08_Eelgrass",
+    "SG_10_AmberHeart"
+  ],
+  "forward": "+Y",
+  "up": "+Z",
+  "units": "metres",
+  "fbx": "SeaGiant_Still.fbx",
+  "fbx_bytes": 7855868,
+  "fbx_import_note": "UE Import Uniform Scale 1, Combine Meshes on; verify actual cm bounds and rotate yaw if needed."
+}

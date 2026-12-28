@@ -1,0 +1,637 @@
+﻿extends Node
+## Native 4x4 shape placement and actual 3D ray picking. Main displays these
+## transforms, never independently changes grid occupancy or accepted drops.
+const GRID:=Vector2(-2.0,-2.9)
+const CELL:=1.0
+const RUG_Y:=0.05
+const SHIFT:=Vector2(.5,.9)
+const PICK_LAYER:=1<<18
+const NO_POINTER:=-99999
+const SHAPES=[
+	[Vector2i(0,0),Vector2i(0,1),Vector2i(0,2),Vector2i(0,3)],
+	[Vector2i(1,0),Vector2i(0,1),Vector2i(1,1),Vector2i(1,2)],
+	[Vector2i(0,0),Vector2i(1,0),Vector2i(0,1),Vector2i(1,1)],
+	[Vector2i(0,0),Vector2i(1,0),Vector2i(0,1)],
+	[Vector2i(0,0)]
+]
+const OFFSETS=[Vector2(.5,2),Vector2(1.5,1.5),Vector2(1,1),Vector2(1,1),Vector2(.5,.5)]
+const HOMES=[Vector2i(3,0),Vector2i(1,0),Vector2i(0,2),Vector2i(0,0),Vector2i(2,3)]
+const WAIT_XZ=[Vector2(.1,2.75),Vector2(.2,2.85),Vector2(0,2.6),Vector2(-1.05,2.45),Vector2(1.25,2.55)]
+const WAIT_YAWS=[PI/2.0,.15,.3,.12,-.25]
+const NAMES=["black","calico","snow","tabby","kit"]
+const SNAP_TOL:=.46
+const LIFT_ROOT_Y:=RUG_Y+.90
+const PICK_SIZE:=Vector3(.90,.86,.90)
+const PICK_Y:=.44
+const DRAG_MIN_PX:=12.0
+
+var positions:Array[Vector3]=[]
+var yaws:Array[float]=[]
+var visible_cats:=PackedByteArray()
+var placed:=PackedByteArray()
+var asleep:=PackedByteArray()
+var landed:Array[float]=[]
+var occupancy:=0
+var occupied_mask:int:
+	get:return occupancy
+var grid_origin:=GRID
+var pack_origin:=GRID
+var active_index:=-1
+var moving_index:=-1
+var dragging_index:=-1
+var preview_mask:=0
+var preview_state:=0
+var placement_log:Array[Dictionary]=[]
+var rejections:Array[Dictionary]=[]
+var drag_log:Array[Dictionary]=[]
+var sleep_log:Array[Dictionary]=[]
+var shift_log:Array[Dictionary]=[]
+var pick_details:Dictionary={}
+var elapsed:=0.0
+var sleep_done:=false
+var shift_complete:=false
+var sun_shifted:=false
+var reduced_motion:=false
+var entry_indices:Array[int]=[]
+
+var _cats:Array[Node3D]=[]
+var _areas:Array[Area3D]=[]
+var _mode:="none"
+var _timer:=0.0
+var _duration:=0.0
+var _move_from:=Vector3.ZERO
+var _move_to:=Vector3.ZERO
+var _move_yaw_from:=0.0
+var _move_yaw_to:=0.0
+var _entry_starts:Dictionary={}
+var _entry_hops:=1
+var _drift_from:=GRID
+var _pack_from:=GRID
+var _pointer_id:=NO_POINTER
+var _pointers:Dictionary={}
+var _blocked_pointers:=false
+var _held_index:=-1
+var _held_hit:=Vector3.ZERO
+var _held_pick_method:="unknown"
+var _grab_offset:=Vector3.ZERO
+var grab_offset:Vector3:
+	get:return _grab_offset
+var _pointer_start:=Vector2.ZERO
+var _pointer_px:=Vector2.ZERO
+var _far:=0.0
+var _pointer_camera:Camera3D
+var _drag_pose_target:=Vector3.ZERO
+var _drag_pose_valid:=false
+
+func setup(cats:Array)->void:
+	for old in _areas:
+		if is_instance_valid(old):old.free()
+	_cats.clear()
+	_areas.clear()
+	for i in range(mini(5,cats.size())):
+		var root_node:=cats[i] as Node3D
+		if not is_instance_valid(root_node):continue
+		_cats.append(root_node)
+		var area:=Area3D.new()
+		area.name="CatNapPickVolume_"+NAMES[i]
+		area.collision_layer=PICK_LAYER
+		area.collision_mask=0
+		area.monitoring=false
+		area.monitorable=true
+		area.input_ray_pickable=false
+		area.set_meta("cat_index",i)
+		root_node.add_child(area)
+		_areas.append(area)
+		for cell:Vector2i in SHAPES[i]:
+			var shape:=BoxShape3D.new()
+			var volume:=_local_pick_box(i,cell)
+			shape.size=volume.size
+			var collider:=CollisionShape3D.new()
+			collider.shape=shape
+			collider.position=volume.center
+			area.add_child(collider)
+	reset()
+
+func _local_pick_box(index:int,p:Vector2i)->Dictionary:
+	# Fill ONLY shared edges among cells belonging to the same cat. This seals
+	# the actual 2x2 snow-cat centre (not a pixel-radius escape) and preserves
+	# .05m inset on each exposed edge. The non-symmetric boxes never extend
+	# outside their own assigned cell; Area3D and live ray use identical boxes.
+	var shape:Array=SHAPES[index]
+	var left:=.5 if shape.has(p+Vector2i(-1,0)) else PICK_SIZE.x*.5
+	var right:=.5 if shape.has(p+Vector2i(1,0)) else PICK_SIZE.x*.5
+	var back:=.5 if shape.has(p+Vector2i(0,-1)) else PICK_SIZE.z*.5
+	var front:=.5 if shape.has(p+Vector2i(0,1)) else PICK_SIZE.z*.5
+	var off:Vector2=OFFSETS[index]
+	var center:=Vector3(float(p.x)+.5-off.x+(right-left)*.5,PICK_Y,float(p.y)+.5-off.y+(front-back)*.5)
+	var size:=Vector3(left+right,PICK_SIZE.y,back+front)
+	return {"center":center,"size":size}
+
+func _local_pick_center(index:int,p:Vector2i)->Vector3:
+	return _local_pick_box(index,p).center
+
+func reset(stage:int=0,show_cover:bool=false)->void:
+	positions.clear();yaws.clear();landed.clear()
+	visible_cats.resize(5);visible_cats.fill(0)
+	placed.resize(5);placed.fill(0)
+	asleep.resize(5);asleep.fill(0)
+	occupancy=0
+	grid_origin=GRID+SHIFT if stage>=6 and not show_cover else GRID
+	pack_origin=grid_origin
+	elapsed=0.0
+	_mode="none";_timer=0.0;_duration=0.0
+	placement_log.clear();rejections.clear();drag_log.clear();sleep_log.clear();shift_log.clear()
+	entry_indices.clear();_entry_starts.clear()
+	moving_index=-1;dragging_index=-1
+	active_index=clampi(stage,0,4) if stage<5 and not show_cover else -1
+	preview_mask=0;preview_state=0
+	sun_shifted=stage>=6 and not show_cover
+	shift_complete=sun_shifted
+	sleep_done=false
+	_pointer_id=NO_POINTER;_pointers.clear();_blocked_pointers=false;_held_index=-1
+	_drag_pose_valid=false;_pointer_camera=null;_far=0.0
+	_grab_offset=Vector3.ZERO;pick_details={}
+	var prior:=3 if show_cover else clampi(stage,0,5)
+	for i in range(5):
+		positions.append(wait_at(i))
+		yaws.append(float(WAIT_YAWS[i]))
+		landed.append(0.0)
+		if i<prior:
+			placed[i]=1;visible_cats[i]=1
+			positions[i]=world_home(i,pack_origin);yaws[i]=0.0
+			occupancy|=goal_mask(i)
+		elif show_cover or i==active_index or (active_index==3 and i==4):
+			visible_cats[i]=1
+	# Seeds are chapter/cover setup, not accepted placements; logs remain empty.
+	_sync_pick_layers()
+
+func _sync_pick_layers()->void:
+	# Invisible waiting/offstage cats have no active physics ray volumes.
+	for i in range(mini(visible_cats.size(),_areas.size())):
+		if not is_instance_valid(_areas[i]):continue
+		var layer:=PICK_LAYER if visible_cats[i] else 0
+		if _areas[i].collision_layer!=layer:_areas[i].collision_layer=layer
+
+func world_home(index:int,origin:Vector2)->Vector3:
+	if index<0 or index>=5:return Vector3.ZERO
+	var a:Vector2i=HOMES[index]
+	var o:Vector2=OFFSETS[index]
+	return Vector3(origin.x+(float(a.x)+o.x)*CELL,RUG_Y,origin.y+(float(a.y)+o.y)*CELL)
+
+func home_at(index:int,origin:Vector2)->Vector3:
+	return world_home(index,origin)
+
+func home(index:int)->Vector3:
+	return world_home(index,pack_origin)
+
+func wait_at(index:int)->Vector3:
+	var p:Vector2=WAIT_XZ[clampi(index,0,4)]
+	return Vector3(p.x,RUG_Y,p.y)
+
+func set_grid(origin:Vector2)->void:
+	grid_origin=origin
+
+func mask_for(index:int,cell:Vector2i)->int:
+	if index<0 or index>=5:return -1
+	var mask:=0
+	for local:Vector2i in SHAPES[index]:
+		var p:=cell+local
+		if p.x<0 or p.x>=4 or p.y<0 or p.y>=4:return -1
+		mask|=1<<(p.y*4+p.x)
+	return mask
+
+func goal_mask(index:int)->int:
+	if index<0 or index>=5:return -1
+	return mask_for(index,HOMES[index])
+
+func candidate(index:int,root_world:Vector3)->Dictionary:
+	var d:Dictionary={"index":index,"cell":Vector2i(-99,-99),"mask":-1,"valid":false,"reason":"invalid-cat","residual":Vector2.ZERO,"occupancy_before":occupancy,"root_world":root_world,"snapped":Vector3.ZERO}
+	if index<0 or index>=5 or not root_world.is_finite():return d
+	var off:Vector2=OFFSETS[index]
+	var v:=(Vector2(root_world.x,root_world.z)-pack_origin)/CELL-off
+	var cell:=Vector2i(roundi(v.x),roundi(v.y))
+	var residue:=v-Vector2(cell)
+	var mask:=mask_for(index,cell)
+	d.cell=cell;d.mask=mask;d.residual=residue
+	d.snapped=Vector3(pack_origin.x+(float(cell.x)+off.x)*CELL,RUG_Y,pack_origin.y+(float(cell.y)+off.y)*CELL)
+	if placed[index]:
+		d.reason="already-placed";return d
+	if mask<0:
+		d.reason="out-of-board";return d
+	if mask&occupancy:
+		d.reason="occupied-conflict";return d
+	if absf(residue.x)>SNAP_TOL or absf(residue.y)>SNAP_TOL:
+		d.reason="off-grid-center";return d
+	if cell!=HOMES[index] or mask!=goal_mask(index):
+		d.reason="wrong-shape-home";return d
+	if index!=active_index:
+		d.reason="wrong-turn";return d
+	d.reason="ok";d.valid=true
+	return d
+
+func note_rejection(index:int,reason:String,source:String,root_world:Vector3=Vector3.ZERO)->void:
+	rejections.append({"index":index,"reason":reason,"source":source,"world":root_world,"mask":occupancy,"time":elapsed})
+
+func commit(index:int,root_world:Vector3,source:String)->bool:
+	# The sole normal-play occupancy writer: all pointer and assist mechanisms
+	# must use the same geometric candidate and 16-bit definitive mask.
+	if _mode!="none" or sun_shifted:
+		note_rejection(index,"motion-locked",source,root_world);return false
+	var d:=candidate(index,root_world)
+	if not d.valid:
+		note_rejection(index,str(d.reason),source,root_world);return false
+	var mask:int=d.mask
+	var old:=occupancy
+	occupancy|=mask
+	placed[index]=1
+	placement_log.append({"index":index,"name":NAMES[index],"source":source,"root_world":root_world,"snapped":d.snapped,"cell":d.cell,"mask":mask,"before":old,"after":occupancy,"residual":d.residual,"time":elapsed})
+	_start_settle(index)
+	return true
+
+func drag_target_pixel(camera:Camera3D,index:int,root_world:Vector3)->Vector2:
+	# Project the desired canonical root's SAME actual local grabbed point
+	# at drag height. This can drive real InputEvent tests without bypassing
+	# production unprojection/validation.
+	if not is_instance_valid(camera) or index<0 or index>=5:return Vector2.ZERO
+	var p:=Vector3(root_world.x,LIFT_ROOT_Y,root_world.z)+_grab_offset
+	return camera.unproject_position(p)
+
+func _start_settle(index:int)->void:
+	_mode="settle";_timer=0.0;_duration=.70
+	moving_index=index
+	_move_from=positions[index]
+	_move_to=home(index)
+	_move_yaw_from=yaws[index];_move_yaw_to=0.0
+	active_index=-1
+	dragging_index=-1
+	preview_mask=0;preview_state=0
+	_held_index=-1;_drag_pose_valid=false
+
+func request_placement(index:int,source:String="assist")->bool:
+	if index<0 or index>=5:return false
+	return commit(index,home(index),source)
+
+func is_busy()->bool:
+	return _mode!="none"
+
+func enter(indices:Array,active:int)->bool:
+	if is_busy():return false
+	entry_indices.clear();_entry_starts.clear()
+	for value in indices:
+		var i:=int(value)
+		if i<0 or i>=5 or placed[i]:continue
+		entry_indices.append(i)
+		visible_cats[i]=1
+		var from:=wait_at(i)
+		from.z=11.5
+		# Preserve original pair's spacing during parallel entry.
+		positions[i]=from;yaws[i]=float(WAIT_YAWS[i])
+		_entry_starts[i]=from
+	active_index=active
+	if entry_indices.is_empty():
+		if active>=0 and active<5:visible_cats[active]=1
+		_sync_pick_layers()
+		return true
+	_sync_pick_layers()
+	_entry_hops=1
+	for i in entry_indices:
+		_entry_hops=maxi(_entry_hops,ceili((_entry_starts[i] as Vector3).distance_to(wait_at(i))/1.6))
+	_duration=float(_entry_hops)*.42
+	_timer=0.0;_mode="enter";moving_index=active
+	return true
+
+func _ease(x:float)->float:
+	var u:=clampf(x,0.0,1.0)
+	return u*u*(3.0-2.0*u)
+
+func hop_position(a:Vector3,b:Vector3,t:float,height:float)->Vector3:
+	var u:=clampf(t,0.,1.)
+	return a.lerp(b,_ease(u))+Vector3.UP*(4.*u*(1.-u)*maxf(0.,height))
+
+func _safe_air_move(a:Vector3,b:Vector3,t:float,reduced:bool=false)->Vector3:
+	# Lift above every grounded cat before translating x/z; descend ONLY at
+	# the already validated target/wait position. A single common lift avoids
+	# passing through adjacent settled cats even during the assist hop.
+	var u:=clampf(t,0.,1.)
+	var clearance:=maxf(LIFT_ROOT_Y,maxf(a.y,b.y))
+	if u<.20:return Vector3(a.x,lerpf(a.y,clearance,_ease(u/.20)),a.z)
+	if u<.80:
+		var f:=(u-.20)/.60
+		var p:=a.lerp(b,_ease(f))
+		p.y=clearance+pow(sin(PI*f),2.)*(.035 if reduced else .16)
+		return p
+	return Vector3(b.x,lerpf(clearance,b.y,_ease((u-.80)/.20)),b.z)
+
+func return_position(a:Vector3,b:Vector3,t:float,height:float=.35)->Vector3:
+	var u:=clampf(t,0.,1.)
+	return a.lerp(b,_ease(u))+Vector3.UP*pow(sin(PI*u),2.0)*maxf(0.,height)
+
+func group_shift_position(a:Vector3,delta:Vector3,t:float,height:float=0.)->Vector3:
+	var u:=clampf(t,0.,1.)
+	return a+delta*_ease(u)+Vector3.UP*pow(sin(PI*u),2.0)*maxf(0.,height)
+
+func start_sun_drift()->bool:
+	if is_busy() or occupancy!=65535:return false
+	active_index=-1;cancel_pointer()
+	_mode="drift";_timer=0.;_duration=4.5;_drift_from=grid_origin
+	shift_log.append({"kind":"sun-drift-start","time":elapsed,"sun":grid_origin,"pack":pack_origin})
+	return true
+
+func start_shuffle()->bool:
+	if is_busy() or occupancy!=65535 or not sun_shifted:return false
+	active_index=-1;cancel_pointer()
+	_mode="shuffle";_timer=0.;_duration=1.0;_pack_from=pack_origin
+	shift_log.append({"kind":"pack-shuffle-start","time":elapsed,"sun":grid_origin,"pack":pack_origin})
+	return true
+
+func start_sleep()->bool:
+	if is_busy() or occupancy!=65535 or not shift_complete:return false
+	active_index=-1;cancel_pointer()
+	_mode="sleep";_timer=0.;_duration=2.5
+	sleep_done=false
+	return true
+
+func advance(dt:float,reduced:bool=false)->void:
+	reduced_motion=reduced
+	if dt<=0 or not is_finite(dt):return
+	dt=minf(dt,.12)
+	elapsed+=dt
+	for i in range(5):
+		landed[i]=maxf(0.,landed[i]-dt*3.5)
+	if dragging_index>=0 and _mode=="none":
+		_update_drag(dt)
+	if _mode=="none":return
+	_timer=minf(_duration,_timer+dt)
+	var u:=_timer/maxf(.001,_duration)
+	match _mode:
+		"enter":
+			var progress:=float(_entry_hops)*u
+			var f:=fposmod(progress,1.0)
+			var h:=4.*f*(1.-f)*(.18 if reduced else .38)
+			for i in entry_indices:
+				positions[i]=(_entry_starts[i] as Vector3).lerp(wait_at(i),u)+Vector3.UP*h
+			if u>=1.0:
+				for i in entry_indices:positions[i]=wait_at(i);landed[i]=.55
+				entry_indices.clear();_finish_mode()
+		"settle","return":
+			var i:=moving_index
+			var settling:=_mode=="settle"
+			positions[i]=_safe_air_move(_move_from,_move_to,u,reduced)
+			yaws[i]=lerp_angle(_move_yaw_from,_move_yaw_to,_ease(minf(1.,u/.80)))
+			if u>=1.0:
+				positions[i]=_move_to;yaws[i]=_move_yaw_to;landed[i]=1.0 if settling else .60
+				_finish_mode()
+		"drift":
+			grid_origin=_drift_from.lerp(GRID+SHIFT,_ease(u))
+			if u>=1.0:
+				grid_origin=GRID+SHIFT;sun_shifted=true
+				shift_log.append({"kind":"sun-drift-finish","time":elapsed,"sun":grid_origin,"pack":pack_origin})
+				_finish_mode()
+		"shuffle":
+			pack_origin=_pack_from.lerp(grid_origin,_ease(u))
+			var h:=pow(sin(PI*u),2.0)*(.08 if reduced else .32)
+			for i in range(5):
+				positions[i]=world_home(i,pack_origin)+Vector3.UP*h
+				yaws[i]=0.0
+			if u>=1.0:
+				pack_origin=grid_origin
+				for i in range(5):positions[i]=home(i);landed[i]=.72
+				shift_complete=true
+				shift_log.append({"kind":"pack-shuffle-finish","time":elapsed,"sun":grid_origin,"pack":pack_origin,"occupancy":occupancy})
+				_finish_mode()
+		"sleep":
+			for i in range(5):
+				if not asleep[i] and _timer>=float(i)*.5:
+					asleep[i]=1
+					sleep_log.append({"index":i,"name":NAMES[i],"time":elapsed,"stage_time":_timer})
+			if u>=1.0:sleep_done=true;_finish_mode()
+
+func _finish_mode()->void:
+	_mode="none";_timer=0.;_duration=0.;moving_index=-1
+
+## Ray/shape-volume interaction. A real restored Area3D is exposed, with live
+## oriented volume intersection as authoritative fallback when physics world
+## transforms have not synchronized (headless/fixed simulation).
+func ray_to_plane(camera:Camera3D,pixel:Vector2,y:float)->Variant:
+	if not is_instance_valid(camera):return null
+	var origin:=camera.project_ray_origin(pixel)
+	var direction:=camera.project_ray_normal(pixel)
+	if absf(direction.y)<.000001:return null
+	var t:=(y-origin.y)/direction.y
+	if t<0.0:return null
+	var p:=origin+direction*t
+	return p if p.is_finite() else null
+
+func _slab(origin:Vector3,direction:Vector3,lo:Vector3,hi:Vector3)->float:
+	var t0:=0.0
+	var t1:=INF
+	for ax in range(3):
+		if absf(direction[ax])<.0000001:
+			if origin[ax]<lo[ax] or origin[ax]>hi[ax]:return -1.0
+		else:
+			var a:=(lo[ax]-origin[ax])/direction[ax]
+			var b:=(hi[ax]-origin[ax])/direction[ax]
+			t0=maxf(t0,minf(a,b));t1=minf(t1,maxf(a,b))
+			if t0>t1:return -1.0
+	return t0 if t1>=0.0 else -1.0
+
+func _root_ray(index:int,origin:Vector3,direction:Vector3)->float:
+	if index>=_cats.size() or not visible_cats[index]:return -1.0
+	# Actual authoritative model root (motion pose). This also avoids stale
+	# external scene-tree transform updates in scripted fixed-step headless.
+	var transform:=Transform3D(Basis(Vector3.UP,yaws[index]),positions[index])
+	var inverse:=transform.affine_inverse()
+	var o:=inverse*origin
+	var dr:=inverse.basis*direction
+	var best:=INF
+	for cell:Vector2i in SHAPES[index]:
+		var volume:=_local_pick_box(index,cell)
+		var c:Vector3=volume.center
+		var half:Vector3=volume.size*.5
+		var t:=_slab(o,dr,c-half,c+half)
+		if t>=0.0:best=minf(best,t)
+	return best if is_finite(best) else -1.0
+
+func pick_cat(camera:Camera3D,pixel:Vector2)->int:
+	pick_details={"index":-1,"method":"no-hit","pixel":pixel}
+	if not is_instance_valid(camera):return -1
+	var a:=camera.project_ray_origin(pixel)
+	var b:=camera.project_ray_normal(pixel).normalized()
+	var best:=INF
+	var at:=-1
+	for i in range(5):
+		var t:=_root_ray(i,a,b)
+		if t>=0.0 and t<best:
+			best=t;at=i
+	if at<0:return -1
+	var phys_index:=-1
+	# Try actual Area3D ray intersection where engine world exists; ignore stale
+	# answers, always verify live world-space rotated shape volumes.
+	var world:=camera.get_world_3d()
+	if world!=null and world.direct_space_state!=null:
+		var rq:=PhysicsRayQueryParameters3D.create(a,a+b*200.0,PICK_LAYER)
+		rq.collide_with_areas=true;rq.collide_with_bodies=false
+		var hit:=world.direct_space_state.intersect_ray(rq)
+		if not hit.is_empty() and is_instance_valid(hit.collider):
+			phys_index=int(hit.collider.get_meta("cat_index",-1))
+	pick_details={"index":at,"method":"physics-area-and-live-obb" if phys_index==at else "live-obb-ray","physics_index":phys_index,"hit":a+b*best,"distance":best,"pixel":pixel}
+	return at
+
+func ghost_at(camera:Camera3D,pixel:Vector2,index:int)->bool:
+	if index<0 or index>=5 or placed[index]:return false
+	var p:Variant=ray_to_plane(camera,pixel,RUG_Y)
+	if p==null:return false
+	var cell:=Vector2i(floori((p.x-pack_origin.x)/CELL),floori((p.z-pack_origin.y)/CELL))
+	if cell.x<0 or cell.x>=4 or cell.y<0 or cell.y>=4:return false
+	return bool(goal_mask(index)&(1<<(cell.y*4+cell.x)))
+
+func can_tap(camera:Camera3D,pixel:Vector2,index:int)->bool:
+	if is_busy() or index<0 or index>=5 or active_index!=index:return false
+	var pick:=pick_cat(camera,pixel)
+	if pick>=0:return pick==index
+	return ghost_at(camera,pixel,index)
+
+func begin_drag(index:int,grab_hit_world:Vector3,root_world:Vector3,yaw:float=0.)->bool:
+	if index<0 or index>=5 or placed[index] or is_busy():return false
+	_grab_offset=Basis(Vector3.UP,yaw).inverse()*(grab_hit_world-root_world)
+	_held_hit=grab_hit_world
+	_held_pick_method=str(pick_details.get("method","unknown"))
+	_held_index=index
+	return true
+
+func drag_plane_height(lift_y:float=LIFT_ROOT_Y)->float:
+	return lift_y+_grab_offset.y
+
+func drag_pose(pointer_world:Vector3,yaw:float=0.,lift_y:float=LIFT_ROOT_Y)->Vector3:
+	var d:=Basis(Vector3.UP,yaw)*_grab_offset
+	return Vector3(pointer_world.x-d.x,lift_y,pointer_world.z-d.z)
+
+func _ideal_pose(camera:Camera3D,pixel:Vector2,yaw:float,lift:float)->Variant:
+	var p:Variant=ray_to_plane(camera,pixel,drag_plane_height(lift))
+	if p==null:return null
+	var root:=drag_pose(p,yaw,lift)
+	root.x=clampf(root.x,-15.,15.);root.z=clampf(root.z,-15.,15.)
+	return root
+
+func begin_pointer(camera:Camera3D,pixel:Vector2,id:int,index:int=-1)->bool:
+	if _pointers.has(id):return false
+	if not _pointers.is_empty():
+		_pointers[id]=true
+		_abort_hold("multi-pointer","touch")
+		_blocked_pointers=true
+		return true
+	if is_busy():return false
+	_pointers[id]=true
+	_pointer_id=id;_pointer_start=pixel;_pointer_px=pixel;_far=0.0
+	_pointer_camera=camera;_held_index=-1;_drag_pose_valid=false
+	if index>=0 and index==active_index and index<5:
+		var picked:=pick_cat(camera,pixel)
+		if picked==index:
+			begin_drag(index,pick_details.hit,positions[index],yaws[index])
+	return true
+
+func move_pointer(camera:Camera3D,pixel:Vector2,id:int)->bool:
+	if not _pointers.has(id):return false
+	if _blocked_pointers or id!=_pointer_id:return true
+	_pointer_camera=camera;_pointer_px=pixel
+	_far=maxf(_far,pixel.distance_to(_pointer_start))
+	if _held_index>=0 and _far>=DRAG_MIN_PX and _mode=="none":
+		if dragging_index<0:
+			dragging_index=_held_index
+			drag_log.append({"kind":"lift","cat":dragging_index,"time":elapsed,"grab_local":_grab_offset,"actual_hit":_held_hit,"root_before":positions[dragging_index],"pick_method":_held_pick_method})
+		_update_preview()
+	return true
+
+func _update_preview()->void:
+	if dragging_index<0:return
+	var v:Variant=_ideal_pose(_pointer_camera,_pointer_px,0.,LIFT_ROOT_Y)
+	if v==null:
+		preview_mask=0;preview_state=2;_drag_pose_valid=false;return
+	_drag_pose_target=v;_drag_pose_valid=true
+	var d:=candidate(dragging_index,v)
+	preview_mask=int(d.mask) if int(d.mask)>=0 else 0
+	preview_state=1 if d.valid else 2
+
+func _update_drag(dt:float)->void:
+	if dragging_index<0:return
+	var i:=dragging_index
+	var p:=positions[i]
+	var lift:=move_toward(p.y,LIFT_ROOT_Y,3.8*dt)
+	yaws[i]=lerp_angle(yaws[i],0.,1.0-exp(-dt*18.0))
+	var goal:Variant=_ideal_pose(_pointer_camera,_pointer_px,yaws[i],lift)
+	if goal!=null:
+		var horizontal:=Vector2(p.x,p.z).move_toward(Vector2(goal.x,goal.z),28.0*dt) if lift>=RUG_Y+.83 else Vector2(p.x,p.z)
+		positions[i]=Vector3(horizontal.x,lift,horizontal.y)
+	else:positions[i].y=lift
+	_update_preview()
+
+func _start_return(index:int,reason:String,source:String,pose:Vector3)->void:
+	if index<0 or index>=5:return
+	note_rejection(index,reason,source,pose)
+	drag_log.append({"kind":"return","cat":index,"time":elapsed,"reason":reason,"release_world":pose,"actual_root_before":positions[index],"mask":occupancy})
+	_mode="return";_timer=0.;_duration=maxf(.45,.24+Vector2(positions[index].x-wait_at(index).x,positions[index].z-wait_at(index).z).length()/8.0)
+	moving_index=index;dragging_index=-1
+	_move_from=positions[index];_move_to=wait_at(index)
+	_move_yaw_from=yaws[index];_move_yaw_to=float(WAIT_YAWS[index])
+	preview_mask=0;preview_state=0
+
+func _abort_hold(reason:String,source:String)->void:
+	if dragging_index>=0 and _mode=="none":
+		_start_return(dragging_index,reason,source,positions[dragging_index])
+	elif _held_index>=0:
+		note_rejection(_held_index,reason,source,positions[_held_index])
+	_held_index=-1;_pointer_id=NO_POINTER;_pointer_camera=null
+	_drag_pose_valid=false;_far=0.;preview_mask=0;preview_state=0
+
+func cancel_pointer()->void:
+	_abort_hold("pointer-cancel","cancel")
+	_pointers.clear();_blocked_pointers=false
+
+func end_drag()->void:
+	cancel_pointer()
+
+func end_pointer(camera:Camera3D,pixel:Vector2,id:int,cancel:bool=false)->Dictionary:
+	var out:Dictionary={"action":"none","reason":"","source":"touch" if id>=0 else "mouse"}
+	if not _pointers.has(id):return out
+	if _blocked_pointers:
+		_pointers.erase(id)
+		if _pointers.is_empty():_blocked_pointers=false
+		out.reason="multi-pointer";return out
+	if id!=_pointer_id:
+		_pointers.erase(id);return out
+	move_pointer(camera,pixel,id)
+	_pointers.erase(id)
+	var index:=dragging_index
+	var source: String=str(out.source)+"-drag"
+	if cancel:
+		var had_drag:=index>=0
+		_abort_hold("pointer-cancel",source)
+		out.action="returned" if had_drag else "none";out.reason="pointer-cancel"
+		return out
+	if index>=0:
+		# The actual final cursor ray, preserved grabbed local point and final
+		# canonical yaw define the proposed released root. Visual follow has a
+		# bounded speed; settling begins at current real visual transform.
+		var ideal:Variant=_ideal_pose(camera,pixel,0.,LIFT_ROOT_Y)
+		if ideal!=null:
+			var diagnostic:=candidate(index,ideal)
+			drag_log.append({"kind":"release","cat":index,"time":elapsed,"released_root":ideal,"actual_drag_root":positions[index],"candidate_mask":diagnostic.mask,"candidate_cell":diagnostic.cell,"candidate_reason":diagnostic.reason})
+			if diagnostic.valid and commit(index,ideal,source):
+				out.action="placed";out.source=source;out.reason="ok"
+			else:
+				_start_return(index,str(diagnostic.reason),source,ideal)
+				out.action="returned";out.source=source;out.reason=diagnostic.reason
+		else:
+			_start_return(index,"ray-plane-miss",source,positions[index])
+			out.action="returned";out.reason="ray-plane-miss"
+	elif _far<DRAG_MIN_PX:
+		out.action="tap";out.reason="tap"
+	else:
+		out.reason="drag-not-picked"
+	_held_index=-1;_pointer_id=NO_POINTER;_pointer_camera=null
+	_drag_pose_valid=false;_far=0.;preview_mask=0;preview_state=0
+	return out
+
+
+
+

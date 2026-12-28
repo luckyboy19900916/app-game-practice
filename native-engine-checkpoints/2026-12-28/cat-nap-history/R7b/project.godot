@@ -1,0 +1,16 @@
+; R7b independent native two-cat interactive motion study; see Play-Rig.cmd
+config_version=5
+[application]
+config/name="CatNap R7b | Feline Motion Study"
+config/features=PackedStringArray("4.8","Forward Plus")
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/vsync/vsync_mode=1
+[rendering]
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
+anti_aliasing/quality/msaa_3d=1
+environment/defaults/default_clear_color=Color(0.48,0.26,0.16,1)
