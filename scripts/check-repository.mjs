@@ -46,6 +46,7 @@ const reviewed = new Map([
   ['docs/M5-BATCH-2.md',['relay','terra','leap','tide']],
   ['docs/M5-BATCH-3.md',['sonner','isle']],
   ['docs/M5-BATCH-4.md',['ledger','agenda','day']],
+  ['docs/M5-BATCH-5.md',['autumn','fox','tokens']],
 ]);
 const digest12 = data => createHash('sha256').update(data).digest('hex').slice(0,12);
 for (const [evidence,names] of reviewed) for (const name of names) {
@@ -88,11 +89,14 @@ for (const folder of ['looseleaf-r2','looseleaf-r3']) {
   assert(read('releases/'+folder+'/launcher/server.cjs').includes(digest),folder);
 }
 run(['releases/looseleaf-pilot/launch.cjs','check']);
+run(['scripts/pack-looseleaf-2.cjs','--check']);
+assert(read('docs/M6-PILOT.md').includes(json('releases/looseleaf-pilot/pilot2.json').version));
 const pilot = json('releases/looseleaf-pilot/candidate.json');
 assert.equal(Object.keys(pilot.files).length,6);
 assert(read('docs/M6-PILOT.md').includes(pilot.version));
-for (const name of ['ledger','agenda','day']) {
-  const w = registered.find(x=>x.id==='proto-'+name);
+for (const name of ['ledger','agenda','day','tokens','fox','autumn']) {
+  const id=({fox:'demo-fox-face',autumn:'demo-autumn-walk'})[name]||'proto-'+name;
+  const w = registered.find(x=>x.id===id);
   const original = registered.find(x=>x.id==='m3-'+name);
   assert(w.m>=5 && original.m===3 && original.group==='其他版本',name);
   assert.deepEqual(w.refs,original.refs);
@@ -212,8 +216,15 @@ for (const clip of Object.values(json(art+'Art/unity_clip_fbx_receipt.json').cli
   verify(art+'Art/'+clip.file, clip.sha256);
   assert(read(art+'Editor/RigLabR13bImport.cs').includes(clip.sha256));
 }
-for (const w of registered.filter(x => x.entry.startsWith(root) && existsSync(x.entry+'/project.godot'))) {
-  const dir = w.entry;
+const candidate = root+'sea-giant-v5/';
+for(const file of ['story.gd','guide.gd','observer.gd']){
+  assert(read('docs/M5-BATCH-5.md').includes(digest12(read(candidate+file).replaceAll('\r\n','\n'))),file);
+}
+run(['--check',candidate+'build.cjs']);
+// Keep checking the V4 project even though the V5 overlay is now the entry point.
+const engines = new Set([old+'sea-giant-godot',...registered.map(w=>w.entry)
+  .filter(d=>d.startsWith(root)&&existsSync(d+'/project.godot'))]);
+for (const dir of engines) {
   const scene = read(dir+'/project.godot').match(/run\/main_scene="res:\/\/([^"]+)"/)?.[1];
   assert(scene && existsSync(dir+'/'+scene), dir);
   for (const file of readdirSync(dir, {recursive:true}).filter(f => /\.(gd|tscn)$/.test(f))) {
@@ -230,7 +241,7 @@ for (const line of read(tram+'SHA256SUMS.txt').trim().split(/\r?\n/)) {
   verify(tram+name, sha);
 }
 for (const file of ['docs/WORKS.md','docs/M5-REVIEW.md',...reviewed.keys(),'docs/M3-NEXT.md','docs/M3-ROUND-2.md','docs/M5-QUALITY.md','docs/M6-PILOT.md','releases/looseleaf-pilot/README.md','docs/TRIO.md','docs/MAINTENANCE.md','docs/X-PRIORITY.md',
-  'releases/README.md',root+'README.md',fresh+'moonmart/README.md']) {
+  'releases/README.md',root+'README.md',candidate+'README.md',fresh+'moonmart/README.md']) {
   for (const [,url] of read(file).matchAll(/\]\(([^)]+)\)/g)) {
     if (/^https?:/.test(url)) continue;
     const [path,anchor] = url.split('#');

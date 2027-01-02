@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>暮色样式台 · Dusk</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+body{margin:0;background:#16151d;color:#f8f4eb;font:1rem/1.5 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:85rem;margin:auto;padding:clamp(12px,3vw,46px)}
+h1,h2,p{margin:0}
+h1{font-size:1.5rem;letter-spacing:.08em}
+h2{font-size:1.1rem}
+small,.sub{color:#bcb8c8;font-size:.875rem}
+small{letter-spacing:.08em}
+header,.row,.controls,nav,article>div{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+.row,header,article>div{justify-content:space-between}
+header{padding-bottom:1.3rem;border-bottom:1px solid #383641}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+button,select{border:1px solid #575463;background:#292731;border-radius:10px;padding:.55rem .75rem;max-width:100%}
+button{min-height:42px}
+button[aria-disabled=true]{opacity:.6}button:disabled{cursor:default;opacity:.48}
+:focus-visible{outline:3px solid #2a98ff;outline-offset:3px}
+header button:hover:enabled,aside button:hover:enabled,nav button:hover{border-color:#ffb490}
+nav button[aria-pressed=true],.solid{background:#ffb590;color:#31170d;border-color:transparent}
+.logo{width:2.5rem;height:2.5rem;border-radius:50%;background:linear-gradient(#ffc695,#ff795a 46%,transparent 47% 53%,#ad84c8 54%,#443374)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 21rem;gap:1.6rem;margin-top:1.2rem;align-items:start}
+nav{margin:.9rem 0}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}
+article{border-radius:17px;padding:.9rem;background:var(--surface);color:var(--ink);border:2px solid transparent;display:flex;flex-direction:column;gap:.75rem}
+article.active{border-color:#ff8758;box-shadow:0 0 0 2px #ff875844}
+article>div{font: .85rem/1.4 Consolas,monospace}
+article>div button{background:none;border:0;padding:.25rem;color:inherit;font-weight:700}
+article>div span{opacity:.77}
+article section{display:flex;flex:1;align-items:center;justify-content:center;min-height:6em}
+article footer{font: .8rem/1.6 Consolas,monospace;display:flex;align-items:center;gap:.5rem}
+.swatch{display:inline-block;width:1em;height:1em;border-radius:50%;background:var(--edge);border:1px solid currentColor;flex:none}
+aside{background:#24222e;padding:1.1rem;border-radius:18px;border:1px solid #44414f;display:grid;gap:1rem}
+aside label{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;justify-content:space-between}
+input[type=color]{width:3rem;height:2.6rem;border:none;background:none;padding:0}
+aside input[type=checkbox]{width:1.3em;height:1.3em;accent-color:#ffb590}
+.accent{color:#ffc4a7}
+code,pre{font:.875rem/1.65 Consolas,monospace;white-space:pre-wrap}
+pre{background:#191820;margin:0;padding:.8rem;border-radius:.6rem;color:#ebcfbd}
+summary{cursor:pointer;padding:.5rem 0}
+#status{min-height:1.5em;margin-top:.8rem}
+#palette button{min-height:30px;width:30px;border-radius:50%;border:2px solid #64616f;padding:0}
+#palette button[aria-pressed=true]{box-shadow:0 0 0 2px #ffc9aa}
+#css{max-height:23rem;overflow:auto}
+@media(max-width:58rem){.layout{display:flex;flex-direction:column}.layout>*{width:100%}nav{gap:.4rem}}
+@media(max-width:34rem){nav button,header button{padding:.5rem;font-size:.95rem}article{padding:.7rem}}
+</style>
+<style id="sheet"></style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="controls"><i class="logo"></i><div><h1>暮色样式台</h1><small>DUSK / 06 COMPONENTS</small></div></div>
+    <div class="controls">
+      <button id="sound" aria-pressed="false">音效关</button>
+      <button id="undo">撤销</button><button id="redo">重做</button>
+      <button id="export" class="solid">导出 CSS ↓</button>
+    </div>
+  </header>
+  <p id="status" class="sub" role="status">在卡片中试用组件。点击名称查看对应样式。</p>
+  <div class="layout">
+    <div>
+      <div class="row">
+        <h2>实时预览</h2>
+        <div class="controls">
+          <button id="mode" aria-pressed="false">浅色</button>
+          <button id="compare" aria-pressed="false">明暗对照</button>
+          <button id="disable" aria-pressed="false">禁用组件</button>
+        </div>
+      </div>
+      <nav aria-label="选择组件"></nav>
+      <div id="grid"></div>
+    </div>
+    <aside aria-label="编辑主题">
+      <div class="row"><h2 id="name"></h2><button id="reset">重置主题</button></div>
+      <div class="row"><label>主色 <input id="primary" type="color"></label><code class="accent" id="hex"></code></div>
+      <div id="palette" class="controls"></div>
+      <label>组件字号<select id="font"></select></label>
+      <label>间距<select id="gap"></select></label>
+      <label>圆角<select id="radius"></select></label>
+      <label>按压时长<select id="motion"></select></label>
+      <label>线框按钮<input type="checkbox" id="outline"></label>
+      <div>
+        <p class="sub">预览与导出共用这一份样式</p>
+        <pre id="snippet"></pre>
+      </div>
+      <details id="details"><summary>完整 CSS</summary><pre id="css" tabindex="0"></pre></details>
+    </aside>
+  </div>
+</main>
+<script src="main.js"></script>
+</body>
+</html>

@@ -253,5 +253,44 @@
       "releases/counter/local.js": "4aff303eea76875d2518bc41d445c5c7526995fbc6a4ca51c09dce76f6bef3b7",
       "releases/day-r2/app.js": "e76930b16c9465e00c0f5bbc79db0c95580f5a0706f542e24eceab6775917132"
     }
+  },
+  {
+    "id": "demo-autumn-walk",
+    "path": "releases/autumn-r2/index.html",
+    "bytes": 4516,
+    "sha256": "57f62c240a4a31bf24973aa99710776bc968c5cd85f6e56d9a38fe96d97f5bd6",
+    "dependencies": {
+      "demos/autumn-walk/fonts/book.woff2": "f76bacbc74f34b3e7b4079f79d07ee845235f416a088fafe9e3e69c9d748c9e6",
+      "demos/autumn-walk/forest.js": "248f7fe7736c8154322025f6df9c5ab4aef291ac0aa5f2c42ed0273ee483a24b",
+      "demos/autumn-walk/pets.js": "cfeef31e133692623c546b95ce47c93834df56404c07204cde22bbd5d7764890",
+      "demos/autumn-walk/sound.js": "27dd370344f98d66753c625ae1251c8b2fd3b4fe2ddc3fe787a3fc4f40d96d4f",
+      "demos/autumn-walk/vendor/three.module.min.js": "635fc01cfdc73255bc3e6a97e4bf5793e05e6e762e49e613131c66ee5aba445f",
+      "releases/autumn-r2/main.js": "df983619d3b0990c44885a771eebe73d4cf977b076571809bc4b45ec9a865cc0"
+    }
+  },
+  {
+    "id": "demo-fox-face",
+    "path": "releases/fox-r2/index.html",
+    "bytes": 5527,
+    "sha256": "f15b63148164e905bdb68ad07e331f76717285fa831b8939f662ba7251a774c3",
+    "dependencies": {
+      "demos/fox-face/art/berry.png": "f6e121e29718c518b46c3f224e1c754130572c9080028d20df460d05e2ec1dfa",
+      "demos/fox-face/art/forest-wide.jpg": "379e65c71d1373c419ade76a25d8393d1c834999540276ae118e763b69a098ee",
+      "demos/fox-face/art/forest.jpg": "1eda4dafafbb6ee2e569f716bd350347de707487152d51fada8581e2ce8533ca",
+      "demos/fox-face/art/fox-closed.png": "1abed8cad8d2648e27effb10d123db5fca0241990785f94ddaf5fc45200a7b7d",
+      "demos/fox-face/art/fox.png": "2281b7516410f9490b533e8332f880217bf1dc00a492f103066dc6dfe08fc348",
+      "demos/fox-face/fonts/book.woff2": "ac8581739ae6db3624131cb32c3a41e5652a185193cadc84d6fadc4583d39015",
+      "demos/fox-face/sound.js": "e73957fa7f972b4acbe4cba3df8be45e846eb245ad563899dd41f57700e16631",
+      "releases/fox-r2/main.js": "3ed3f5a7c5a8fc448b9af4857d6ea4daae4889ccc84e2b6d257fdcc923143976"
+    }
+  },
+  {
+    "id": "proto-tokens",
+    "path": "releases/tokens-r2/index.html",
+    "bytes": 5343,
+    "sha256": "dcc0a730502f8a7b7cc2f6ef8fe2173bdb2d5f3b35fe9e0d70934f1939281e1c",
+    "dependencies": {
+      "releases/tokens-r2/main.js": "970694f29d9a1e8ac292f0dcf1672e29218150e1d58951193e0da635cdaeeaca"
+    }
   }
 ]

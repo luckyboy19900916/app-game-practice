@@ -12,7 +12,7 @@ const kit = '<!doctype html><meta charset="utf-8">'+scripts.map(id=>'<script src
 const pages = [2,3].map(n=>read('releases/looseleaf-r'+n+'/index.html'))
 const releases = require('../releases/manifest.json')
 const gallery = require('../docs/works.json').filter(w=>w.m===5&&w.entry.startsWith('releases/')&&w.group!=='其他版本')
-const types={'.html':'text/html;charset=utf-8','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.png':'image/png'}
+const types={'.html':'text/html;charset=utf-8','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg'}
 const files=new Map()
 for(const work of gallery){
   const entry=releases.find(r=>r.id===work.id)

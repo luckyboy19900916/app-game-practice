@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>走进秋天</title>
+<meta name="theme-color" content="#ece8df">
+<link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#ece8df;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+@font-face{font-family:Book;src:url(../../demos/autumn-walk/fonts/book.woff2) format('woff2');font-display:block}
+#title{position:fixed;left:0;right:0;top:max(11vh,calc(env(safe-area-inset-top) + 40px));margin:0;text-align:center;font:clamp(40px,9vmin,92px)/1.2 Book,"Kaiti SC",KaiTi,serif;letter-spacing:.16em;text-indent:.16em;color:#3b3540;text-shadow:0 0 22px #f7f3e8,0 0 6px #f7f3e8;pointer-events:none;transition:opacity 1.2s}
+#title small{display:block;margin-top:.5em;font-size:.36em;letter-spacing:.14em;color:#5a5260}
+#title.gone{opacity:0}
+#say{position:fixed;left:6vw;right:6vw;bottom:max(6vh,calc(env(safe-area-inset-bottom) + 20px));margin:0;text-align:center;font:clamp(22px,3.4vmin,36px)/1.5 Book,"Kaiti SC",KaiTi,serif;letter-spacing:.06em;color:#2f2832;text-shadow:0 0 14px #fff8e6,0 0 5px #fff8e6,0 0 2px #fff8e6;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .6s,transform .6s}
+#say{background:#fff8e6e8;border-radius:22px;width:fit-content;max-width:82vw;margin:auto;padding:.18em .86em;box-shadow:0 2px 12px #43331622}
+#say.on{opacity:1;transform:none}
+#note{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#fff8e6b0;color:#3b3540;font:20px/44px serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#note.off{opacity:.45;text-decoration:line-through}
+#title small{font-size:clamp(16px,3.5vmin,27px)}
+#note.off{opacity:.85}
+#trail{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));display:flex;gap:10px;align-items:center;padding:8px 14px;background:#fff9e7d9;border:1px solid #fff9e7;border-radius:27px;color:#544434;font:15px/22px KaiTi,serif;pointer-events:none}
+#trail i{width:14px;height:19px;border-radius:86% 7% 82% 6%;rotate:18deg;background:linear-gradient(90deg,transparent 46%,#fff9e799 46% 52%,transparent 52%),#c9c4b8;box-shadow:inset 0 0 0 1px #33251028;transition:background-color .4s,scale .35s}
+#trail .taken{background-color:var(--d);scale:1.1}
+#guide{position:fixed;left:50%;top:69%;translate:-50% -50%;pointer-events:none;display:grid;place-items:center;opacity:0;transition:opacity .32s}
+#guide.visible{opacity:1}
+#guide svg{width:clamp(56px,12vmin,92px);filter:drop-shadow(0 2px 7px #33251533)}
+#guide span{font:16px/1.8 KaiTi,serif;white-space:nowrap;color:#fff9df;background:#3b3329b8;border-radius:18px;padding:0 13px;margin-top:6px}
+#say{bottom:max(3vh,env(safe-area-inset-bottom));font-size:clamp(18px,3.2vmin,32px)}
+#restart{position:fixed;bottom:8%;right:5%;border:none;background:#fff7deed;color:#553a2a;padding:12px 19px;border-radius:30px;font:17px/1.3 KaiTi,serif}
+@media(max-height:500px){#title{top:18%}#guide{top:63%}#trail{top:8px}#restart{bottom:auto;top:14px;right:72px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"../../demos/autumn-walk/vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="一片丢了颜色的秋林，按住屏幕往前走，找到三只小动物，颜色就会回来"></canvas>
+<h1 id="title">走进秋天<small>按住中间往前走，左右滑动转弯</small></h1>
+<div id="trail"><i style="--d:#d74c26"></i><i style="--d:#dfa020"></i><i style="--d:#63904b"></i><span id="progress">0 / 3</span></div>
+<div id="guide" class="visible"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="37" stroke="#fffaec" stroke-width="2" fill="#332a2666"/><path d="m23 40 17-20 17 20M40 21v39" fill="none" stroke="#fff9eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>按住这里</span></div>
+<button id="restart" hidden>再走一次</button>
+<p id="say" role="status"></p>
+<button id="note" class="off" aria-label="声音" aria-pressed="false">♪</button>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
