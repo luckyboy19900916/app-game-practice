@@ -1,0 +1,11 @@
+{
+  "version": "R3-pilot.1",
+  "files": {
+    "looseleaf-r2/LICENSE": "5a7c48962dbd30f330cba18a0f39c28b1e7be566f8d7786f3db148b326b44b38",
+    "looseleaf-r2/index.html": "fa8fcc7977ce9a6fee0148204f0a959105e327deb65e6774190a208fa5857ab8",
+    "looseleaf-r2/launcher/server.cjs": "586ca40c0f4ea1593513df02a4717db8c4ffbc89a5c6c329c93c04ba06356a76",
+    "looseleaf-r3/LICENSE": "5a7c48962dbd30f330cba18a0f39c28b1e7be566f8d7786f3db148b326b44b38",
+    "looseleaf-r3/index.html": "6b7ed46cf55b12f0fa28cdab7f78d1f885f8906999ef60f951bd7bc6c95cae80",
+    "looseleaf-r3/launcher/server.cjs": "5c5bb78fd7102a4f827597342c4938d9a67b67b3ae7e73df8ddd0d70972aaf62"
+  }
+}

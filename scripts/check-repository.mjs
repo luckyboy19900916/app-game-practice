@@ -45,6 +45,7 @@ const reviewed = new Map([
   ['docs/M5-BATCH-1.md',['vector','rain','forest']],
   ['docs/M5-BATCH-2.md',['relay','terra','leap','tide']],
   ['docs/M5-BATCH-3.md',['sonner','isle']],
+  ['docs/M5-BATCH-4.md',['ledger','agenda','day']],
 ]);
 const digest12 = data => createHash('sha256').update(data).digest('hex').slice(0,12);
 for (const [evidence,names] of reviewed) for (const name of names) {
@@ -85,6 +86,16 @@ for (const [,entry,baseline,prefix] of audited) {
 for (const folder of ['looseleaf-r2','looseleaf-r3']) {
   const digest = releases.find(r=>r.path==='releases/'+folder+'/index.html').sha256;
   assert(read('releases/'+folder+'/launcher/server.cjs').includes(digest),folder);
+}
+run(['releases/looseleaf-pilot/launch.cjs','check']);
+const pilot = json('releases/looseleaf-pilot/candidate.json');
+assert.equal(Object.keys(pilot.files).length,6);
+assert(read('docs/M6-PILOT.md').includes(pilot.version));
+for (const name of ['ledger','agenda','day']) {
+  const w = registered.find(x=>x.id==='proto-'+name);
+  const original = registered.find(x=>x.id==='m3-'+name);
+  assert(w.m>=5 && original.m===3 && original.group==='其他版本',name);
+  assert.deepEqual(w.refs,original.refs);
 }
 const plan = read('docs/M3-NEXT.md');
 const table = plan.split('\n').filter(line=>/^\| \d+ \|/.test(line)).map(line=>line.split(' | '));
@@ -218,7 +229,7 @@ for (const line of read(tram+'SHA256SUMS.txt').trim().split(/\r?\n/)) {
   const [sha, name] = line.split('  ');
   verify(tram+name, sha);
 }
-for (const file of ['docs/WORKS.md','docs/M5-REVIEW.md',...reviewed.keys(),'docs/M3-NEXT.md','docs/M3-ROUND-2.md','docs/M5-QUALITY.md','docs/TRIO.md','docs/MAINTENANCE.md','docs/X-PRIORITY.md',
+for (const file of ['docs/WORKS.md','docs/M5-REVIEW.md',...reviewed.keys(),'docs/M3-NEXT.md','docs/M3-ROUND-2.md','docs/M5-QUALITY.md','docs/M6-PILOT.md','releases/looseleaf-pilot/README.md','docs/TRIO.md','docs/MAINTENANCE.md','docs/X-PRIORITY.md',
   'releases/README.md',root+'README.md',fresh+'moonmart/README.md']) {
   for (const [,url] of read(file).matchAll(/\]\(([^)]+)\)/g)) {
     if (/^https?:/.test(url)) continue;

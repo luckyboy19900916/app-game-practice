@@ -218,5 +218,40 @@
       "releases/isle-r2/settings.js": "fe558db1eb83f26b0f00827e0d64e9d37f3a0ee5f780a0a1b6dc42497ca1f9f7",
       "releases/isle-r2/shell.html": "280cc925051d2322ca7034ecd9495e22d64e8e870f08aa797ebdb6923f6d05b3"
     }
+  },
+  {
+    "id": "proto-ledger",
+    "path": "releases/ledger-r2/index.html",
+    "bytes": 5287,
+    "sha256": "c2362157dcd0cd6d871a7bcbad638be98bdfd9684995562f7333e6d8a0fc8406",
+    "dependencies": {
+      "releases/counter/desk.css": "24b967123acb642623dcd61838d32923432dc28597bf14e99625579cf3ae8fbe",
+      "releases/counter/local.js": "4aff303eea76875d2518bc41d445c5c7526995fbc6a4ca51c09dce76f6bef3b7",
+      "releases/ledger-r2/app.js": "8c253c972d0295e52054b34ee96925abdfe65cad05868222260f71f4cc99f268"
+    }
+  },
+  {
+    "id": "proto-agenda",
+    "path": "releases/agenda-r2/index.html",
+    "bytes": 4861,
+    "sha256": "597155f8ad8b99f88689cc4cda126e52d0e2d84f59c790c49e6aab4b44b914af",
+    "dependencies": {
+      "releases/agenda-r2/app.js": "439e0354a1fbf191cefcc7267219038aabc9b1c97a031d897bb48f99b461bb29",
+      "releases/counter/desk.css": "24b967123acb642623dcd61838d32923432dc28597bf14e99625579cf3ae8fbe",
+      "releases/counter/local.js": "4aff303eea76875d2518bc41d445c5c7526995fbc6a4ca51c09dce76f6bef3b7"
+    }
+  },
+  {
+    "id": "proto-day",
+    "path": "releases/day-r2/index.html",
+    "bytes": 5439,
+    "sha256": "cdb98c49e4e07fae7801f7083d2de6ddb63be57e98f1d5fcbe6c66152ad80a9c",
+    "dependencies": {
+      "experiments/ink.js": "b07b8589357e39484df15827966f2d1b18ea7164f09c0df4a12b4f97eed4368e",
+      "experiments/surface.js": "c17130befe5a9fc184e7de38325d518f0c58dda537d2419bd21edf8b150a4157",
+      "releases/counter/desk.css": "24b967123acb642623dcd61838d32923432dc28597bf14e99625579cf3ae8fbe",
+      "releases/counter/local.js": "4aff303eea76875d2518bc41d445c5c7526995fbc6a4ca51c09dce76f6bef3b7",
+      "releases/day-r2/app.js": "e76930b16c9465e00c0f5bbc79db0c95580f5a0706f542e24eceab6775917132"
+    }
   }
 ]
