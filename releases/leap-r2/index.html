@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>落地前一刻 · R2</title>
+<link rel="stylesheet" href="../studio/base.css">
+<style>#ruler{position:relative;height:62px;margin-top:16px;background:repeating-linear-gradient(90deg,#ffffff22 0 1px,transparent 1px 10%) left center/100% 14px no-repeat}
+#ruler span{height:16px;position:absolute;background:#7aefe433;top:23px;border-right:2px solid #83fadc}
+#ruler i{position:absolute;width:2px;height:24px;top:19px;background:var(--accent)}
+#ruler em{position:absolute;font-size:12px;left:0;top:-20px;transform:translateX(-50%);white-space:nowrap}
+#ruler .land{background:#83fadc}#ruler .land em{top:23px;color:#83fadc}
+table{width:100%;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}td,th{padding:4px;border-bottom:1px solid var(--line)}
+#back,#scroll{display:none}
+@media(max-width:700px) and (orientation:portrait),(max-width:500px){#back,#scroll{display:block}}</style>
+<body class="dedicated leap portrait">
+<header><h1>落地前一刻</h1><nav>
+<button id="scroll">时间尺</button>
+<button id="audio" aria-pressed="false">音效关</button><button id="help">帮助</button>
+</nav></header>
+<main><div class="play"><canvas id="canvas" tabindex="0" role="application" aria-label="落地前一刻" aria-describedby="live"></canvas></div>
+<aside id="panel"><h2>落点时间尺</h2>
+<small>先选输入和窗口，再试跑。也可直接在跑道上按两次。</small>
+<section><select id="lead" aria-label="输入时刻"><option value="70">提前 70 ms</option><option value="140">提前 140 ms</option><option id="last" value="last" disabled>上次手按</option></select>
+<select id="buffer" aria-label="缓冲窗口"><option value="100">缓冲 100 ms</option><option value="160">缓冲 160 ms</option></select></section>
+<section><select id="hz" aria-label="绘制频率"><option>30</option><option selected>60</option><option>120</option></select><span>Hz</span><button id="stall" aria-pressed="false">模拟卡顿</button></section>
+<section><button class="primary" id="run">重放一次</button><button id="compare">对比 12 组</button></section>
+<div id="ruler"></div>
+<output id="result"></output><small id="trace">刻度为模拟毫秒。绘制时间指回放帧，不能用来测设备延时。</small>
+<section><button id="log" disabled>下载上次记录</button><button id="back">回到跑道</button></section>
+<div id="matrix" hidden></div></aside>
+</main>
+<span id="live" aria-live="off"></span><div role="status" id="toast" hidden></div>
+<dialog id="sheet">
+<button id="close" aria-label="关闭">×</button>
+<article id="instructions"><h2>落地前一刻</h2><p>在两条跑道按下同一次跳跃。脚下金色短线是落点。上道不保留早按，下道在有效期内记住按键。两道在 300 毫秒落地。</p>
+<p>空格开跑，再按一下跳。P 暂停，S 切换慢放，R 重来。滑块设提前量和缓冲，方向键微调，Shift 配合方向键每次移动 1 ms。</p>
+<p>时间尺按虚拟绘制节拍重放。模拟卡顿跳过 150–334 ms 的画面，输入和物理仍按 1 ms 推进。保留的手按记录只在本页有效。</p>
+<p class="muted">音效默认关闭。按 Esc 关闭本窗口。</p><a href="../index.html">返回作品展厅</a></article>
+
+</dialog>
+<script src="../../experiments/surface.js"></script>
+<script src="../studio/studio.js"></script>
+<script src="./tracks.js"></script>
+<script src="./app.js"></script>
+</body></html>

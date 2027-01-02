@@ -41,9 +41,13 @@ const report = read('docs/M5-REVIEW.md');
 const gallery = read('releases/index.html');
 // Multi-file releases also depend on shared assets checked out with
 // platform-specific EOLs. Preserve exact release bytes and binary hashes.
-const batch = read('docs/M5-BATCH-1.md');
+const reviewed = new Map([
+  ['docs/M5-BATCH-1.md',['vector','rain','forest']],
+  ['docs/M5-BATCH-2.md',['relay','terra','leap','tide']],
+]);
 const digest12 = data => createHash('sha256').update(data).digest('hex').slice(0,12);
-for (const name of ['vector','rain','forest']) {
+for (const [evidence,names] of reviewed) for (const name of names) {
+  const batch=read(evidence);
   const dir = 'releases/'+name+'-r2/';
   const release = releases.find(r=>r.path===dir+'index.html');
   const deps = release.dependencies;
@@ -54,6 +58,10 @@ for (const name of ['vector','rain','forest']) {
   assert(gallery.includes('src="'+preview+'"') && existsSync('releases/'+preview),preview);
   for (const file of readdirSync(dir).filter(f=>f.endsWith('.js'))) {
     assert(Object.hasOwn(deps,dir+file),dir+file);
+  }
+  for (const [,url] of read(release.path).matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)) {
+    const file=relative('.',resolve(dir,url)).replaceAll('\\','/');
+    assert(Object.hasOwn(deps,file),file);
   }
   for (const [file,hash] of Object.entries(deps)) {
     assert(!relative('.',file).startsWith('..'),file);
@@ -93,6 +101,15 @@ const ids = table.map((row,i)=>{
 });
 assert.equal(new Set(ids).size,77);
 assert.deepEqual(ids.slice(0,10),selected);
+const tides = json('docs/tide-r2.json');
+assert.equal(tides.stepHz,180);
+assert.equal(tides.rows.length,20);
+for (const [i,row] of tides.rows.entries()) {
+  assert.equal(row.length,8);
+  assert.deepEqual(row.slice(0,2),[1+Math.floor(i/2),i%2]);
+  assert(row.every(n=>Number.isSafeInteger(n)&&n>=0));
+  assert(row[2]>0&&row[3]>0&&row[4]<row[5]&&row[2]<row[4]);
+}
 const root = 'native-engine-checkpoints/';
 const old = root+'2026-12-28/';
 const fresh = root+'2027-01-02/';
@@ -129,7 +146,7 @@ for (const line of read(tram+'SHA256SUMS.txt').trim().split(/\r?\n/)) {
   const [sha, name] = line.split('  ');
   verify(tram+name, sha);
 }
-for (const file of ['docs/WORKS.md','docs/M5-REVIEW.md','docs/M5-BATCH-1.md','docs/M3-NEXT.md','docs/TRIO.md','docs/MAINTENANCE.md','docs/X-PRIORITY.md',
+for (const file of ['docs/WORKS.md','docs/M5-REVIEW.md',...reviewed.keys(),'docs/M3-NEXT.md','docs/TRIO.md','docs/MAINTENANCE.md','docs/X-PRIORITY.md',
   'releases/README.md',root+'README.md',fresh+'moonmart/README.md']) {
   for (const [,url] of read(file).matchAll(/\]\(([^)]+)\)/g)) {
     if (/^https?:/.test(url)) continue;

@@ -140,5 +140,59 @@
       "shared/feel-engine.js": "3c092dfbc91ec34ee78050a10035bd57d7bb59660c638a052fb5a81106edd6ec",
       "shared/soundscapes/d14-wind-forest.js": "898460aad1ee31b13feea8efa5c60aa30fc6c591620a1b73f386046ac8330443"
     }
+  },
+  {
+    "id": "proto-relay",
+    "path": "releases/relay-r2/index.html",
+    "bytes": 2399,
+    "sha256": "186646379db2237be035e9a38abf1c8393a33519ee5b71bea3b44b38c030da7c",
+    "dependencies": {
+      "experiments/relay.js": "ee4ccdf9e05f005e70e0878ba9f361da49fdeb98fde00db64638fca6787c433f",
+      "experiments/surface.js": "c17130befe5a9fc184e7de38325d518f0c58dda537d2419bd21edf8b150a4157",
+      "releases/relay-r2/app.js": "103fee18aacdbd87dd17dda61779007508c406ad2493f3d6595acb4cda1ac7d7",
+      "releases/studio/base.css": "3c6de5c846a6025698af7a8a5da536cf777f2bc748f634434028d253ab7b0cad",
+      "releases/studio/studio.js": "c5b1e8d107129b97ea0ed705d24100b6c12aa6187353e31eeaaff501e9783950"
+    }
+  },
+  {
+    "id": "proto-terra",
+    "path": "releases/terra-r2/index.html",
+    "bytes": 2472,
+    "sha256": "76e0e42ca7bec960154a190226692799a55b89b3da9aeabf2892e98b12ef017e",
+    "dependencies": {
+      "experiments/stage3d.js": "9197026153aa2bdec0f5ee9deb43e91e2032e2951619b9e6cb875f36e1395771",
+      "experiments/surface.js": "c17130befe5a9fc184e7de38325d518f0c58dda537d2419bd21edf8b150a4157",
+      "experiments/three-global.js": "5266f62ef3b604008b294cad1f8329c9fc9e83e77a04b4dc3aedeacee6c441cd",
+      "releases/studio/base.css": "3c6de5c846a6025698af7a8a5da536cf777f2bc748f634434028d253ab7b0cad",
+      "releases/studio/studio.js": "c5b1e8d107129b97ea0ed705d24100b6c12aa6187353e31eeaaff501e9783950",
+      "releases/terra-r2/app.js": "a6614fda10271c3c7342e21cc45185ab00211c8f7cfd8c6fd32ff304dd44ff33",
+      "releases/terra-r2/landscape.js": "3b0390f3db1de52ff8b6c123145ed3b48a733c30b5d43e5c0210fb843b35c13d"
+    }
+  },
+  {
+    "id": "proto-leap",
+    "path": "releases/leap-r2/index.html",
+    "bytes": 3592,
+    "sha256": "8637f04cbe11a8d7e6e95160def5923719897cad9ca222ed492f5ffb96645fe1",
+    "dependencies": {
+      "experiments/surface.js": "c17130befe5a9fc184e7de38325d518f0c58dda537d2419bd21edf8b150a4157",
+      "releases/leap-r2/app.js": "d01461c7981468e89e33f8f34aa96b7e6668012e0b39226874690434b4c72d10",
+      "releases/leap-r2/tracks.js": "dcee25ecbc696846a211b97a77620493fb0b95cb24eb73bc4045be3dd6d8e85c",
+      "releases/studio/base.css": "3c6de5c846a6025698af7a8a5da536cf777f2bc748f634434028d253ab7b0cad",
+      "releases/studio/studio.js": "c5b1e8d107129b97ea0ed705d24100b6c12aa6187353e31eeaaff501e9783950"
+    }
+  },
+  {
+    "id": "proto-game",
+    "path": "releases/tide-r2/index.html",
+    "bytes": 3485,
+    "sha256": "c50b89717729d992f428d6d17e2dd6627d5c14e9909d7c7239184fad8b26953a",
+    "dependencies": {
+      "experiments/surface.js": "c17130befe5a9fc184e7de38325d518f0c58dda537d2419bd21edf8b150a4157",
+      "releases/studio/base.css": "3c6de5c846a6025698af7a8a5da536cf777f2bc748f634434028d253ab7b0cad",
+      "releases/studio/studio.js": "c5b1e8d107129b97ea0ed705d24100b6c12aa6187353e31eeaaff501e9783950",
+      "releases/tide-r2/app.js": "3d064dc2b9cce8a049c763112903866ca9bdb4605e67f34e730ecb84b17c10f3",
+      "releases/tide-r2/arena.js": "c55960f4e4490eb223ae678ac6a8a225da3b698e34383951e3df548f34bb0955"
+    }
   }
 ]

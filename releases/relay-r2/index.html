@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>零点中继 · R2</title>
+<link rel="stylesheet" href="../studio/base.css">
+
+<body class="dedicated relay">
+<header><h1>零点中继</h1><nav>
+<button id="vault" class="primary">档案箱</button>
+<button id="audio" aria-pressed="false">音效关</button><button id="help">帮助</button>
+</nav></header>
+<main><div class="play"><canvas id="canvas" tabindex="0" role="application" aria-label="零点中继" aria-describedby="live"></canvas></div>
+
+</main>
+<span id="live" aria-live="off"></span><div role="status" id="toast" hidden></div>
+<dialog id="sheet">
+<button id="close" aria-label="关闭">×</button>
+<article id="instructions"><h2>零点中继</h2><p>去西侧取晶芯，接通东侧电闸，再乘升降机离开。点画面下方的目标可自动走过去。到红色终端可读写四个槽位。</p>
+<p>用 A、D 移动，E 操作。终端内按左右切换读写，1–4 选槽，向左选确认，回车执行。</p>
+<p>档案箱可以预览旧档、从空槽继续或直接试跑。只在当前站点存放 R2 数据，不会访问原版存档。备份文件可在另一浏览器导入。</p>
+<p class="muted">音效默认关闭。按 Esc 关闭本窗口。</p><a href="../index.html">返回作品展厅</a></article>
+<article id="files">
+<h2>中继档案箱</h2>
+<small>本机 R2　·　导入只占空槽</small>
+<div class="grid" id="slots"></div>
+<section><button id="backup">备份四槽</button><button id="browse" class="primary">打开旧档</button><input type="file" id="file" accept=".json" hidden></section>
+<section><button id="v1">试读 V1 晶芯</button><button id="v2">试读 V2 闸门</button></section>
+<div id="preview" hidden>
+<label>只读预览　·　选择来源</label><section><select id="source" aria-label="旧档来源"></select></section>
+<output id="record"></output>
+<section><button id="try">仅试跑</button><button id="write" class="primary"></button></section>
+</div>
+<output id="message" role="status"></output>
+<button id="cancel">取消并返回</button>
+</article>
+</dialog>
+<script src="../../experiments/surface.js"></script>
+<script src="../studio/studio.js"></script>
+<script src="../../experiments/relay.js"></script>
+<script src="./app.js"></script>
+</body></html>

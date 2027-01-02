@@ -1,11 +1,15 @@
 # 网页交付
 
-[首批三件验收](../docs/M5-BATCH-1.md) · [上轮五件验收](../docs/M5-REVIEW.md) · [本地展厅](index.html) · [版本指纹](manifest.json) · [证据与验收](../docs/WORKS.md#release-pond)
+[第二批四件验收](../docs/M5-BATCH-2.md) · [首批三件验收](../docs/M5-BATCH-1.md) · [上轮五件验收](../docs/M5-REVIEW.md) · [本地展厅](index.html) · [版本指纹](manifest.json) · [证据与验收](../docs/WORKS.md#release-pond)
 
 在根目录启动 `./serve.sh` 后访问 `/releases/`。Windows 也可以在仓库根目录用 `python -m http.server 8788 --bind 127.0.0.1`，访问[本地交付](http://127.0.0.1:8788/releases/)。便利店、像素林使用 ES 模块，需从本机服务打开，保留同仓的 demos 和 shared 目录。GitHub 的文件页只显示源码。
 
 | 项目 | 推荐入口 | 基线与范围 |
 |---|---|---|
+| 零点中继 | [R2](relay-r2/index.html) | [原版](../experiments/README.md#relay)。旧档先试读。带上晶芯，恢复供电，再乘升降机离开。 |
+| 林间一笔 | [R2](terra-r2/index.html) | [原版](../experiments/README.md#terra)。画一条路、种树、挖湖。保存这片林地，重开后沿小径散步。 |
+| 落地前一刻 | [R2](leap-r2/index.html) | [原版](../experiments/README.md#leap)。同一次按键，哪条跑道能摘星？切换节拍，观察落地前的输入。 |
+| 琉璃潮汐 | [R2](tide-r2/index.html) | [原版](../experiments/README.md#game)。在两种海面重放同组发球。看落球何时分裂，或亲自接手。 |
 | 星印工坊 | [R2](vector-r2/index.html) | [原编辑器](../experiments/README.md#vector)。存工程、编辑曲线，导出透明背景。 |
 | 雨夜便利店 | [R2](rain-r2/index.html) | [原场景](../demos/rain-store/)。共用原场景、字体、音效与 Three.js，改造点单与反馈。 |
 | 风中像素林 | [R2](forest-r2/index.html) | [原场景](../demos/wind-pixel-forest/)。复用像素图、相机与声音，改造风场和渲染预算。 |
@@ -18,7 +22,7 @@
 | 一瞥词笺 | [R2a 候选](glance-r2a/index.html) · [R2](glance-r2/index.html) · [R1a](glance-r1a/index.html) | 基于[一瞥识字](../experiments/README.md#glance)。查阅与间隔复答需复验，网页模拟锁屏。 |
 | 栖月屿 | [XXVIII](chestnut-xxviii/index.html) | [源码](chestnut-xxviii/source/)与 [Three.js 许可](chestnut-xxviii/source/vendor/LICENSE)。运行 `node releases/chestnut-xxviii/source/build.cjs` 生成 Isle.html、Room.html，前者可归一换行与交付页比对。 |
 
-前三件原版为 M3，夜池至绒尾的五件原版为 M4。八件新版均默认静音。首批三件均通过两位独立评审的 M4 对照，3 件通过 M5 专项验收。
+前七件原版为 M3，夜池至绒尾的五件原版为 M4。十二件新版均默认静音。第二批四件依赖同仓的 `releases/studio` 和 `experiments`，请保留文件结构。林间一笔需要 WebGL 2。建议从同一回环地址打开零点中继，使用档案箱导出备份。
 
 写生簿在同一浏览器、同一站点保存。原来通过独立启动器留存的画作，需要运行 `node releases/looseleaf-r3/launcher/server.cjs` 后在原浏览器访问 [原本机地址](http://127.0.0.1:48327/postcard/)。更换端口或用户配置会进入不同存储空间。请另存 SVG 备份。未收录启动批处理或任何个人画作。
 

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>林间一笔 · R2</title>
+<link rel="stylesheet" href="../studio/base.css">
+
+<body class="dedicated terra">
+<header><h1>林间一笔</h1><nav>
+<button id="project" class="primary">场景</button><button id="walk">试玩</button>
+<button id="audio" aria-pressed="false">音效关</button><button id="help">帮助</button>
+</nav></header>
+<main><div class="play"><canvas id="canvas" tabindex="0" role="application" aria-label="林间一笔" aria-describedby="live"></canvas></div>
+
+</main>
+<span id="live" aria-live="off"></span><div role="status" id="toast" hidden></div>
+<dialog id="sheet">
+<button id="close" aria-label="关闭">×</button>
+<article id="instructions"><h2>林间一笔</h2><p>选择铺路画一条弯道，沿路刷草，选树种后点地面种树。拖动已选树可移栽，蓝色水面不能落树。</p><p>在场景里打开“溪湾小径”后点试玩，沿路走进树林。可切换日照和编辑栅格，再保存自己的版本。</p><p>1–7 切换工具，L 切换光照，G 显示网格，Z 撤销，Y 重做。回车切换试玩，WASD 行走。</p>
+<p class="muted">音效默认关闭。按 Esc 关闭本窗口。</p><a href="../index.html">返回作品展厅</a></article>
+<article id="files">
+<h2>林场手记</h2><small>160 × 160 m　·　半米采样　·　本机文件</small>
+<output id="summary"></output>
+<section><button id="save" class="primary">保存场景</button><button id="browse">打开文件</button><input id="file" type="file" accept=".json" hidden></section>
+<section><button id="demo">溪湾小径</button><button id="blank">空白林地</button></section>
+<div id="preview" hidden>
+<small>待载入</small><output id="info"></output>
+<section><button id="load" class="primary">载入并编辑</button><button id="reject">放弃预览</button></section></div>
+<output id="message"></output><small>保存包含地形、水岸、草木、路径、光照和编辑镜头。导入后按 Z 或用画面中的撤销键返回。</small>
+</article>
+</dialog>
+<script src="../../experiments/surface.js"></script>
+<script src="../studio/studio.js"></script>
+<script src="../../experiments/three-global.js"></script>
+<script src="../../experiments/stage3d.js"></script>
+<script src="./landscape.js"></script>
+<script src="./app.js"></script>
+</body></html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>琉璃潮汐 · R2</title>
+<link rel="stylesheet" href="../studio/base.css">
+<style>#options,#back{display:none}table{font-variant-numeric:tabular-nums;width:100%;text-align:right;line-height:1.85;margin:4px 0 10px}
+th{color:var(--soft);font-weight:500}td,th{border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}#stats{min-height:84px}
+@media(max-width:700px) and (orientation:portrait),(max-width:500px){#options,#back{display:block}}
+@media(max-height:620px) and (orientation:portrait){.tide.portrait .play{width:min(100%,calc((100dvh - 54px)*var(--ratio,.56)))}}
+</style>
+<body class="dedicated tide portrait">
+<header><h1>琉璃潮汐</h1><nav>
+<button id="options">海况</button><button id="pause">暂停</button>
+<button id="audio" aria-pressed="false">音效关</button><button id="help">帮助</button>
+</nav></header>
+<main><div class="play"><canvas id="canvas" tabindex="0" role="application" aria-label="琉璃潮汐" aria-describedby="live"></canvas></div>
+<aside id="panel"><h2>海况对照</h2>
+<small id="type">开放海面 · 接住带光圈的落球</small>
+<section><button id="open" aria-pressed="true">开放海面</button><button id="reef" aria-pressed="false">窄口礁石</button></section>
+<small>发射序列　·　两种边界共用五次发球位置</small>
+<section><select aria-label="发射序列" id="seed"></select><button id="pilot" class="primary">重放</button><button id="speed" aria-pressed="false">加速 ×3</button></section>
+<section><button id="take" disabled>接手挡板</button><button id="reset">重开</button></section>
+<output id="stats"></output>
+<div id="pair"></div>
+<small>重放结束后自动记录。换边界，选同一组再重放，即可比较。</small>
+<section><button id="record" disabled>下载本组</button><button id="back">回到海面</button></section></aside>
+</main>
+<span id="live" aria-live="off"></span><div role="status" id="toast" hidden></div>
+<dialog id="sheet">
+<button id="close" aria-label="关闭">×</button>
+<article id="instructions"><h2>琉璃潮汐</h2><p>拖动挡板，松开发球。金色箭头标记单球的预计落点，青色光圈提醒球正在下落。移动至少 24 个单位，用挡板中部回球。10 秒热身后，充能击中方块便可分裂。</p>
+<p>青色十字是分裂块，金色亮点可加宽挡板。最后 105 块时，中部回球会瞄准剩余目标。五次发球用尽后可以重新挑战。</p>
+<p>窄口模式在海底增加两侧反弹礁石，中央通道宽 138。可选择一组发射位置重放，自动挡板每 0.1 秒追踪最近落球。点击球场即可接手。</p>
+<p>左右键移动，空格发球，P 暂停或继续，R 重开。对局中切换边界或重放会先确认。</p>
+<p class="muted">音效默认关闭。按 Esc 关闭本窗口。</p><a href="../index.html">返回作品展厅</a></article>
+<article id="confirm"><h2>开始新的一局？</h2><p>当前进度将清零，已完成的两场对照会保留。</p><section><button id="keep">保留当前局</button><button class="primary" id="yes">重新发球</button></section></article>
+</dialog>
+<script src="../../experiments/surface.js"></script>
+<script src="../studio/studio.js"></script>
+<script src="./arena.js"></script>
+<script src="./app.js"></script>
+</body></html>
