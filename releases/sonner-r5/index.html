@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+<title>雨后暗房 · 双槽接片</title>
+<link rel="stylesheet" href="room.css">
+</head>
+<body>
+<main>
+  <header>
+    <div><small>AFTER RAIN　/　35 MM</small><h1>雨后暗房</h1></div>
+    <div class="tools"><button id="sound" aria-pressed="false">音效关</button><button id="save">留档</button><button id="load">读档</button></div>
+  </header>
+  <nav id="films" aria-label="选取底片"></nav>
+  <div class="desk">
+    <section id="box" aria-label="校样灯箱">
+      <div class="paper"><div id="image"></div><p id="legend"></p><small id="mark"></small></div>
+    </section>
+    <section class="work">
+      <div class="head"><h2 id="title"></h2><span id="state"></span></div>
+      <label>题签 <span id="count"></span><textarea id="caption" maxlength="90" rows="2"></textarea></label>
+      <div class="tools"><select id="crop" aria-label="裁切"><option value="full">完整底片</option><option value="tight">收紧裁切</option></select><button id="develop" class="gold">送去显影</button></div>
+      <div class="head"><h3>接片台</h3><label class="mode"><input type="checkbox" id="dual" checked>双槽操作</label></div>
+      <div id="queue"></div>
+      <p role="status" aria-live="polite" id="message"></p>
+      <div class="tools"><button id="inspect">检查曝光</button><button id="dry">挂上晾片架</button><button id="export" disabled>存为 SVG</button></div>
+    </section>
+  </div>
+  <footer>三张手绘底片 · 显影需 9 秒，期间可切换底片。关闭双槽操作后需切回原片操作。留档只保存题签、裁切、晾片和已印成品。<br>采用 Sonner 2.0.8 通知状态核心，界面与显影队列自制。</footer>
+</main>
+<script src="core.js"></script><script src="room.js"></script>
+</body></html>

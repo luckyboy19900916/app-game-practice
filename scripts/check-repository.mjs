@@ -44,17 +44,19 @@ const gallery = read('releases/index.html');
 const reviewed = new Map([
   ['docs/M5-BATCH-1.md',['vector','rain','forest']],
   ['docs/M5-BATCH-2.md',['relay','terra','leap','tide']],
+  ['docs/M5-BATCH-3.md',['sonner','isle']],
 ]);
 const digest12 = data => createHash('sha256').update(data).digest('hex').slice(0,12);
 for (const [evidence,names] of reviewed) for (const name of names) {
   const batch=read(evidence);
-  const dir = 'releases/'+name+'-r2/';
+  const folder=name+(name==='sonner'?'-r5':'-r2');
+  const dir = 'releases/'+folder+'/';
   const release = releases.find(r=>r.path===dir+'index.html');
   const deps = release.dependencies;
   assert.deepEqual(Object.keys(deps),Object.keys(deps).sort());
   const stamp = '`'+release.sha256.slice(0,12)+'` / `'+digest12(JSON.stringify(deps))+'`';
   assert(batch.includes(stamp),dir);
-  const preview = 'previews/'+name+'-r2.png';
+  const preview = 'previews/'+folder+'.png';
   assert(gallery.includes('src="'+preview+'"') && existsSync('releases/'+preview),preview);
   for (const file of readdirSync(dir).filter(f=>f.endsWith('.js'))) {
     assert(Object.hasOwn(deps,dir+file),dir+file);
@@ -113,6 +115,28 @@ for (const [i,row] of tides.rows.entries()) {
 const root = 'native-engine-checkpoints/';
 const old = root+'2026-12-28/';
 const fresh = root+'2027-01-02/';
+run(['releases/isle-r2/build.cjs','--check']);
+// Match only the Sonner observer and toast API, excluding our ESM adapter.
+// v2.0.8 normalization and upstream file hash are recorded in the review.
+const stateSource=read('releases/sonner-r5/core.js').replaceAll('\r','');
+const stateBody=stateSource.slice(stateSource.indexOf('let toastsCounter'),stateSource.indexOf('return Object.freeze({ToastState,toast});'))
+  .replace(/[ \t]+$/gm,'').trim();
+assert.equal(createHash('sha256').update(stateBody).digest('hex'),
+  '01da3948a9f548c8eb69dce9a8487c4ea11a27981b2a050bd7331b4e1cc8ae65');
+const warm = root+'cat-u2/';
+const cats = json(warm+'manifest.json');
+const catEntry = fresh+'cat-u/sunmat.tscn';
+assert.equal(registered.find(w=>w.id==='native-cat-u').entry,warm+'index.html');
+assert(gallery.includes('../'+warm+'index.html') && existsSync('releases/previews/sunmat.png'));
+assert.equal(Object.keys(cats).filter(n=>n.endsWith('.glb')).length,5);
+assert(Object.hasOwn(cats,catEntry) && Object.hasOwn(cats,fresh+'cat-u/sunmat.gd'));
+for(const [file,hash] of Object.entries(cats)){
+  assert(file.startsWith(fresh+'cat-u/')&&!file.includes('..'));
+  verify(file,hash);
+}
+const catStamp='`'+cats[catEntry].slice(0,12)+'` / `'+digest12(JSON.stringify(cats))+'`';
+assert(read('docs/M5-BATCH-3.md').includes(catStamp));
+for(const id of selected)assert(registered.find(w=>w.id===id).m>=5,id);
 const snapshot = json(old+'SOURCE-MANIFEST.json').selected;
 assert.equal(new Set(snapshot.map(x => x.public_path)).size, 694);
 for (const r of snapshot) verify(r.public_path, r.public_sha256 ?? r.source_sha256, r.public_bytes ?? r.bytes);

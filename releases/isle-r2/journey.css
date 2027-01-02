@@ -1,0 +1,44 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;color:#ffefd0;background:#122341;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;overflow:hidden;user-select:none}
+#view{width:100vw;height:100dvh;display:block;touch-action:none}
+#status{position:fixed;inset:0;display:grid;place-items:center;background:#162843;z-index:9}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#moon-ui>:not(#tl-root),#moon-ui #tl-root>:not(#tl-riddle){display:none!important}
+#route{position:fixed;inset:0;pointer-events:none;z-index:4;--pad:clamp(12px,3vw,42px)}
+#route header{display:flex;justify-content:space-between;align-items:start;padding:var(--pad);background:linear-gradient(#04112ab0,transparent)}
+#seal,#compass{text-shadow:0 1px 5px #021028,0 1px 2px #041528}
+#route strong{display:block;font:500 clamp(20px,3.1vw,34px)/1.45 KaiTi,STKaiti,serif;letter-spacing:.13em}
+#route small{color:#ffda8d;font-weight:600;font-size:13px;letter-spacing:.13em}
+#route nav,#verbs{display:flex;justify-content:center;gap:8px}
+#route button,#route dialog,#route a{pointer-events:auto}
+#route button{min-height:42px;border:1px solid #ffe2a85c;border-radius:28px;background:#102239df;color:inherit;padding:7px 16px;font:inherit;cursor:pointer;touch-action:none}
+#route button:focus-visible,#route button:hover{outline:2px solid #ffeab0;outline-offset:2px}
+#route button.gold{background:linear-gradient(#ffeec4,#f9c167);color:#492909;border-color:#fff0c6;font-weight:650;min-width:138px}
+#route button[aria-pressed=true]{color:#ffe396;border-color:#ffdb80}
+#compass{position:absolute;bottom:max(20px,4vh);width:100%;text-align:center;padding:48px 14px 0}
+#compass:before{content:"";position:absolute;inset:0 0 -12vh;background:linear-gradient(transparent,#07172cce 56%);z-index:-1}
+#guide{margin:6px auto 14px;font-size:clamp(14px,1.55vw,17px);letter-spacing:.06em}
+#beacon{position:absolute;left:0;top:0;text-align:center;will-change:transform}
+#beacon span{position:absolute;bottom:20px;transform:translateX(-50%);white-space:nowrap;padding:4px 12px;font-size:13px;background:#122439ef;border:1px solid #ffdc8e;border-radius:20px;color:#ffe5a5}
+#beacon:after{content:"";position:absolute;bottom:8px;left:-5px;width:9px;height:9px;transform:rotate(45deg);background:#ffdc86;box-shadow:0 0 10px #fff4bc}
+#gauge{margin:0 auto 13px;height:12px;border:2px solid #c7dfeb;border-radius:10px;position:relative;width:min(69vw,340px);background:#102139}
+#gauge i,#gauge b{position:absolute;inset:0 auto 0 0;background:#eeac42}
+#gauge b{background:white;top:-5px;bottom:-5px;width:4px;box-shadow:0 0 4px #49301c}
+#route dialog{padding:26px;width:min(360px,92vw);border:1px solid #dec49399;border-radius:16px;color:#ffefcf;background:#0f2037f7;text-align:center}
+#stop::backdrop{background:#020d1d75}
+#stop h2{margin:6px 0}#record{font-size:14px}
+#stop button{display:block;width:100%;margin-bottom:9px}
+#stop a{color:#fedb98;font-size:13px}
+@media(max-width:535px){
+ #route nav{gap:4px}#route nav button{padding:6px 9px;font-size:13px}
+ #route strong{font-size:18px;letter-spacing:.05em}#route small{font-size:12px}
+ #compass{bottom:max(14px,env(safe-area-inset-bottom))}
+ #guide{letter-spacing:0;margin-bottom:8px}
+}
+@media(max-height:510px){
+ #route header{padding:8px 12px}#compass{bottom:8px;padding:8px}#chapter{display:none}#guide{margin:1px auto 6px;font-size:13px}
+ #route button{min-height:35px;font-size:13px}
+ #route[data-puzzle=true] header{max-width:56%;flex-direction:column;gap:5px}
+ #route[data-puzzle=true] #seal{display:none}
+}

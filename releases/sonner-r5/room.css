@@ -1,0 +1,63 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--honey:#efbc80;--muted:#acb9b6;--line:#455556;--green:#b0dec4}
+body{margin:0;background:radial-gradient(ellipse at 20% 10%,#293938,transparent 70%),#111b1e;color:#f4efdc;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;min-height:100vh}
+main{max-width:1110px;margin:auto;padding:25px}
+header,.head,nav,.tools,article,label.mode{display:flex;gap:8px;align-items:center}
+header,.head{justify-content:space-between}
+h1,h2,h3,p{margin:0}
+h1,h2{font:600 35px/1.35 Georgia,"Songti SC",serif;letter-spacing:.09em}
+h2{font-size:23px}
+h3{font-size:16px}
+small{font:12px/1.4 ui-monospace,monospace;color:var(--honey);letter-spacing:.14em}
+button,select,textarea{font:inherit;font-size:14px;color:inherit;background:#273536;border:1px solid #526563;border-radius:7px;padding:8px 13px;min-height:40px;min-width:0}
+button,select,.mode{cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled),select:hover{border-color:var(--honey);background:#344445}
+:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
+button:disabled{opacity:.49;cursor:default}
+button.gold{background:var(--honey);border-color:transparent;color:#281e12;font-weight:bold;flex:auto}
+button.gold:hover:not(:disabled){background:#ffd6a4}
+nav{margin:19px 0 16px;gap:12px}
+nav button{display:flex;align-items:center;gap:13px;text-align:left;padding:8px 12px;flex:1;background:#152021}
+nav b,article b{display:block;font-size:15px;letter-spacing:.04em}
+nav span,article span,label,footer{color:var(--muted);font-size:13px}
+nav button[aria-pressed=true]{border-color:var(--honey);background:#35362f;box-shadow:0 0 0 1px var(--honey) inset}
+nav svg{width:76px;border:3px solid #111a1b}
+.desk{display:grid;grid-template-columns:1.18fr 1fr;gap:16px}
+section{min-width:0;border:1px solid var(--line);border-radius:13px;background:#1b282c}
+#box{display:grid;place-items:center;padding:9%;background:repeating-linear-gradient(90deg,#0001 0 1px,transparent 1px 4px),radial-gradient(ellipse,#6c6851,#24332f 74%,#192525);box-shadow:inset 0 0 40px #10191b}
+.paper{width:100%;color:#252d2b;background:#f2e8d0;padding:4%;box-shadow:0 15px 25px #12161880,0 3px 5px #14141080;transform:rotate(-1deg)}
+svg{display:block;width:100%;aspect-ratio:4/3}
+#legend{white-space:pre-wrap;overflow-wrap:anywhere;font:17px/1.5 Georgia,serif;margin:12px 0 8px;height:3em;overflow:auto}
+#mark{color:#70502f;letter-spacing:.05em}
+.work{padding:20px;display:grid;gap:10px}
+#state,#message{font-size:13px;color:var(--green)}
+#message{min-height:3em;overflow-wrap:anywhere}
+#count{float:right}
+textarea{resize:vertical;background:#142023;display:block;width:100%;margin-top:5px;font-size:16px}
+.work .tools button{flex:1;padding-inline:6px}
+.work .head:nth-of-type(3){margin-top:5px;border-top:1px solid var(--line);padding-top:10px}
+input{accent-color:var(--honey);width:17px;height:17px}
+#queue{display:grid;gap:6px}
+article{background:#142022;border-radius:8px;padding:7px 10px;min-height:63px;border-left:3px solid #40504f}
+article[data-phase=ready]{border-color:var(--green)}
+article[data-phase=hold]{border-color:#d99373}
+article div{margin-right:auto}
+article button{padding-inline:10px}
+article button:first-of-type{color:var(--green)}
+footer{line-height:1.8;padding:16px 0 0}
+@media(max-width:870px){
+  main{padding:16px}.desk{grid-template-columns:minmax(260px,.8fr) minmax(360px,1fr)}nav svg{width:50px}
+  .work{padding:12px}#box{padding:7%}
+}
+@media(max-width:700px){
+  main{max-width:510px;padding:12px}h1{font-size:23px}small{font-size:10px}
+  .desk{grid-template-columns:1fr;gap:9px}nav{margin:11px 0;gap:6px}
+  nav button{display:block;padding:6px;text-align:center}nav b{font-size:13px}nav svg{display:none}
+  .tools{gap:5px}button,select{padding-inline:8px}
+  #box{padding:10px 14px}.paper{display:grid;grid-template-columns:49% 1fr;column-gap:11px;align-items:center;transform:none;padding:8px}
+  #image{grid-row:span 2}#legend{font-size:14px;margin:2px 0}#mark{font-size:10px}
+  .work{gap:7px}article{padding:6px;gap:5px}article b{font-size:14px}
+  article button{padding-inline:7px}article span,nav span{font-size:12px}
+  .work .tools button{font-size:13px;padding-inline:2px}
+}
+@media(max-width:355px){nav b{letter-spacing:0;font-size:12px}nav button{padding-inline:1px}header small{letter-spacing:0;font-size:9px}header button{padding-inline:5px}.work{padding:9px}article button{font-size:13px}}

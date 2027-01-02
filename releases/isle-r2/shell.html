@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>栖月屿 · 提灯归阁</title>
+<link rel="stylesheet" href="journey.css">
+</head>
+<body>
+<canvas id="view" aria-label="栖月屿湖面与月阁"></canvas>
+<div id="route" hidden>
+  <header>
+    <div id="seal"><small>栖 月 屿</small><strong id="place"></strong></div>
+    <nav><button id="weather">听雨</button><button id="voice" aria-pressed="false">音效关</button><button id="pause">歇脚</button></nav>
+  </header>
+  <div id="beacon" hidden><span></span></div>
+  <section id="compass">
+    <small id="chapter"></small>
+    <div id="guide" role="status"></div>
+    <div id="gauge" hidden><i></i><b></b></div>
+    <div id="verbs">
+      <button id="side" hidden></button>
+      <button id="forward" class="gold"></button>
+      <button id="jump" class="gold" hidden>按住跃水</button>
+    </div>
+  </section>
+  <dialog id="stop">
+    <small>栖月屿　/　行囊</small>
+    <h2 id="stopTitle">歇一会儿</h2>
+    <p id="record"></p>
+    <button id="continue" class="gold">原地继续</button>
+    <button id="recover">回到上个落脚点</button>
+    <button id="quality"></button>
+    <button id="again">重新登船</button>
+    <a href="../chestnut-xxviii/index.html">回原版自由游览</a>
+  </dialog>
+</div>
+<div id="status">栖月屿　·　正在点亮渡口…</div>
+<script>window.onerror=()=>{document.getElementById('status').hidden=false;document.getElementById('status').textContent='未能打开栖月屿，请使用支持 WebGL 2 的浏览器。'}</script>
+<script type="module">/*scene*/</script>
+</body>
+</html>

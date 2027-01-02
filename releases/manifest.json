@@ -30,7 +30,7 @@
     "sha256": "a3e23f13d6a617933b5b96f41626ae07fdca47dd2c42633ff09cf06f722c7918"
   },
   {
-    "id": "release-sonner",
+    "id": "m3-sonner",
     "path": "releases/sonner-r4a/index.html",
     "bytes": 80371,
     "sha256": "9d6a6e4201e91da102740badd5751513ccc505f40b445a7e44820ebf6be6caa5"
@@ -42,7 +42,7 @@
     "sha256": "3e7c4219959a0f352dfd5f97a3731d0949025d159d943f7708efa13a10f40e80"
   },
   {
-    "id": "isle",
+    "id": "m3-isle",
     "path": "releases/chestnut-xxviii/index.html",
     "bytes": 1670746,
     "sha256": "656f01c48b6e4d88def18e4859410a5b6bf3e35542cdc19145153e98a238c1cd"
@@ -193,6 +193,30 @@
       "releases/studio/studio.js": "c5b1e8d107129b97ea0ed705d24100b6c12aa6187353e31eeaaff501e9783950",
       "releases/tide-r2/app.js": "3d064dc2b9cce8a049c763112903866ca9bdb4605e67f34e730ecb84b17c10f3",
       "releases/tide-r2/arena.js": "c55960f4e4490eb223ae678ac6a8a225da3b698e34383951e3df548f34bb0955"
+    }
+  },
+  {
+    "id": "release-sonner",
+    "path": "releases/sonner-r5/index.html",
+    "bytes": 2078,
+    "sha256": "424443f0faff634f744376dbec1d17fb59267081bc0fa3b1dfbf8f7af12f4dc1",
+    "dependencies": {
+      "releases/sonner-r5/core.js": "406dbceeb13b7b1279218dc3152769ae225be84423249f7d5f275fc2bac29328",
+      "releases/sonner-r5/room.css": "65adca7788727512bd85dc43c33847fd19d7542673eda7f5e029e6cb7f6c77f5",
+      "releases/sonner-r5/room.js": "c87b6af6bb77cad2e3bd424ff2114e7e630c8bdae8cc30eda429d476896cdcbd"
+    }
+  },
+  {
+    "id": "isle",
+    "path": "releases/isle-r2/index.html",
+    "bytes": 1237166,
+    "sha256": "38c4a12e0418bcdc84d69ca03d47b277f6d1c5fc6e334cd41d30af144e2ba160",
+    "dependencies": {
+      "releases/isle-r2/build.cjs": "3f965789ee1074600d853c68315f476487fda6689459a4e179cf9a820cb939a0",
+      "releases/isle-r2/journey.css": "9a970fbecde20fcc1d7199c028851bd867fe6155033e99947aaa65189e2f9e99",
+      "releases/isle-r2/route.js": "6e088bcf0bb8145106b27c0da10294a309419a8d6193b778d163d9331f2722d3",
+      "releases/isle-r2/settings.js": "fe558db1eb83f26b0f00827e0d64e9d37f3a0ee5f780a0a1b6dc42497ca1f9f7",
+      "releases/isle-r2/shell.html": "280cc925051d2322ca7034ecd9495e22d64e8e870f08aa797ebdb6923f6d05b3"
     }
   }
 ]
