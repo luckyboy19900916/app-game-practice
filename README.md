@@ -1,6 +1,6 @@
 # App 与游戏开发实践库
 
-[575 条 X 链接与 34 个 GitHub 仓库 · 2027-01-02 核对](docs/X-INDEX.md)
+[575 条 X 参考 · 6 大类与 46 个方向](docs/X-INDEX.md) · [105 条逐项复评](docs/X-REVIEW.md) · [优先复刻 30 条](docs/X-PRIORITY.md) · [CSV](docs/X-INDEX.csv)
 
 [早期作品机制速览](OVERVIEW.md) · [共享接口](shared/API.md)
 
@@ -206,6 +206,8 @@
 **已下架，代码还在：**[林间一瞥](./demos/woodland-glimpse/README.md)（由《小狐狸，看这里》替换）、[渡影](./demos/duying-puddle/README.md)、[Saltmarsh 纸艺立体书](./demos/saltmarsh-papercraft/README.md)、[苔桥守望](./demos/mossbridge-watch/README.md)、[雾里航路](./demos/fog-harbour/README.md)、[穿谷巡检](./demos/canyon-inspection/README.md)、[窗边的四个座位](./demos/four-window-seats/README.md)、[折页观察站](./demos/folio-observatory/README.md)、[原初点云匣 · 3D Gaussian Splatting](./demos/coastal-cairn-splat/README.md)。
 
 ## 维护分类
+
+X 案例库按原帖 ID 去重。编辑 [X-INDEX.csv](docs/X-INDEX.csv) 后运行 `node scripts/build-x-index.mjs`，再用 `node scripts/build-x-index.mjs --check` 核对分类、证据与排名。建议使用 Node.js 22 或更高版本。展厅保留原有 20 个开发方向供作品与视频检索。
 
 [本仓评估](practice.mjs)收录四个手写样板和下架复评，并合并[逐项实践数据](practice-cases.mjs)。每件作品要有实现方法、操作、观察、改进方向、源码文件及定位、检查命令和对应的 [agent-skills](https://github.com/luckyboy19900916/agent-skills/tree/main/skills)。只把实际测到的方向放进 `areas`。关联技能供复用时参考。
 
