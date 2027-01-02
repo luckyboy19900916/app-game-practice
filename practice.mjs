@@ -48,7 +48,7 @@ export const reviews = {
     at: 'function containsPacked', action: '运行几何测试，在水边内外取样并切换横竖屏。比较往返切换后的聚焦位置。',
     areas: ['fx', 'feel'], method: '几何与状态测试',
     use: '让水面形状和点按判定共用轮廓，避免换到竖屏时水边出现点不到的区域。',
-    result: '60,687 次断言通过，覆盖竖屏比例补偿、边界内外采样及往返切换时的状态延续。',
+    result: '60,714 次断言通过，覆盖竖屏比例补偿、边界内外采样及往返切换时的状态延续。',
     next: '在真机沿可见水边内外各点一圈，检查着色器边缘和命中区是否贴合。',
     source: 'puddle-geometry.js', checks: ['node verify-d01.mjs'],
     skills: ['atmospheric-micro-experience', 'game-feel-juice-opt']

@@ -1,0 +1,76 @@
+// Units in this file are model metres, X forward, Y up, Z towards street.
+float3 p0=float3(W.y-A.y,W.z-A.z,A.x-W.x)*.01;
+float3 p=p0;
+float dist=(A.y+234.)*.01;
+float stepWeight=smoothstep(0.,.46,abs(dist));
+float t=frac(dist/1.145+.255);
+float cycle=6.2831853*t;
+float backStep=cos(cycle);
+float greet=clamp(A.z,0.,2.48);
+float elapsed=2.48-greet;
+float smile=smoothstep(.0,.35,elapsed)*smoothstep(.0,.72,greet);
+float key=floor(U.x+.5);
+float up=(-.043-.033*cos(2.*cycle))*stepWeight + .003*sin(4.6*Tm)*(1.-stepWeight);
+float sway=.021*sin(cycle)*stepWeight;
+float lean=.024*stepWeight + smile*.079;
+float3 b=float3(lean*(p.y-.905),up-.047*smile*max(0.,p.x),sway);
+if(key>=1. && key<=6.){
+ float k=key>=4.?key-3.:key;
+ float ph=frac(t+(key>=4.?.5:0.));
+ float w=saturate((ph-.52)/.48);
+ float sw=sin(3.14159265*w);
+ float str=ph<.52?.2977-1.145*ph:lerp(-.2977,.2977,w*w*(3.-2.*w))-.55*w*(1.-w)*(1.-2.*w);
+ float2 hip=float2(0.,.905+up);
+ float a=stepWeight*(-.26*sw*(1.-w)+.077*sw*w);
+ float lift=stepWeight*(.133*sw+.006*(1.-cos(12.56637*w)));
+ float2 ankle=float2(str*stepWeight,.098+lift);
+ float2 d=ankle-hip;
+ float l=length(d);
+ float2 ax=d/l;
+ float m=(.410*.410-.397*.397+l*l)/max(2.*l,.0001);
+ float2 knee=hip+m*ax+float2(-ax.y,ax.x)*sqrt(max(0.,.410*.410-m*m));
+ if(k<=2.) {
+  float2 top=k<1.5?hip:knee;
+  float2 bot=k<1.5?knee:ankle;
+  float f=(k<1.5?.905-p.y:.495-p.y)/(k<1.5?.410:.397);
+  float2 v=normalize(bot-top);
+  p.xy=lerp(top,bot,f)+float2(-v.y,v.x)*(p.x-.009*(k<1.5?f:1.-f));
+ } else {
+  float2 f=p.xy-float2(0.,.098);
+  p.xy=ankle+float2(f.x*cos(a)-f.y*sin(a),f.x*sin(a)+f.y*cos(a));
+ }
+ p.z+=sway*saturate((p0.y-.11)/.72);
+} else if (key>=7. && key<=9.) {
+ float angle=-.34*backStep*stepWeight;
+ float curl=.088*(1.-backStep)*stepWeight;
+ float2 shoulder=float2(.018,1.395);
+ float2 elbow=float2(-.018,1.111);
+ float2 wrist=float2(.061,.823);
+ float2 q=p.xy;
+ if(key>8.5){
+  float tw=-angle-curl+.15*stepWeight*sin(cycle-.56);
+  float2 h=q-wrist;
+  q=wrist+float2(h.x*cos(tw)-h.y*sin(tw),h.x*sin(tw)+h.y*cos(tw));
+ }
+ if(key>7.5){
+  float2 h=q-elbow;
+  q=elbow+float2(h.x*cos(curl)-h.y*sin(curl),h.x*sin(curl)+h.y*cos(curl));
+ }
+ float2 h=q-shoulder;
+ p.xy=shoulder+float2(h.x*cos(angle)-h.y*sin(angle),h.x*sin(angle)+h.y*cos(angle));
+ p+=float3(.49*lean,up,sway);
+} else if(key==11.){
+ float a=saturate(U.y);
+ float jump=saturate(1.-((elapsed-.375)/.205)*((elapsed-.375)/.205))+.46*saturate(1.-((elapsed-.81)/.15)*((elapsed-.81)/.15));
+ float pup=.025*stepWeight*sin(6.28318*dist/.448);
+ float cx=clamp(1.-((abs(A.y)-744.)/183.)*((abs(A.y)-744.)/183.),0.,1.);
+ p+=lerp(float3(.395*lean,up-.014*smile,sway),float3(.053*jump,.145*jump+pup,-.439*cx*cx),a);
+ p.z+=.063*sin(a*3.14159)*sin(cycle)*stepWeight;
+} else {
+ p+=b;
+ if(key==10.){
+   p.y+=.012*sin(4.1*Tm+6.7*p.z)*smoothstep(.21,.51,length(p.xz-float2(.13,.058)));
+ }
+}
+float3 delta=p-p0;
+return float3(-delta.z*100.,delta.x*100.,delta.y*100.-A.z);

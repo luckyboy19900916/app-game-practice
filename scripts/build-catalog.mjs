@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { tracks, topics, works, posts, skills, parseClips, alternatives, topicMatcher } from '../catalog.mjs';
 import { exhibits } from '../gallery-data.mjs';
+import engineCases from '../engine-cases.js';
 import prototypes from '../experiments/cases.js';
 import recordings from '../experiments/recordings.mjs';
 import { buildLocal, buildTrialIndex } from '../experiments/build-local.mjs';
@@ -20,6 +21,7 @@ const local = roots.length ? realpathSync(roots[0]) : null;
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 
 // 先完成引用、文件和校验值检查。失败时保留上一次可用的目录。
+// Markdown 链接和离线目录在 Windows 上也使用 URL 分隔符。
 const relative = (from, to) => relativePath(from, to).split(sep).join('/');
 const generated = new Map();
 const write = (file, content) => generated.set(resolve(file), content);
@@ -350,7 +352,37 @@ for (const [track,label] of Object.entries(tracks)) {
   assert(re.test(readme), label+' README 统计行');
   readme = readme.replace(re, (_,start,end)=>start+k.length+' 个方向 · '+workCount+' 件上架作品 · '+refCount+' 条 X 参考 · '+clipCount+' 段原片'+end);
 }
+// 引擎项目可能共用一条发布帖，按项目统计，独立于已有的 X 原片验收表。
+const {areas, projects, select} = engineCases;
+const engineStats = [
+  Object.keys(areas).length + ' 个方向', projects.length + ' 个外部项目',
+  ...['虚幻','Godot','待核对'].map(e => select('', '', e).length + (e === 'Godot' ? ' 个 ' : ' 个') + e)
+].join(' · ');
+const engineRow = /^(\| \[游戏引擎实践\]\(engines\.html\) \| [^|]+ \| ).+ \|$/m;
+assert(engineRow.test(readme), 'README 缺少游戏引擎实践入口');
+readme = readme.replace(engineRow, (_, prefix) => prefix + engineStats + ' |');
 write('README.md', readme);
+const engineDoc = ['# 游戏引擎实践', '', engineStats, '',
+  '本地打开 [引擎展厅](../engines.html) 可筛选模型、引擎、任务和入口。以下项目均为外部参考，尚未计入本仓实测。两个项目可以共用同一条发布帖。', ''];
+assert.equal(new Set(projects.map(p => p.title)).size, projects.length, '引擎项目重名');
+for (const p of projects) {
+  assert(Object.hasOwn(areas, p.area) && ['虚幻','Godot','待核对'].includes(p.engine), p.title);
+  assert(['网页试玩','下载入口','演示资料'].includes(p.access), p.title);
+  assert(/^https:\/\/x\.com\/\w+\/status\/\d+$/.test(p.post), p.title);
+  for (const link of Object.values(p.links)) assert.equal(new URL(link).protocol, 'https:', p.title);
+}
+for (const [key, area] of Object.entries(areas)) {
+  engineDoc.push('## ' + area.name, '', '建议实测　' + area.check, '',
+    '| 项目与来源 | 引擎与模型 | 观察重点 | 其他入口 |', '| --- | --- | --- | --- |');
+  for (const p of select('', key)) {
+    const links = Object.entries(p.links).map(([label, link]) => '[' + label + '](' + link + ')');
+    engineDoc.push('| [' + p.title + '](' + p.post + ') · ' + p.date + ' | ' +
+      (p.engine === '待核对' ? '待核对 · ' : '') + p.stack + ' · ' + p.model + ' | ' + p.note +
+      ' | ' + (links.join(' · ') || '见原帖') + ' |');
+  }
+  engineDoc.push('');
+}
+write('docs/ENGINE-CASES.md', engineDoc.join('\n'));
 
 console.log(slugs.length, 'Demo /', cases.length, 'X /', clips.length, 'MP4');
 if (local) {

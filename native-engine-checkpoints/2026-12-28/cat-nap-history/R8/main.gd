@@ -1,0 +1,1350 @@
+extends Node3D
+## Native cozy shape puzzle; the independent motion component is the only
+## authority for actual drag, occupancy, snap, return and shared pack shift.
+const Env=preload("res://environment.gd")
+const Cast=preload("res://cast.gd")
+const Props=preload("res://props.gd")
+const Motion=preload("res://motion.gd")
+const GripFeedback=preload("res://grip_feedback.gd")
+const CHAPTERS=[0,1,2,3,5,6]
+const IDS=["black","calico","snow","tabby","kit","shift","pet"]
+const NAMES=["长长的小黑猫","伸爪子的三花猫","团成球的小白猫","尾巴弯弯的灰猫","最后一格","太阳挪走啦","摸摸它们","午安，小猫"]
+const LINES=["从头边或尾边捏住小黑猫，拖到亮起的长格。","三花伸着小爪子，找找和它一样的格子。","小白猫已经有点困了，轻轻把它送进圆圆的位置。","灰猫的尾巴要拐个弯，正好填上这个角落。","一小格太阳，恰好留给最小的小橘猫。","太阳慢慢挪了一点，点点猫咪，一起跟着它挪。","五只猫都躺好了。轻轻摸摸它们，说声午安。","五只小猫，一块太阳，睡得香香的。"]
+const ACTIONS=["帮小黑猫躺好","帮三花躺好","帮小白猫躺好","帮灰猫躺好","帮小橘猫躺好","大家一起挪","轻轻摸摸它们"]
+const SHOTS=["一竖条，正好！","小爪子也晒到太阳啦。","呼——它已经很困了。","尾巴绕一绕，正好！","一只不多，一只不少。太阳刚刚好。","挤一挤，又都晒到太阳啦。","呼噜……呼噜……"]
+const GRID=Vector2(-2.0,-2.9)
+const SHIFT=Vector2(.5,.9)
+const RUG_Y=.05
+var env
+var props
+var cast
+var motion
+var grip_feedback
+var camera:Camera3D
+var stage:=0
+var chapter_start:=0
+var clock:=0.0
+var elapsed:=0.0
+var phase_elapsed:=0.0
+var ready_age:=0.0
+var intro:=false
+var substep:=0
+var transition:=false
+var finished:=false
+var cover:=true
+var cover_clock:=0.0
+var automatic:=false
+var reduced_motion:=false
+var accepted_count:=0
+var human_count:=0
+var synthetic_count:=0
+var rejected_count:=0
+var dragged_count:=0
+var input_source:=""
+var last_rejection:=""
+var target_feedback_until:=-1.0
+var pointer_id:=-99
+var pointer_base:=Vector2.ZERO
+var pointer_last:=Vector2.ZERO
+var pointer_moved:=0.0
+var pointer_motion:=false
+var camera_initialized:=false
+var rug_frame_points:Array[Vector3]=[]
+var test_failures:Array[String]=[]
+var overlay:Control
+var title:Label
+var title_sub:Label
+var heading:Label
+var caption:Label
+var status:Label
+var status_card:Panel
+var story_card:Panel
+var guide:DragGuide
+var first_guide_dismissed:=false
+var has_r4_preview:=false
+var has_r4_reasons:=false
+var has_r4_focus:=false
+var has_r5_soft:=false
+var last_pose_clock:float=-INF
+var pose_evaluations:=0
+var has_r5_edge_label:=false
+var text_mode:=0
+var font_menu:OptionButton
+var status_stacked:=false
+var paper_key:=""
+var paper_width:=0.0
+var paper_height:=0.0
+var paper_compact:=false
+var paper_narrow:=false
+var paper_pad:=18.0
+const FONT_SCALES:=[1.0,1.25,1.50]
+var meter:ProgressBar
+var help:Label
+var story_box:VBoxContainer
+var action_box:VBoxContainer
+var primary:Button
+var replay:Button
+var options:Button
+var drawer:PanelContainer
+var chapter_menu:OptionButton
+var motion_switch:CheckButton
+var mute_switch:CheckButton
+var marker:Marker
+var voice:AudioStreamPlayer
+var hum:AudioStreamPlayer
+var audio_started:=false
+var cue_clock:=-1.0
+var cue_origin:=Vector3.ZERO
+var cue_nodes:Array[MeshInstance3D]=[]
+var cue_mesh:Mesh
+var cue_material:StandardMaterial3D
+
+# A temporary, non-interactive demonstration of the first real drag.
+# Its destination is calculated from the actual 16-cell target mask. It never
+# moves a cat, changes the board, or covers the square under the pointer.
+class DragGuide extends Control:
+	var from_point:=Vector2.ZERO
+	var to_point:=Vector2.ZERO
+	var opacity:=0.0
+	var age:=0.0
+	var gentle:=false
+	func _draw()->void:
+		var delta:=to_point-from_point
+		var dist:=delta.length()
+		if opacity<.02 or dist<60.0:return
+		var dir:=delta/dist
+		var normal:=Vector2(-dir.y,dir.x)
+		var a:=from_point+dir*minf(39.0,dist*.18)
+		var b:=to_point-dir*minf(23.0,dist*.12)
+		var mid:=(a+b)*.5+normal*minf(22.0,dist*.08)
+		var shadow:=Color(.20,.13,.11,opacity*.73)
+		var thread:=Color(1.0,.95,.78,opacity*.97)
+		# Sewing-thread dashes; no need to read a paragraph before the first
+		# action. A static arrow is used unchanged in reduced-motion mode.
+		var count:=clampi(ceili(a.distance_to(b)/16.0),4,26)
+		for i in range(count):
+			var t:=float(i)/float(count)
+			var u:=minf(1.0,(float(i)+.55)/float(count))
+			var s:=a.lerp(mid,t).lerp(mid.lerp(b,t),t)
+			var e:=a.lerp(mid,u).lerp(mid.lerp(b,u),u)
+			draw_line(s,e,shadow,3.5,true)
+			draw_line(s,e,thread,1.55,true)
+		var f:=1.0 if gentle else .38+.55*(.5-.5*cos(clampf(age/1.9,0.0,1.0)*PI))
+		var tip:=a.lerp(mid,f).lerp(mid.lerp(b,f),f)
+		var tangent:Vector2=(mid-a).lerp(b-mid,f).normalized()
+		var n:=Vector2(-tangent.y,tangent.x)
+		var chevron:=PackedVector2Array([tip-tangent*7+n*4.5,tip,tip-tangent*7-n*4.5])
+		draw_polyline(chevron,shadow,5.0,true)
+		draw_polyline(chevron,thread,2.5,true)
+
+class Marker extends Control:
+	var active:=false
+	var pulse:=0.0
+	var emphasis:=false
+	var radius:=28.0
+	var group_corners:=PackedVector2Array()
+	func group_paths()->Array[PackedVector2Array]:
+		var result:Array[PackedVector2Array]=[]
+		if group_corners.size()!=4:return result
+		for i in range(4):
+			var p:=group_corners[i]
+			var previous:=group_corners[(i+3)%4]-p
+			var next:=group_corners[(i+1)%4]-p
+			var arm:=clampf(minf(previous.length(),next.length())*.09,12.0,21.0)
+			result.append(PackedVector2Array([p+previous.normalized()*arm,p,p+next.normalized()*arm]))
+		return result
+	func _draw()->void:
+		if not active:return
+		if group_corners.size()==4:
+			# An unobtrusive four-corner cue, entirely outside the real pack.
+			# No central circle can cover a face or the calico's outstretched paw.
+			var strength:=.86+.06*pulse
+			for path in group_paths():
+				draw_polyline(path,Color(.38,.20,.12,.70),4.0,true)
+				draw_polyline(path,Color(1.0,.90,.60,strength),2.1,true)
+			return
+		var r:=radius+2.0*pulse+float(emphasis)*2.0
+		draw_arc(Vector2.ZERO,r,-PI*.82,-PI*.16,48,Color(.31,.15,.10,.84),5,true)
+		draw_arc(Vector2.ZERO,r,PI*.18,PI*.84,48,Color(.31,.15,.10,.84),5,true)
+		draw_arc(Vector2.ZERO,r,-PI*.82,-PI*.16,48,Color("#fff2bf"),2.6,true)
+		draw_arc(Vector2.ZERO,r,PI*.18,PI*.84,48,Color("#fff2bf"),2.6,true)
+		var a:=Vector2(0,-r-5.0)
+		draw_colored_polygon(PackedVector2Array([a+Vector2(0,-4),a+Vector2(3.5,0),a+Vector2(0,4),a+Vector2(-3.5,0)]),Color("#fff8d7"))
+
+func _ready()->void:
+	env=Env.new()
+	add_child(env)
+	_prepare_rug_frame()
+	props=Props.new()
+	add_child(props)
+	cast=Cast.new()
+	add_child(cast)
+	motion=Motion.new()
+	add_child(motion)
+	motion.setup(cast.cats)
+	grip_feedback=GripFeedback.new()
+	grip_feedback.bind(cast.cats)
+	has_r4_preview=props.has_method("set_clipped_mask") and "preview_clipped_mask" in motion
+	has_r4_reasons="feedback_reason" in motion
+	has_r4_focus=cast.has_method("set_focus_cat")
+	has_r5_soft=cast.has_method("apply_soft_frame") and motion.has_method("soft_frame")
+	has_r5_edge_label=props.has_method("set_dragging_root")
+	camera=Camera3D.new()
+	camera.near=.045
+	camera.far=130.0
+	camera.fov=31.5
+	add_child(camera)
+	camera.make_current()
+	_build_hud()
+	_make_cues()
+	_restart(0)
+	var args:=OS.get_cmdline_user_args()
+	automatic=args.has("--auto")
+	if args.has("--verify"):
+		set_process(false)
+		call_deferred("_verify")
+	elif args.has("--capture"):
+		set_process(false)
+		call_deferred("_capture")
+	else:
+		# First launch is the playable room. No mandatory title click or passive delay.
+		_layout_hud();_update_hud()
+
+func _ease(x:float)->float:
+	var t:=clampf(x,0.0,1.0)
+	return t*t*(3.0-2.0*t)
+
+func _next_phase(value:int)->void:
+	substep=value
+	phase_elapsed=0.0
+
+func _begin_cover()->void:
+	cover=true
+	cover_clock=0.0
+	transition=false
+	intro=false
+	motion.reset(0,true)
+	camera_initialized=false
+	_sync_actors(0)
+	_update_camera(0,true)
+	_layout_hud()
+	_update_hud()
+
+func _restart(at:int=0,show_cover:bool=false)->void:
+	cover=show_cover
+	finished=false
+	chapter_start=clampi(at,0,6)
+	stage=chapter_start
+	clock=0.0
+	elapsed=0.0
+	phase_elapsed=0.0
+	ready_age=0.0
+	substep=0
+	transition=false
+	intro=false
+	accepted_count=0
+	human_count=0
+	synthetic_count=0
+	rejected_count=0
+	dragged_count=0
+	first_guide_dismissed=false
+	last_rejection=""
+	target_feedback_until=-1
+	pointer_id=-99
+	pointer_motion=false
+	cue_clock=-1
+	for n in cue_nodes:n.visible=false
+	last_pose_clock=-INF
+	pose_evaluations=0
+	if cast.has_method("reset_soft_for_restart"):cast.reset_soft_for_restart()
+	motion.reset(chapter_start,show_cover)
+	if not cover:
+		if stage==0:
+			# motion.reset already put the real active cat on the waiting mat.
+			intro=false;transition=false
+			motion.visible_cats[0]=1
+		elif stage==5:
+			transition=true
+			substep=1
+			motion.start_sun_drift()
+	camera_initialized=false
+	_sync_actors(0)
+	_update_camera(0,true)
+	_layout_hud()
+	_update_hud()
+	print("CAT_RESTART chapter=",chapter_start," cover=",cover," mask=",motion.occupancy)
+
+func _start_story(human:bool=true)->void:
+	if human:_begin_audio()
+	_restart(0)
+
+func _goal_id()->String:
+	return IDS[stage] if stage<7 else "done"
+
+func _group_target()->Vector3:
+	var p:Vector2=motion.pack_origin+Vector2.ONE*2.0
+	return Vector3(p.x,.52,p.y)
+
+func _target()->Vector3:
+	if stage<5:return cast.targets[stage].global_position
+	return _group_target()
+
+func _ready_for_input()->bool:
+	return not transition and not cover and not finished and stage<7 and not motion.is_busy() and motion.dragging_index<0 and ready_age>.32
+
+func _active_mask()->int:
+	if stage>=5 or cover or transition:return 0
+	return motion.goal_mask(stage)
+
+func _accepted_source(source:String)->void:
+	accepted_count+=1
+	if source in ["capture","verify","test","auto","benchmark"]:
+		synthetic_count+=1
+	else:
+		human_count+=1
+		_begin_audio()
+	if not mute_switch.button_pressed and audio_started:voice.play()
+
+func _accept(source:String,already_started:bool=false,dragged:bool=false)->bool:
+	var allowed:=not transition and not cover and not finished and stage<7
+	if not allowed or (not already_started and not _ready_for_input()):
+		rejected_count+=1
+		return false
+	var acted:=stage
+	var ok:=true
+	if stage<5 and not already_started:
+		ok=motion.request_placement(stage,source)
+	elif stage==5:
+		ok=motion.start_shuffle()
+	elif stage==6:
+		ok=motion.start_sleep()
+	if not ok:
+		rejected_count+=1
+		last_rejection="还没有躺到正确的位置"
+		target_feedback_until=clock+1.4
+		return false
+	_accepted_source(source)
+	if dragged:dragged_count+=1
+	input_source=source
+	stage+=1
+	elapsed=0.0
+	phase_elapsed=0.0
+	substep=0
+	transition=true
+	ready_age=0.0
+	print("CAT_INPUT id=",IDS[acted]," source=",source," mask=",motion.occupancy," stage=",stage)
+	return true
+
+func _finish_transition()->void:
+	transition=false
+	intro=false
+	ready_age=0.0
+	elapsed=0.0
+	phase_elapsed=0.0
+	substep=0
+	if stage<5:motion.active_index=stage
+	if stage==7:finished=true
+	print("CAT_READY stage=",stage," mask=",motion.occupancy," done=",finished)
+
+func _transition(dt:float)->void:
+	if not transition:return
+	phase_elapsed+=dt
+	var t:=phase_elapsed
+	if intro:
+		if substep==0 and t>=1.55:
+			motion.enter([0],0)
+			_next_phase(1)
+		elif substep==1 and not motion.is_busy():
+			_finish_transition()
+		return
+	if stage>=1 and stage<=4:
+		if substep==0 and not motion.is_busy():
+			_burst(cast.cats[stage-1].global_position+Vector3.UP*.55)
+			_next_phase(1)
+		elif substep==1 and t>=.35:
+			if stage==4:
+				motion.active_index=4
+				_finish_transition()
+			else:
+				motion.enter([3,4] if stage==3 else [stage],stage)
+				_next_phase(2)
+		elif substep==2 and not motion.is_busy():
+			_finish_transition()
+	elif stage==5:
+		match substep:
+			0:
+				if not motion.is_busy():
+					_burst(_group_target()+Vector3.UP*.15)
+					_next_phase(1)
+			1:
+				# Chapter 5 can start directly at this moving patch; the full
+				# story first offers a moment to enjoy the packed puzzle.
+				if not motion.is_busy() and t>=1.20:
+					if motion.grid_origin.distance_to(GRID+SHIFT)<.01:
+						_finish_transition()
+					else:
+						motion.start_sun_drift()
+						_next_phase(2)
+			2:
+				if not motion.is_busy():_finish_transition()
+	elif stage==6:
+		if substep==0 and not motion.is_busy():
+			_burst(_group_target()+Vector3.UP*.30)
+			_next_phase(1)
+		elif substep==1 and t>=.70:_finish_transition()
+	elif stage==7:
+		if substep==0 and not motion.is_busy():
+			_next_phase(1)
+		elif substep==1 and t>=2.9:_finish_transition()
+
+func _sleep_fraction()->float:
+	var n:=0
+	for s in motion.asleep:n+=int(s)
+	return float(n)/5.0
+
+func _sync_actors(dt:float)->void:
+	for i in range(5):
+		var n:Node3D=cast.cats[i]
+		n.visible=bool(motion.visible_cats[i])
+		n.global_position=motion.positions[i]
+		n.global_rotation=Vector3(0,motion.yaws[i],0)
+	# Receiving six touch/mouse position messages at one instant is not six
+	# physics steps. Roots/board feedback below still update immediately.
+	if clock!=last_pose_clock:
+		last_pose_clock=clock
+		pose_evaluations+=1
+		cast.animate(clock,stage,motion.moving_index,motion.dragging_index,motion.landed,Array(motion.asleep),_sleep_fraction(),reduced_motion)
+		# Motion owns occupancy; every cat can continue yielding after release.
+		if has_r5_soft:
+			for i in range(5):
+				cast.apply_soft_frame(i,motion.soft_frame(i),reduced_motion)
+	if is_instance_valid(grip_feedback):
+		grip_feedback.set_target(motion.dragging_index if motion.dragging_index>=0 and motion.preview_state==2 else -1)
+	if has_r5_edge_label:
+		props.set_dragging_root(camera,motion.positions[motion.dragging_index] if motion.dragging_index>=0 else Vector3.INF)
+	# Focus only the active cat when it can be grabbed; the cast's genuine
+	# dragging state takes precedence. No marketing halo on the ending frame.
+	if has_r4_focus:cast.set_focus_cat(stage if stage<5 and _ready_for_input() else -1)
+	if has_r4_preview:props.set_clipped_mask(motion.preview_clipped_mask)
+	var goal:=_active_mask()
+	props.animate(clock,motion.grid_origin,motion.occupancy,goal,motion.preview_mask,(-1 if motion.preview_state==2 else motion.preview_state),reduced_motion)
+	env.animate(clock,motion.grid_origin,stage,_sleep_fraction(),reduced_motion)
+
+func _prepare_rug_frame()->void:
+	# Fixed world geometry, rather than the translated sun/occupied cells.
+	# AABB corners conservatively cover the actual wool and every fringe tuft.
+	rug_frame_points.clear()
+	for n in [env.rug,env.fringes]:
+		if not is_instance_valid(n):continue
+		var bb:AABB=n.get_aabb()
+		for ix in [0,1]:
+			for iy in [0,1]:
+				for iz in [0,1]:
+					rug_frame_points.append(n.global_transform*(bb.position+Vector3(ix,iy,iz)*bb.size))
+
+func _frame_distance(world_point:Vector3,look:Vector3,frame:Basis,ht:float,aspect:float,xlimit:float,ylimit:float)->float:
+	# Solve perspective bounds in the intended camera basis. Increasing only
+	# the necessary distance leaves the fixed geometry safe without zoom jumps.
+	var q:=frame.transposed()*(world_point-look)
+	return maxf(q.z+absf(q.x)/maxf(.01,ht*aspect*xlimit),q.z+absf(q.y)/maxf(.01,ht*ylimit))
+
+func _update_camera(dt:float,snap:bool=false)->void:
+	# During a real drag the camera is held fixed so the saved local grab point
+	# retains the same ray mapping throughout the entire physical placement.
+	if pointer_id!=-99 and not snap:return
+	var sz:=get_viewport().get_visible_rect().size
+	var aspect:=maxf(.35,sz.x/maxf(1.0,sz.y))
+	# Frame the actual board and the inset waiting spot, rather than a page of
+	# empty wood reserved for prose. No auto-reframe while the hand is down.
+	var pitch:=1.31
+	var fov:=31.5
+	var shift:Vector2=motion.grid_origin-GRID
+	var game_mid:=Vector3(shift.x,.13,-.90+shift.y)
+	var after:=stage>=5 and not cover
+	var look:=Vector3(game_mid.x,.14,game_mid.z+(.94 if not after else .08))
+	var span:=7.12 if not after else 5.88
+	if cover:look.z+=.10
+	if aspect<.92:span=maxf(span,5.55/aspect)
+	var ht:=tan(deg_to_rad(fov)*.5)
+	var direction:=Vector3(0,sin(pitch),cos(pitch))
+	var frame:=Basis.looking_at(-direction)
+	var distance:=span/(2.*ht)
+	# Only actual playable bounds constrain presentation; decorative fringe is
+	# allowed to leave the canvas, like a real tabletop seen from above.
+	for sx in [-1.,1.]:
+		for sz0 in [-1.,1.]:
+			var corner:=game_mid+Vector3(sx*2.16,.03,sz0*2.18)
+			distance=maxf(distance,_frame_distance(corner,look,frame,ht,aspect,.88,.86))
+	if not after:
+		for xx in [-2.00,2.30]:
+			var wait_corner:=Vector3(xx,.18,3.62)
+			distance=maxf(distance,_frame_distance(wait_corner,look,frame,ht,aspect,.91,.89))
+	var eye:=look+direction*distance
+	var desired:=Transform3D(frame,eye)
+	var a:=1.0 if snap or not camera_initialized else 1.0-exp(-dt*(3.65 if not reduced_motion else 2.6))
+	camera_initialized=true
+	camera.global_transform=camera.global_transform.interpolate_with(desired,a)
+	camera.fov=lerpf(camera.fov,fov,a)
+
+func _advance(dt:float)->void:
+	dt=clampf(dt,0.0,.11)
+	clock+=dt
+	elapsed+=dt
+	motion.advance(dt,reduced_motion)
+	if cover:
+		cover_clock+=dt
+		_sync_actors(dt)
+		_update_camera(dt)
+		_update_hud()
+		if automatic and cover_clock>2.5:_start_story(false)
+		return
+	if not transition and not finished and not motion.is_busy():ready_age+=dt
+	_transition(dt)
+	_sync_actors(dt)
+	_update_camera(dt)
+	_update_cues(dt)
+	if automatic and _ready_for_input() and ready_age>1.6:_accept("auto")
+	_update_hud()
+
+func _process(dt:float)->void:
+	_advance(minf(dt,.05))
+
+
+func _primary()->void:
+	if cover:_start_story(true)
+	elif finished:_restart(0)
+	else:_accept("button")
+
+func _over_ui(p:Vector2)->bool:
+	if drawer.visible and drawer.get_global_rect().has_point(p):return true
+	for c in [primary,options,replay]:
+		if c.is_visible_in_tree() and c.get_global_rect().has_point(p):return true
+	return false
+
+func _reject(reason:String)->void:
+	rejected_count+=1
+	last_rejection=reason
+	target_feedback_until=clock+1.55
+	ready_age=0.0
+
+func _group_hit(p:Vector2)->bool:
+	var picked:int=motion.pick_cat(camera,p)
+	if picked>=0 and bool(motion.placed[picked]):return true
+	var hit=motion.ray_to_plane(camera,p,RUG_Y)
+	if hit==null:return false
+	var q:Vector3=hit
+	var rel:=Vector2(q.x,q.z)-Vector2(motion.pack_origin)
+	return rel.x>=0 and rel.y>=0 and rel.x<4.0 and rel.y<4.0
+
+func _tap(p:Vector2,source:String)->bool:
+	if cover:
+		_start_story(source not in ["capture","verify","test","auto","benchmark"])
+		return true
+	if not _ready_for_input():
+		_reject("等猫咪安稳下来")
+		return false
+	if stage<5:
+		if motion.pick_cat(camera,p)==stage:
+			# A curious pat is not permission to solve the puzzle in one click.
+			last_rejection="按住它，再拖进属于它的空位。"
+			target_feedback_until=clock+1.75
+			if cast.has_method("greet"):cast.greet(stage,reduced_motion)
+			return false
+		if not motion.can_tap(camera,p,stage):
+			_reject("拖住垫边的小猫，或轻点它要去的格子。")
+			return false
+	elif not _group_hit(p):
+		_reject("点点太阳里的小猫")
+		return false
+	return _accept(source)
+
+func _pointer_begin(id:int,p:Vector2)->bool:
+	if not is_instance_valid(camera) or _over_ui(p) or drawer.visible:return false
+	if pointer_id!=-99:
+		if id!=pointer_id:
+			if pointer_motion and stage<5:motion.begin_pointer(camera,p,id,stage)
+			motion.cancel_pointer()
+			pointer_id=-99
+			pointer_motion=false
+			_reject("一次只抱一只小猫")
+		return false
+	pointer_id=id
+	pointer_base=p
+	pointer_last=p
+	pointer_moved=0.0
+	pointer_motion=false
+	if _ready_for_input() and stage<5:
+		pointer_motion=motion.begin_pointer(camera,p,id,stage)
+	return true
+
+func _pointer_move(id:int,p:Vector2)->bool:
+	if id!=pointer_id:return false
+	pointer_moved=maxf(pointer_moved,p.distance_to(pointer_base))
+	pointer_last=p
+	if pointer_motion:
+		motion.move_pointer(camera,p,id)
+		if motion.dragging_index>=0:first_guide_dismissed=true
+		_sync_actors(0)
+	return true
+
+func _pointer_end(id:int,p:Vector2,cancel:bool,source:String)->bool:
+	if id!=pointer_id:return false
+	_pointer_move(id,p)
+	var held:=pointer_motion
+	var far:=pointer_moved
+	pointer_id=-99
+	pointer_motion=false
+	if held:
+		var result:Dictionary=motion.end_pointer(camera,p,id,cancel)
+		if result.get("action","none")=="placed":
+			_accept(source,true,true)
+		elif result.get("action","none")=="returned":
+			_reject(_placement_feedback(str(result.get("reason","")),true) if not cancel else "已松手取消。小猫回到垫边，可以重新拖。")
+		elif not cancel and far<12 and not _over_ui(p):
+			_tap(p,source)
+	else:
+		if not cancel and far<12 and not _over_ui(p):_tap(p,source)
+	if cancel or far>=12:_sync_actors(0)
+	return true
+
+func _cancel_pointer()->void:
+	if is_instance_valid(motion):motion.cancel_pointer()
+	pointer_id=-99
+	pointer_motion=false
+
+func _notification(what:int)->void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:_cancel_pointer()
+
+func _input(event:InputEvent)->void:
+	if not is_instance_valid(camera):return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_TAB and get_viewport().gui_get_focus_owner()==null:
+		options.grab_focus()
+		get_viewport().set_input_as_handled()
+		return
+	if event.device==-1:return
+	var used:=false
+	if event is InputEventScreenTouch:
+		used=_pointer_begin(event.index,event.position) if event.pressed else _pointer_end(event.index,event.position,event.canceled,"touch")
+	elif event is InputEventScreenDrag:
+		used=_pointer_move(event.index,event.position)
+	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		used=_pointer_begin(-2,event.position) if event.pressed else _pointer_end(-2,event.position,false,"mouse")
+	elif event is InputEventMouseMotion:
+		used=_pointer_move(-2,event.position)
+	if used:get_viewport().set_input_as_handled()
+
+func _unhandled_key_input(event:InputEvent)->void:
+	if not event is InputEventKey or not event.pressed:return
+	if drawer.visible:
+		if event.keycode==KEY_ESCAPE and not event.echo:_show_options(false)
+		return
+	match event.keycode:
+		KEY_SPACE,KEY_ENTER,KEY_KP_ENTER:
+			if event.echo:return
+			if cover:_start_story(true)
+			elif finished:_restart(0)
+			else:_accept("keyboard")
+		KEY_R:
+			if event.echo:return
+			_restart(0)
+		KEY_M:
+			if event.echo:return
+			mute_switch.button_pressed=not mute_switch.button_pressed
+		_:return
+	get_viewport().set_input_as_handled()
+
+func _make_cues()->void:
+	var mesh:=ArrayMesh.new()
+	var verts:=PackedVector3Array()
+	for i in range(36):
+		var a:=TAU*float(i)/36.0
+		var b:=TAU*float(i+1)/36.0
+		var p:=Vector3(pow(sin(a),3),(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))/17.0,0)
+		var q:=Vector3(pow(sin(b),3),(13*cos(b)-5*cos(2*b)-2*cos(3*b)-cos(4*b))/17.0,0)
+		verts.append(Vector3.ZERO);verts.append(p);verts.append(q)
+	var arrays:Array=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=verts
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	cue_mesh=mesh
+	cue_material=StandardMaterial3D.new()
+	cue_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	cue_material.cull_mode=BaseMaterial3D.CULL_DISABLED
+	cue_material.albedo_color=Color("#df726f")
+	for i in range(5):
+		var node:=MeshInstance3D.new()
+		node.mesh=cue_mesh
+		node.material_override=cue_material
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visible=false
+		add_child(node)
+		cue_nodes.append(node)
+
+func _burst(at:Vector3)->void:
+	cue_origin=at
+	cue_clock=0.0
+
+func _update_cues(dt:float)->void:
+	if cue_clock<0:return
+	cue_clock+=dt
+	for i in range(cue_nodes.size()):
+		var n:=cue_nodes[i]
+		var u:=clampf((cue_clock-i*.085)/1.4,0.0,1.0)
+		n.visible=cue_clock>i*.085 and u<1
+		if n.visible:
+			var a:=float(i)*TAU/5.0+.4
+			var offset:=Vector3(cos(a),0,sin(a))*(.35 if reduced_motion else .28+.35*u)
+			offset.y=.1 if reduced_motion else .10+u*.35
+			var k:=.14*(1.0-_ease(maxf(0,u-.68)/.32))
+			n.global_transform=Transform3D(camera.global_basis.orthonormalized().scaled(Vector3.ONE*k),cue_origin+offset)
+	if cue_clock>1.9:cue_clock=-1.0
+
+func _noise_stream(kind:int)->AudioStreamWAV:
+	# Original non-melodic room air and a soft contact. No imported score.
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=81292+kind*345
+	var rate:=22050
+	var duration:=2.20 if kind==0 else .23
+	var n:=int(duration*rate)
+	var bytes:=PackedByteArray()
+	bytes.resize(n*2)
+	var low:=0.0
+	var mid:=0.0
+	for i in range(n):
+		var t:=float(i)/rate
+		var v:=rng.randf_range(-1,1)
+		low=lerpf(low,v,.013)
+		mid=lerpf(mid,v,.19)
+		var out:=0.0
+		if kind==0:
+			out=(low*.52+mid*.07)*pow(sin(PI*float(i)/float(n-1)),.5)*.62
+		else:
+			out=(low*.64+mid*.22)*exp(-t*16.0)*minf(t*90,1.0)*.65
+		bytes.encode_s16(i*2,int(clampf(out,-1,1)*32760))
+	var stream:=AudioStreamWAV.new()
+	stream.format=AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate=rate
+	stream.data=bytes
+	if kind==0:
+		stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
+		stream.loop_end=n
+	return stream
+
+func _begin_audio()->void:
+	if audio_started:return
+	audio_started=true
+	if not mute_switch.button_pressed:hum.play()
+
+func _set_mute(v:bool)->void:
+	if v:
+		hum.stop()
+		voice.stop()
+	elif audio_started:hum.play()
+
+func _style(bg:Color,border:Color,r:int=10)->StyleBoxFlat:
+	var b:=StyleBoxFlat.new()
+	b.bg_color=bg
+	b.border_color=border
+	b.set_border_width_all(1)
+	b.set_corner_radius_all(r)
+	b.content_margin_left=14
+	b.content_margin_right=14
+	b.content_margin_top=7
+	b.content_margin_bottom=7
+	return b
+
+func _label(content:String,px:int,color:Color=Color("#512d24"))->Label:
+	var l:=Label.new()
+	l.text=content
+	l.add_theme_font_size_override("font_size",px)
+	l.add_theme_color_override("font_color",color)
+	l.add_theme_color_override("font_outline_color",Color(.99,.90,.74,.82))
+	l.add_theme_constant_override("outline_size",3)
+	l.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	return l
+
+func _button(content:String,bright:bool=false)->Button:
+	var b:=Button.new()
+	b.text=content
+	b.focus_mode=Control.FOCUS_ALL
+	b.custom_minimum_size=Vector2(92,44)
+	var ink:=Color("#fff5df") if bright else Color("#603a2b")
+	b.add_theme_stylebox_override("normal",_style(Color("#b05b43") if bright else Color(.99,.90,.75,.94),Color("#8a4836")))
+	b.add_theme_stylebox_override("hover",_style(Color("#c26a4b") if bright else Color("#fff0cf"),Color("#a05f43")))
+	b.add_theme_stylebox_override("pressed",_style(Color("#934631") if bright else Color("#ead1a9"),Color("#a05f43")))
+	var focus:=_style(Color.TRANSPARENT,Color("#7e4e37"))
+	focus.set_border_width_all(3)
+	b.add_theme_stylebox_override("focus",focus)
+	for k in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:b.add_theme_color_override(k,ink)
+	return b
+
+func _paper_card()->Panel:
+	var p:=Panel.new()
+	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var s:=_style(Color("#faf0dbed"),Color("#c3a78bc8"),10)
+	s.shadow_color=Color(.19,.10,.07,.12)
+	s.shadow_size=2
+	s.shadow_offset=Vector2(0,2)
+	p.add_theme_stylebox_override("panel",s)
+	return p
+
+func _ink_on_paper(lbl:Label)->void:
+	lbl.add_theme_constant_override("outline_size",0)
+	lbl.add_theme_color_override("font_shadow_color",Color.TRANSPARENT)
+
+func _build_hud()->void:
+	var layer:=CanvasLayer.new()
+	add_child(layer)
+	overlay=Control.new()
+	layer.add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var default_theme:=Theme.new()
+	var font:=SystemFont.new()
+	font.font_names=PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","SimHei","Arial"])
+	var serif:=SystemFont.new()
+	serif.font_names=PackedStringArray(["KaiTi","STKaiti","SimSun","Microsoft YaHei UI"])
+	default_theme.default_font=font
+	default_theme.default_font_size=15
+	overlay.theme=default_theme
+	title=_label("小猫挤一挤",52,Color("#673824"))
+	title.add_theme_font_override("font",serif)
+	overlay.add_child(title)
+	title_sub=_label("谁 都 想 睡 在 太 阳 底 下",20,Color("#86503b"))
+	overlay.add_child(title_sub)
+	status_card=_paper_card()
+	overlay.add_child(status_card)
+	status=_label("",15,Color("#4b3027"))
+	_ink_on_paper(status)
+	overlay.add_child(status)
+	meter=ProgressBar.new()
+	meter.min_value=0
+	meter.max_value=16.0
+	meter.show_percentage=false
+	for key in ["background","fill"]:
+		var bar:=_style(Color(.53,.31,.22,.24) if key=="background" else Color("#a85239"),Color.TRANSPARENT,2)
+		bar.content_margin_top=0
+		bar.content_margin_bottom=0
+		meter.add_theme_stylebox_override(key,bar)
+	meter.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(meter)
+	story_card=_paper_card()
+	overlay.add_child(story_card)
+	story_box=VBoxContainer.new()
+	story_box.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	story_box.add_theme_constant_override("separation",6)
+	overlay.add_child(story_box)
+	heading=_label("",27,Color("#632f29"))
+	heading.add_theme_font_override("font",serif)
+	_ink_on_paper(heading)
+	heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	story_box.add_child(heading)
+	caption=_label("",16,Color("#513027"))
+	_ink_on_paper(caption)
+	caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	story_box.add_child(caption)
+	action_box=VBoxContainer.new()
+	action_box.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	action_box.add_theme_constant_override("separation",5)
+	overlay.add_child(action_box)
+	help=_label("拖到发光格 · 轻点辅助",13,Color("#6a4336"))
+	help.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	action_box.add_child(help)
+	primary=_button("开始午后",true)
+	primary.custom_minimum_size.x=168
+	action_box.add_child(primary)
+	primary.pressed.connect(_primary)
+	replay=_button("再睡一遍",true)
+	action_box.add_child(replay)
+	replay.pressed.connect(func():_restart(0))
+	options=_button("选项",false)
+	overlay.add_child(options)
+	options.pressed.connect(func():_show_options(not drawer.visible))
+	drawer=PanelContainer.new()
+	drawer.add_theme_stylebox_override("panel",_style(Color(.99,.92,.80,.97),Color("#ae7859")))
+	drawer.visible=false
+	overlay.add_child(drawer)
+	var stack:=VBoxContainer.new()
+	stack.add_theme_constant_override("separation",8)
+	drawer.add_child(stack)
+	stack.add_child(_label("午 后 小 日 记",15,Color("#774634")))
+	chapter_menu=OptionButton.new()
+	for s in ["01 小黑猫","02 三花猫","03 小白猫","04 灰猫与橘猫","05 太阳挪一挪","06 午安"]:
+		chapter_menu.add_item(s)
+	chapter_menu.custom_minimum_size=Vector2(153,40)
+	stack.add_child(chapter_menu)
+	chapter_menu.item_selected.connect(func(i:int):_restart(CHAPTERS[i]);_show_options(false))
+	motion_switch=CheckButton.new()
+	motion_switch.text="轻动效"
+	motion_switch.custom_minimum_size=Vector2(153,38)
+	stack.add_child(motion_switch)
+	motion_switch.toggled.connect(func(v:bool):reduced_motion=v)
+	font_menu=OptionButton.new()
+	for label in ["字号：标准","字号：大字","字号：特大"]:font_menu.add_item(label)
+	font_menu.custom_minimum_size=Vector2(153,36)
+	stack.add_child(font_menu)
+	font_menu.item_selected.connect(func(i:int):_set_text_mode(i))
+	mute_switch=CheckButton.new()
+	mute_switch.text="静音"
+	mute_switch.custom_minimum_size=Vector2(153,38)
+	stack.add_child(mute_switch)
+	mute_switch.toggled.connect(_set_mute)
+	for check in [motion_switch,mute_switch]:
+		check.add_theme_color_override("font_color",Color("#623a2b"))
+		check.add_theme_color_override("font_hover_color",Color("#623a2b"))
+	var restart_menu:=_button("从头再来")
+	stack.add_child(restart_menu)
+	var assist:=_button("辅助安置 · 空格")
+	stack.add_child(assist)
+	assist.pressed.connect(func():_show_options(false);_primary())
+	restart_menu.pressed.connect(func():_restart(0);_show_options(false))
+	guide=DragGuide.new()
+	guide.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(guide)
+	guide.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	marker=Marker.new()
+	marker.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(marker)
+	hum=AudioStreamPlayer.new()
+	voice=AudioStreamPlayer.new()
+	add_child(hum)
+	add_child(voice)
+	hum.stream=_noise_stream(0)
+	voice.stream=_noise_stream(1)
+	hum.volume_db=-34
+	voice.volume_db=-21
+	overlay.resized.connect(_layout_hud)
+	_layout_hud()
+
+func _show_options(v:bool)->void:
+	_cancel_pointer()
+	drawer.visible=v
+	options.text="收起" if v else "选项"
+	if v:chapter_menu.grab_focus()
+	else:options.grab_focus()
+	_update_hud()
+
+func _set_text_mode(i:int)->void:
+	text_mode=clampi(i,0,2)
+	paper_key=""
+	_layout_hud()
+	_update_hud()
+
+func _settle_counter_layout()->void:
+	# Godot reshapes the previous font on a deferred layout pass. Without
+	# this second contraction a large→standard switch can retain the old
+	# Control width even though the glyphs already use the correct size.
+	if is_instance_valid(status):status.reset_size()
+
+func _counter_text()->String:
+	var split:="\n" if status_stacked else "    "
+	return "已安置猫  %d/5%s已填格  %d/16"%[_placed_cats(),split,_count_cells(motion.occupancy)]
+
+func _fit_paper()->void:
+	if cover or not is_instance_valid(story_card):return
+	var sig:=str(paper_width)+"/"+str(text_mode)+"/"+heading.text+"/"+caption.text
+	if sig!=paper_key:
+		paper_key=sig
+		var w:=maxf(32,paper_width-28)
+		var hf:Font=heading.get_theme_font("font")
+		var cf:Font=caption.get_theme_font("font")
+		var hs:int=heading.get_theme_font_size("font_size")
+		var cs:int=caption.get_theme_font_size("font_size")
+		var hh:=hf.get_multiline_string_size(heading.text,HORIZONTAL_ALIGNMENT_LEFT,w,hs).y
+		var ch:=cf.get_multiline_string_size(caption.text,HORIZONTAL_ALIGNMENT_LEFT,w,cs).y
+		paper_height=maxf(57.0,ceilf(hh+ch+25.0))
+		story_card.size=Vector2(paper_width,paper_height)
+		story_box.size=Vector2(w,paper_height-14)
+	var sz:=overlay.size
+	# Keep the explicit one-key alternate out of the kitten's reachable
+	# corner on compact landscape. The player can always grasp the actual cat.
+	var action_default:=Vector2(sz.x-paper_pad-174.,sz.y-84.)
+	var action_goal:=action_default
+	if paper_compact and stage<7 and not transition and pointer_id==-99 and not camera.is_position_behind(_target()):
+		var goal_px:=camera.unproject_position(_target())
+		if Rect2(action_default,Vector2(174,64)).grow(8.).has_point(goal_px):
+			action_goal.y=options.position.y+options.size.y+10.
+	if pointer_id==-99:action_box.position=action_goal
+	var top:=maxf(status_card.position.y+status_card.size.y+9,options.position.y+options.size.y+9)
+	var low:=sz.y-paper_height-(88.0 if paper_narrow else 15.0)
+	var preferred:=Vector2(paper_pad,top if paper_narrow else low)
+	var other:=Vector2(paper_pad,low if paper_narrow else top)
+	# In the small landscape/portrait window a waiting cat can be just
+	# underneath one of the old fixed prose positions. Choose the opposite
+	# anchor only when a genuine goal would be hidden. Freeze choice in drag.
+	if stage<7 and not transition and pointer_id==-99 and not camera.is_position_behind(_target()):
+		var hit:=camera.unproject_position(_target())
+		if Rect2(preferred,Vector2(paper_width,paper_height)).grow(9).has_point(hit) and not Rect2(other,Vector2(paper_width,paper_height)).grow(9).has_point(hit):
+			preferred=other
+	elif pointer_id!=-99:
+		preferred=story_card.position
+	story_card.position=preferred
+	story_box.position=preferred+Vector2(14,8)
+
+func _layout_hud()->void:
+	if not is_instance_valid(overlay):return
+	var sz:=overlay.size
+	if sz.x<1:sz=get_viewport().get_visible_rect().size
+	var narrow:=sz.x<sz.y
+	var pad:=18.0 if narrow else 34.0
+	title.position=Vector2(pad,sz.y-240 if narrow else sz.y-155)
+	title.add_theme_font_size_override("font_size",47 if narrow else 62)
+	title_sub.position=Vector2(pad,sz.y-167 if narrow else sz.y-68)
+	title_sub.add_theme_font_size_override("font_size",14 if narrow else 18)
+	var compact:=sz.y<470.0
+	if compact:pad=14.
+	var opt_w:=76.0 if narrow or compact else 92.0
+	options.custom_minimum_size.x=opt_w
+	options.size=Vector2(opt_w,44)
+	options.position=Vector2(sz.x-pad-opt_w,16)
+	var scale_font:float=FONT_SCALES[text_mode]
+	var stat_font:=roundi((13.0 if sz.x<420.0 else 15.0)*scale_font)
+	status.add_theme_font_size_override("font_size",stat_font)
+	var sf:Font=status.get_theme_font("font")
+	var available:=maxf(112.0,sz.x-2*pad-opt_w-12.0)
+	var single_w:=ceilf(sf.get_string_size("已安置猫  5/5    已填格  16/16",HORIZONTAL_ALIGNMENT_LEFT,-1,stat_font).x)+26.0
+	status_stacked=single_w>available
+	status.text=_counter_text()
+	status.reset_size()
+	var stw:=minf(available,ceilf(sf.get_string_size("已填格  16/16",HORIZONTAL_ALIGNMENT_LEFT,-1,stat_font).x)+29.) if status_stacked else single_w
+	var sth:=ceilf(sf.get_height(stat_font))*(2.0 if status_stacked else 1.0)+(21.0 if status_stacked else 20.0)
+	status_card.position=Vector2(pad,15)
+	status_card.size=Vector2(stw,sth)
+	status.position=status_card.position+Vector2(12,4)
+	call_deferred("_settle_counter_layout")
+	meter.position=status_card.position+Vector2(12,sth-8.0)
+	meter.size=Vector2(stw-24,3)
+	paper_pad=pad
+	paper_compact=compact
+	paper_narrow=narrow
+	paper_width=minf(sz.x-pad*2,292.0) if narrow else (minf(232.,sz.x*.36) if compact else clampf(sz.x*.24,235.,290.))
+	story_box.add_theme_constant_override("separation",1)
+	heading.add_theme_font_size_override("font_size",roundi((20.0 if compact else (21.0 if narrow else 24.0))*scale_font))
+	caption.add_theme_font_size_override("font_size",roundi((14.0 if compact else (15.0 if narrow else 16.0))*scale_font))
+	paper_key=""
+	drawer.position=Vector2(sz.x-pad-maxf(185.0,drawer.size.x),maxf(4.,minf(70.,sz.y-drawer.get_combined_minimum_size().y-6.)))
+	action_box.position=Vector2(sz.x-pad-174,sz.y-84)
+	action_box.size=Vector2(174,64)
+	_fit_paper()
+
+func _count_cells(mask:int)->int:
+	var n:=0
+	for i in range(16):
+		if (mask&(1<<i))!=0:n+=1
+	return n
+
+func _placed_cats()->int:
+	var n:=0
+	for placed in motion.placed:n+=int(bool(placed))
+	return n
+
+func _placement_feedback(reason:String,after_return:bool=false)->String:
+	match reason:
+		"ok":return "落点对了。松手后，小猫会躺进亮格。"
+		"out-of-board":return "有一部分还在毯外，把整只猫移进亮格。"
+		"occupied-conflict":return "这里有别的猫了，移到还空着的亮格。"
+		"wrong-shape-home":return "这个形状放不下，找同轮廓的亮格。"
+		"off-grid-center":return "再挪一点，让小猫和格线对齐。"
+		"multi-pointer":return "一次只抱一只小猫。"
+		"pointer-cancel":return "已取消，可以重新拖。"
+	return "小猫回到垫边，重新拖到同形的亮格。" if after_return else "沿亮格移动，整只猫都要在里面。"
+
+func _update_first_guide(ready:bool)->void:
+	var age:=ready_age-1.10
+	var show:bool=ready and stage==0 and not first_guide_dismissed and pointer_id==-99 and not drawer.visible and age>=0.0 and age<4.0
+	guide.visible=show
+	if not show:return
+	var mask:int=motion.goal_mask(0)
+	var center:=Vector3.ZERO
+	var count:=0
+	for i in range(16):
+		if (mask & (1<<i))!=0:
+			center+=props.cell_anchors[i].global_position
+			count+=1
+	if count==0:
+		guide.visible=false
+		return
+	center/=float(count)
+	guide.from_point=camera.unproject_position(_target())
+	guide.to_point=camera.unproject_position(center)
+	guide.gentle=reduced_motion
+	guide.age=age
+	guide.opacity=.86 if reduced_motion else .82*minf(1.,age/.28)*clampf((4.0-age)/.5,0.,1.)
+	guide.queue_redraw()
+
+func _group_cue(center:Vector2)->PackedVector2Array:
+	# Native shapes all remain in the physical 4x4 cells and at most .703m
+	# above the rug. Project the actual translated pack volume with a small
+	# generous envelope, so the decorative strokes cannot overlap any cats.
+	var origin:Vector2=motion.pack_origin
+	var mn:=Vector2(INF,INF)
+	var mx:=Vector2(-INF,-INF)
+	for x in [-.10,4.10]:
+		for z in [-.10,4.10]:
+			for y in [.05,.81]:
+				var p:=camera.unproject_position(Vector3(origin.x+x,y,origin.y+z))
+				mn=mn.min(p)
+				mx=mx.max(p)
+	var safe:=Rect2(mn,mx-mn).grow(6.0)
+	return PackedVector2Array([safe.position-center,Vector2(safe.end.x,safe.position.y)-center,safe.end-center,Vector2(safe.position.x,safe.end.y)-center])
+
+func _update_hud()->void:
+	if not is_instance_valid(overlay):return
+	var dragging:bool=motion.dragging_index>=0
+	var ready:=_ready_for_input() and not dragging
+	title.visible=cover
+	title_sub.visible=cover
+	var wants_paper:bool=not cover and (finished or stage>=5 or (motion.feedback_phase=="returning") or clock<target_feedback_until or (not dragging and not transition and (ready_age<4.5 or ready_age>8.)))
+	story_box.visible=wants_paper
+	status.visible=not cover
+	status_card.visible=not cover
+	story_card.visible=wants_paper
+	meter.visible=not cover
+	primary.visible=(cover or (ready and stage>=5)) and not drawer.visible
+	replay.visible=finished and not cover and not drawer.visible
+	help.visible=(cover or finished) and not drawer.visible
+	primary.text="开始午后" if cover else ("辅助安置 · 空格" if stage<5 else ACTIONS[mini(stage,6)])
+	help.text="点画面 · 空格" if cover else "也可按 R 重来"
+	if not cover:
+		var count_copy:=_counter_text()
+		if status.text!=count_copy:
+			status.text=count_copy
+			status.reset_size()
+		meter.value=_count_cells(motion.occupancy)
+		chapter_menu.select(0 if stage==0 else (1 if stage==1 else (2 if stage==2 else (3 if stage<=4 else (4 if stage==5 else 5)))))
+		if intro:
+			heading.text="今天的太阳"
+			caption.text="午后，天窗漏下一块暖暖的太阳。猫咪们都来了。"
+		elif motion.feedback_phase=="returning" and stage<5:
+			heading.text="回垫边歇一下"
+			caption.text="这里放不下。回到原处，就可以再抓。"
+		elif dragging and stage<5:
+			var valid:bool=motion.preview_state==1
+			heading.text="可以松手了" if valid else "移动中的"+["小黑猫","三花猫","小白猫","灰猫","小橘猫"][stage]
+			var reason:String=str(motion.feedback_reason) if has_r4_reasons else ""
+			caption.text=_placement_feedback("ok" if valid else reason)
+		elif clock<target_feedback_until and stage<5 and not transition:
+			heading.text=NAMES[stage]
+			caption.text=last_rejection
+		elif transition:
+			if stage==5 and substep>=1:
+				heading.text="太阳慢慢挪呀挪"
+				caption.text="光斑慢慢走了，猫咪们还躺在原来的地方。"
+			elif stage==7:
+				heading.text="轻轻说声午安"
+				caption.text=SHOTS[6]
+			else:
+				heading.text=NAMES[maxi(0,stage-1)]
+				caption.text=SHOTS[maxi(0,stage-1)]
+		else:
+			heading.text=["长条光斑","给三花留个拐角","一团暖光","花尾绕个弯","刚好一格","太阳挪走啦","给它们道声午安","午安，小猫"][stage]
+			caption.text=["把小黑猫抱到窗边。","伸个懒腰，也能晒到爪。","小白已经困了。","这块空位像一条弯尾巴。","轮到最小的一只。",LINES[5],LINES[6],LINES[7]][stage]
+	_fit_paper()
+	_update_first_guide(ready)
+	# A cat is the focus, not a permanent ring. Show extra directional help
+	# only when requested/idle, retain the clear target for group actions.
+	var visible_target:=ready and (stage>=5 or ready_age>8.0 or clock<target_feedback_until) and not drawer.visible and not camera.is_position_behind(_target())
+	marker.group_corners=PackedVector2Array()
+	if visible_target:
+		var pix:=camera.unproject_position(_target())
+		visible_target=get_viewport().get_visible_rect().grow(-24).has_point(pix)
+		if visible_target:
+			marker.position=pix
+			if stage>=5:marker.group_corners=_group_cue(pix)
+	marker.active=visible_target
+	marker.radius=29.0
+	marker.pulse=0.0 if reduced_motion else sin(clock*2.2)
+	marker.emphasis=clock<target_feedback_until
+	marker.queue_redraw()
+
+
+func _check(ok:bool,label:String)->void:
+	if not ok:test_failures.append(label)
+	print(("PASS " if ok else "FAIL ")+label)
+
+func _run_to(condition:Callable,max_seconds:float=30)->bool:
+	for i in range(int(60*max_seconds)):
+		if condition.call():return true
+		_advance(1.0/60.0)
+	return condition.call()
+
+func _settle(seconds:float=.95)->void:
+	for i in range(int(60*seconds)):_advance(1.0/60.0)
+
+func _visible_goal()->bool:
+	if stage>=7:return false
+	if camera.is_position_behind(_target()):return false
+	var px:=camera.unproject_position(_target())
+	return get_viewport().get_visible_rect().grow(-23).has_point(px) and not _over_ui(px)
+
+func _drag_start(index:int,root_world:Vector3,source:String="verify")->Vector2:
+	var p:=camera.unproject_position(cast.targets[index].global_position)
+	_pointer_begin(-2,p)
+	var dest:Vector2=motion.drag_target_pixel(camera,index,root_world)
+	_pointer_move(-2,dest)
+	_settle(.58)
+	return dest
+
+func _verify()->void:
+	automatic=false
+	_restart(0)
+	_check(_run_to(func():return _ready_for_input()),"intro and actual entrance complete")
+	_settle(.5)
+	_check(stage==0 and motion.occupancy==0 and accepted_count==0 and _goal_id()=="black","initial board is genuinely empty")
+	_settle(1.10)
+	_check(cast.has_method("r8_probe"),"R8 art adapter supplies five individual loaded meshes")
+	if cast.has_method("r8_probe"):
+		for cat_index in range(5):
+			var probe:Dictionary=cast.r8_probe(cat_index)
+			var asset:String="res://assets/r8-cats/"+IDS[cat_index]+".glb"
+			_check(probe.get("id","")==IDS[cat_index] and int(probe.get("actual_mesh_count",0))>0 and probe.get("source_sha256","")==FileAccess.get_sha256(asset),"real approved R04 model for "+IDS[cat_index])
+	var visual_samples:=pose_evaluations
+	for duplicate_notification in range(8):_sync_actors(0.0)
+	_check(pose_evaluations==visual_samples,"R5b input notifications without elapsed time never add spring or pose steps")
+	_advance(1.0/60.0)
+	_check(pose_evaluations==visual_samples+1,"R5b one elapsed game tick advances the output pose exactly once")
+	_check(guide.visible and guide.from_point.distance_to(guide.to_point)>60.0 and motion.occupancy==0,"R4 noninteractive first-use guide to actual target cells")
+	_check(status_card.visible and story_card.visible and status_card.mouse_filter==Control.MOUSE_FILTER_IGNORE and story_card.mouse_filter==Control.MOUSE_FILTER_IGNORE,"R8 concise first-use cue is legible and does not intercept dragging")
+	# Real projected press and preserved grab offset, wrong shape in free board.
+	var p:=_drag_start(stage,motion.home(stage)+Vector3(-1,0,0))
+	_check(motion.dragging_index==0 and motion.preview_state==2,"actual black lift and invalid footprint preview")
+	var coat:Dictionary=grip_feedback.probe()
+	_check(coat.active==0 and coat.assigned[0]==coat.counts[0] and coat.counts[0]>0 and coat.others_original,"R5c wrong target marks the actual first cat mesh set only")
+	var writes_before:int=coat.binding_writes
+	for repeated_event in range(5):_sync_actors(0.0)
+	_check(grip_feedback.probe().binding_writes==writes_before,"R5c duplicate updates never rebind the same feedback materials")
+	_pointer_end(-2,p,false,"verify")
+	_check(stage==0 and motion.occupancy==0 and accepted_count==0,"wrong free column returns and never advances")
+	_check(_run_to(func():return _ready_for_input(),5),"wrong drop returns to wait")
+	# A release at a valid home is still invalid if the input was cancelled.
+	p=_drag_start(0,motion.home(0))
+	_check(motion.dragging_index==0 and motion.preview_state==1,"valid footprint preview before cancellation")
+	_check(grip_feedback.probe().active==-1 and grip_feedback.probe().others_original,"R5c legal destination restores every original surface overlay before release")
+	_pointer_end(-2,p,true,"verify")
+	_check(stage==0 and motion.occupancy==0,"valid-position pointer cancel never commits")
+	_check(grip_feedback.probe().active==-1 and grip_feedback.probe().others_original,"R5c cancellation is visually and logically clean")
+	_check(_run_to(func():return _ready_for_input(),5),"canceled cat returns")
+	var counts:=[4,8,12,15,16]
+	for i in range(5):
+		_check(stage==i and _ready_for_input() and _goal_id()==IDS[i],"goal "+IDS[i])
+		_settle(.45)
+		_check(_visible_goal(),"world projected actual target "+IDS[i])
+		if i==2:
+			var occupied:Vector3=motion.world_home(i,motion.pack_origin)+Vector3(1,0,-2)
+			var bad:Dictionary=motion.candidate(i,occupied)
+			_check(not bad.valid and not motion.commit(i,occupied,"verify"),"wrong overlapping footprint rejected without placement")
+			_check(_count_cells(motion.occupancy)==counts[i-1],"occupied cells unchanged after rejection")
+		if i in [0,2,3]:
+			p=_drag_start(i,motion.home(i))
+			_check(motion.dragging_index==i and motion.preview_state==1,"real correct drag shape "+IDS[i])
+			_pointer_end(-2,p,false,"verify")
+			_check(stage==i+1,"actual drag committed "+IDS[i])
+		elif i==1:
+			var mask:int=motion.goal_mask(i)
+			var cell:=-1
+			for j in range(16):
+				if mask&(1<<j):cell=j;break
+			var ghost:Vector3=props.cell_anchors[cell].global_position
+			_check(_tap(camera.unproject_position(ghost),"verify"),"actual plane ghost click")
+		else:
+			_check(_accept("verify"),"keyboard/button uses same exact occupancy commit")
+		_check(not _accept("verify"),"transition rejects duplicate input")
+		_check(_count_cells(motion.occupancy)==counts[i],"exact unique occupied count after "+IDS[i])
+		_update_hud()
+		_check(status.text.contains("已安置猫  %d/5"%[i+1]) and status.text.contains("已填格  %d/16"%counts[i]),"R4 labeled counters grounded in board state "+IDS[i])
+		_check(_run_to(func():return _ready_for_input() or finished,30),"continuous placement and next entrance "+IDS[i])
+	_check(motion.occupancy==65535 and motion.placement_log.size()==5,"five genuine placements tile 16/16 uniquely")
+	var masks_good:=true
+	var masks:=0
+	for ev in motion.placement_log:
+		masks_good=masks_good and (masks&int(ev.mask))==0
+		masks|=int(ev.mask)
+	_check(masks_good and masks==65535,"actual placement log has no duplicate cells")
+	_check(stage==5 and motion.grid_origin.distance_to(GRID+SHIFT)<.001 and motion.pack_origin.distance_to(GRID)<.001,"sun physically moved but cats still on old pack")
+	_check(_tap(camera.unproject_position(_group_target()),"verify"),"actual shared pack click")
+	_check(_run_to(func():return _ready_for_input(),10),"all five cats really moved")
+	_check(stage==6 and motion.pack_origin.distance_to(GRID+SHIFT)<.001,"all cats moved as one pack exactly .5,.9")
+	var fit:=true
+	for i in range(5):
+		fit=fit and cast.cats[i].global_position.distance_to(motion.home(i))<.006
+	_check(fit,"shifted cats occupy actual shifted positions")
+	_check(_tap(camera.unproject_position(_group_target()),"verify"),"actual pet target")
+	_check(_run_to(func():return finished,12),"sequential sleep and ending")
+	_check(motion.asleep==PackedByteArray([1,1,1,1,1]) and motion.sleep_done,"all five actual sleep flags")
+	_check(accepted_count==7 and synthetic_count==7 and human_count==0 and dragged_count==3,"seven goals including three real synthetic drags; not human proof")
+	for at in CHAPTERS:
+		_restart(at)
+		_check(_run_to(func():return _ready_for_input(),20) and stage==at,"chapter start "+str(at))
+		for i in range(at,7):
+			_check(_accept("verify"),"chapter actual target "+str(at)+":"+str(i))
+			_check(_run_to(func():return _ready_for_input() or finished,30),"chapter settles "+str(i))
+		_check(finished and accepted_count==7-at and motion.occupancy==65535,"chapter complete "+str(at))
+	_restart(0)
+	_check(stage==0 and motion.occupancy==0 and motion.asleep==PackedByteArray([0,0,0,0,0]) and motion.grid_origin.distance_to(GRID)<.001 and accepted_count==0,"replay resets full board, sun, eyes and counts")
+	print("VERIFICATION ","PASS" if test_failures.is_empty() else "FAIL"," failures=",test_failures)
+	get_tree().quit(0 if test_failures.is_empty() else 1)
+
+func _save_capture(name:String)->void:
+	for i in range(3):
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+	var img:=get_viewport().get_texture().get_image()
+	var result:=img.save_png("res://qa/"+name+".png")
+	print("CAPTURE ",name," result=",result," stage=",stage," mask=",motion.occupancy," action=",motion.moving_index," dragging=",motion.dragging_index," ready=",_ready_for_input())
+
+func _capture()->void:
+	automatic=false
+	_restart(0,true)
+	_begin_cover()
+	_settle(1.8)
+	await _save_capture("00-cover")
+	_start_story(false)
+	if not _run_to(func():return _ready_for_input(),20):get_tree().quit(1);return
+	var names:=["01-black","02-calico","03-snow","04-tabby","05-kit","06-shift","07-pet"]
+	for i in range(7):
+		if not _ready_for_input() or stage!=i:
+			print("CAPTURE_FAIL stage=",stage," expected=",i);get_tree().quit(1);return
+		_settle(.55)
+		await _save_capture(names[i])
+		if i==0:
+			var p:=_drag_start(0,motion.home(0)+Vector3(-1,0,0),"capture")
+			_pointer_end(-2,p,false,"capture")
+			# The original 01b is the settled return, not an airborne instant.
+			if not _run_to(func():return _ready_for_input(),5):get_tree().quit(1);return
+			_settle(.30)
+			await _save_capture("01b-wrong-return")
+			# Same-state evidence: hold a real cat partway toward its proper
+			# home, separately from the deliberately invalid release.
+			var start_pixel:=camera.unproject_position(cast.targets[0].global_position)
+			_pointer_begin(-2,start_pixel)
+			var halfway:Vector3=motion.wait_at(0).lerp(motion.home(0),.56)
+			p=motion.drag_target_pixel(camera,0,halfway)
+			_pointer_move(-2,p)
+			_settle(.58)
+			await _save_capture("01a-drag")
+			p=motion.drag_target_pixel(camera,0,motion.home(0))
+			_pointer_move(-2,p)
+			_settle(.45)
+			_pointer_end(-2,p,false,"capture")
+		elif i==2 or i==3:
+			var p:=_drag_start(i,motion.home(i),"capture")
+			_pointer_end(-2,p,false,"capture")
+		else:
+			_accept("capture")
+		if i==4:
+			_run_to(func():return not motion.is_busy() and motion.occupancy==65535,5)
+			_settle(.10)
+			await _save_capture("05a-full")
+		elif i==5:
+			_settle(.47)
+			await _save_capture("06a-shuffling")
+		elif i==6:
+			_run_to(func():return motion.sleep_done,8)
+			_settle(.25)
+			await _save_capture("07a-asleep")
+		if not _run_to(func():return _ready_for_input() or finished,30):
+			print("CAPTURE_FAIL transition ",i);get_tree().quit(1);return
+	await _save_capture("08-ending")
+	print("CAPTURE COMPLETE accepted=",accepted_count," mask=",motion.occupancy," drag=",dragged_count," asleep=",motion.asleep," human=",human_count," synthetic=",synthetic_count)
+	get_tree().quit(0 if finished and accepted_count==7 and motion.occupancy==65535 and motion.sleep_done else 1)
+

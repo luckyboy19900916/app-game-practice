@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>晚风到岸 · 手拉渡程</title>
+<!--
+MIT License
+
+Copyright (c) 2026 Interesting Demos Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+Third-party vendored notices:
+- demos/saltmarsh-papercraft/vendor/three.module.js: Three.js r160 (MIT License),
+  full license preserved in demos/saltmarsh-papercraft/vendor/LICENSE.
+- All other source code, raster artwork, synthetic .splat geometry, and procedural
+  Web Audio soundscapes in this repository are 100% original MIT-licensed works.
+
+Local Canvas2D adaptation. X @philipcdavis is motion inspiration only, not the compared implementation. New vector graphics are original.
+-->
+<style>*{box-sizing:border-box}
+:root{--ink:#182d28;--muted:#53675f;--line:#d2dbd3;--lime:#d4f497;--paper:#fffef9}
+body{margin:0;color:var(--ink);background:#f1f3ed;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1370px;margin:auto;padding:8px}
+.controls,.links{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.controls{justify-content:space-between;min-height:42px;margin-bottom:8px}
+button{font:inherit;font-size:14px;font-weight:600;background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 14px;text-decoration:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:#6b9086}
+.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #e59340;outline-offset:3px}
+h1,p{margin:0}
+h1{font:700 19px/1.35 Georgia,"Songti SC",serif}
+.grid.portrait{display:block;margin:auto;max-width:1440px}
+section{min-width:0}
+.play{margin:auto;width:100%;border-radius:14px;overflow:hidden;box-shadow:0 7px 24px #15372b12;border:1px solid #23352e24;position:relative;background:var(--paper);max-width:min(420px,calc((100dvh - 77px)*var(--ratio,.533)))}
+.play:focus-within{box-shadow:0 0 0 3px #e59340}
+canvas{display:block;touch-action:none;width:100%;cursor:pointer;outline:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+.how,.keys{display:none}
+@media(max-width:370px){h1{font-size:16px}}
+</style>
+</head>
+<body class="solo">
+<main>
+<div class="grid portrait" id="layout">
+<section>
+<div class="controls"><h1>晚风到岸</h1><div class="links"><button id="reset" type="button">重置</button><button id="replay" class="primary" type="button">看纸票动效</button></div></div>
+<p id="how" class="how">直接拖上方港景的小船，船位不随票面开合移动。沿海面往右行船，松手暂停，可续拖及倒退，抵达再松手在票上留下纪念印。到岸后点小船可再过一趟。下方票价可点开或按住下拉，票面可斜拖。原慢收、慢动作和减少动态仍在。</p>
+<div class="play"><canvas id="canvas" tabindex="0" role="application" aria-describedby="how keys"></canvas><span id="live" role="status"></span></div>
+<p id="keys" class="keys">Enter 或 Space 展开/收起船票；← → 随时渡程进退；Home 重来；s 慢放；m 减少动态；Escape 取消当前船拖动或收票。</p>
+</section>
+</div>
+</main>
+<script>// Canvas coordinates are logical pixels. The same draw functions run in the browser and the local renderer.
+const clamp = (n, a, b) => Math.max(a, Math.min(n, b));
+const mix = (a, b, t) => a + (b - a) * t;
+const tau = 2 * Math.PI;
+const uiFont = '"Avenir Next", "PingFang SC", "Heiti SC", "Microsoft YaHei", sans-serif';
+const printFont = 'Georgia, "Songti SC", "STSong", serif';
+function box(c, x, y, w, h, r, fill, edge, line = 1) {
+  c.beginPath();
+  c.roundRect(x, y, w, h, r);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (edge) { c.strokeStyle = edge; c.lineWidth = line; c.stroke(); }
+}
+function oval(c, x, y, rx, ry, fill, edge, line = 1) {
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, 0, 0, tau);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (edge) { c.strokeStyle = edge; c.lineWidth = line; c.stroke(); }
+}
+function path(c, points, stroke, width = 1, fill) {
+  c.beginPath();
+  c.moveTo(points[0], points[1]);
+  for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i+1]);
+  if (fill) { c.closePath(); c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = width; c.stroke(); }
+}
+function label(c, value, x, y, size, color, weight = 500, align = 'left', family = uiFont) {
+  c.fillStyle = color;
+  c.font = weight + ' ' + size + 'px ' + family;
+  c.textAlign = align;
+  c.textBaseline = 'middle';
+  c.fillText(value, x, y);
+}
+function ramp(c, y, h, stops) {
+  const g = c.createLinearGradient(0, y, 0, y + h);
+  stops.forEach((col, i) => g.addColorStop(i / (stops.length - 1), col));
+  return g;
+}
+function sceneWidth(wrap){
+  if(!document.body.matches('.solo,.dedicated')){
+    // A height-limited canvas on a desktop still uses landscape controls.
+    return window.innerWidth>965&&wrap.closest('.adaptive')?Math.max(660,wrap.clientWidth):wrap.clientWidth;
+  }
+  // A wide canvas still fits a short phone in landscape.
+  return window.innerWidth>window.innerHeight&&window.innerHeight<500?Math.max(660,window.innerWidth):window.innerWidth;
+}
+function mount(canvas, scene) {
+  const c = canvas.getContext('2d');
+  const live = document.getElementById('live');
+  let frame, prev, message = '', moved = false;
+  function paint() {
+    moved = false;
+    c.setTransform(canvas.width / scene.w, 0, 0, canvas.height / scene.h, 0, 0);
+    c.lineJoin = c.lineCap = 'round';
+    scene.draw(c);
+    const next = scene.describe();
+    if (next !== message) { live.textContent = message = next; }
+  }
+  const detach=scene.attach?.(canvas,paint);
+  function resize() {
+    const wrap = canvas.parentElement;
+    scene.resize?.(sceneWidth(wrap));
+    wrap.style.setProperty('--ratio',scene.w / scene.h);
+    const width=wrap.clientWidth;
+    if(!width)return;
+    canvas.style.aspectRatio = scene.w + ' / ' + scene.h;
+    const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(width * dpr * scene.h / scene.w);
+    paint();
+  }
+  const watcher = new ResizeObserver(resize);
+  watcher.observe(canvas.parentElement);
+  resize();
+  const point = e => {
+    const r = canvas.getBoundingClientRect();
+    return {id:e.pointerId, shift:e.shiftKey, x:(e.clientX - r.left) * scene.w / r.width, y:(e.clientY - r.top) * scene.h / r.height};
+  };
+  const events = new AbortController();
+  const listen = (el, type, fn) => el.addEventListener(type, fn, {signal:events.signal});
+  listen(canvas, 'pointerdown', e => {
+    canvas.focus({preventScroll:true});
+    canvas.setPointerCapture(e.pointerId);
+    scene.down(point(e));
+    paint();
+  });
+  // Touch can synthesize a mousedown after pointerup has focused a text field.
+  // Keep the focus chosen by the scene so the first character reaches that field.
+  listen(canvas, 'mousedown', e => {
+    if (document.activeElement?.tagName === 'INPUT') e.preventDefault();
+  });
+  // Deliver every sample, but draw the latest pose once per display frame.
+  listen(canvas, 'pointermove', e => {
+    if (canvas.hasPointerCapture(e.pointerId)) { scene.move(point(e)); moved = true; }
+    else if (scene.hover && e.pointerType==='mouse') {scene.hover(point(e));moved=true;}
+  });
+  if (scene.hover) listen(canvas,'pointerleave',()=>{scene.hover(null);paint();});
+  for (const type of ['pointerup', 'pointercancel']) listen(canvas, type, e => {
+    scene.up(point(e), type === 'pointercancel');
+    paint();
+  });
+  listen(canvas, 'keydown', e => {
+    if (scene.key(e.key, e.repeat, e)) { e.preventDefault(); paint(); }
+  });
+  listen(canvas, 'keyup', e => scene.release?.(e.key));
+  const freeze = () => { prev = undefined; scene.blur(); paint(); };
+  listen(window, 'resize', resize);
+  listen(window, 'blur', freeze);
+  listen(document, 'visibilitychange', () => { if (document.hidden) freeze(); });
+  function loop(t) {
+    const dt = prev === undefined ? 0 : Math.min(.08, (t - prev) / 1000);
+    prev = t;
+    if (!document.hidden && (scene.tick(dt) || moved)) paint();
+    frame = requestAnimationFrame(loop);
+  }
+  frame = requestAnimationFrame(loop);
+  return () => { detach?.(); events.abort(); watcher.disconnect(); cancelAnimationFrame(frame); };
+}
+</script>
+<script>// A single price tag grows into a ferry ticket. Contacts hold the current transform.
+function ticket(reduced=false) {
+  const w=420,h=736,ink='#14201d',muted='#58665f',paper='#f9f9f7',green='#54e893';
+  // Fixed harbor above; the paper owns the lower deck and never covers the ferry.
+  const paperCeil=284,paperFloor=666,top=316,bottom=475,span=bottom-top;
+  const harbourBox={x:18,y:104,w:384,h:172,from:73,to:347,boatY:222};
+  const state={x:w/2,y:top,p:0,angle:0,open:false,reduced};
+  const speed={x:0,y:0,p:0,angle:0};
+  const contacts=new Map();
+  // The one live ship and its capture region share stationary screen coordinates, independent of the spring.
+  const trip={progress:0,stamped:false,completed:0,gesture:null,last:'waiting',dir:1};
+  const shipX=()=>mix(harbourBox.from,harbourBox.to,trip.progress);
+  const shipHit=p=>Math.abs(p.x-shipX())<=36&&Math.abs(p.y-harbourBox.boatY)<=27;
+  let anchor,dragged=false,slow=false,slowFold=false,active=false,resting=0;
+  const target=()=>{
+    const p=state.open?1:0,angle=state.open?0:resting,{dy}=shape(p,angle);
+    return {x:w/2,y:clamp(state.open?bottom:top,paperCeil+dy,paperFloor-dy),p,angle};
+  };
+  function settle(open,angle=0) {
+    state.open=open;
+    resting=open?0:angle;
+    contacts.clear();
+    active=!state.reduced;
+    if(!active){slowFold=false;Object.assign(state,target());for(const k in speed)speed[k]=0;}
+  }
+  // Project the rounded card into the viewport. Rotating a large ticket must not cut off its corners.
+  function shape(p=state.p,angle=state.angle){
+    const width=mix(144,376,p),height=mix(48,372,p),r=mix(24,32,p);
+    const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+    const dx=(width/2-r)*c+(height/2-r)*s+r,dy=(width/2-r)*s+(height/2-r)*c+r;
+    const scale=Math.min(1,(w/2-10)/dx,((paperFloor-paperCeil)/2)/dy);
+    return {width,height,r,scale,dx:dx*scale,dy:dy*scale};
+  }
+  function fit(){
+    const {dx,dy}=shape();
+    state.x=clamp(state.x,dx+10,w-10-dx);
+    state.y=clamp(state.y,paperCeil+dy,paperFloor-dy);
+  }
+  function coords(pt){
+    const x=pt.x-state.x,y=pt.y-state.y,a=state.angle,k=shape().scale;
+    return [(x*Math.cos(a)+y*Math.sin(a))/k,(y*Math.cos(a)-x*Math.sin(a))/k];
+  }
+  function centroid(){
+    const [a,b]=contacts.values();
+    if(!b)return {...a,angle:0};
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,angle:Math.atan2(b.y-a.y,b.x-a.x)};
+  }
+  function rebase(){
+    const t=centroid(),[x,y]=coords(t),{width,height}=shape();
+    anchor={...t,u:x/width,v:y/height,pose:{...state}};
+  }
+  // Use the full-open paper design grid even while the very last spring pixels settle.
+  function paperPoint(pt){const [x,y]=coords(pt),{width,height}=shape();return [x*376/width,y*372/height];}
+  function tripReset(){trip.progress=0;trip.stamped=false;trip.dir=1;trip.last='new-ticket';}
+  function arrive(){if(!trip.stamped){trip.progress=1;trip.stamped=true;trip.completed++;trip.last='stamped';}}
+  function shipMove(p){
+    const g=trip.gesture;
+    if(!g || g.id!==p.id || !Number.isFinite(p.x) || !Number.isFinite(p.y))return;
+    if(g.restart){if(Math.hypot(p.x-g.x,p.y-g.y)>8)g.moved=true;return;}
+    const next=clamp(g.start+(p.x-g.x)/(harbourBox.to-harbourBox.from),0,1);
+    if(Math.abs(next-trip.progress)>.001)trip.dir=Math.sign(next-trip.progress);
+    trip.progress=next;
+    trip.last='pulling';
+  }
+  function shipEnd(p,cancel){
+    const g=trip.gesture;
+    if(!g || g.id!==p.id)return;
+    if(!cancel)shipMove(p);
+    trip.gesture=null;
+    if(cancel){trip.progress=g.start;trip.dir=g.startDir;trip.last='cancelled';}
+    else if(g.restart){if(!g.moved)tripReset();}
+    else if(trip.progress>=.985)arrive();
+    else trip.last=trip.progress?'paused':'waiting';
+    // The paper may be opening, closing or already closed. A nautical gesture never alters that target.
+  }
+  function down(p){
+    if(trip.gesture)return;
+    if(!contacts.size && shipHit(p)){
+      trip.gesture={id:p.id,x:p.x,y:p.y,start:trip.progress,startDir:trip.dir,restart:trip.stamped,moved:false};
+      if(!trip.stamped)trip.last='holding-ferry';
+      return;
+    }
+    // Blank water is not a paper surface or a shortcut to arrival.
+    if(!contacts.size && p.y<paperCeil)return;
+    if(contacts.size>=2)return;
+    if(!contacts.size){
+      if(p.y>=674){
+        if(p.x<w/2)slow=!slow;
+        else{state.reduced=!state.reduced;settle(state.open,resting);}
+        return;
+      }
+      const [x,y]=coords(p),{width,height}=shape();
+      if(Math.abs(x)>width/2+6 || Math.abs(y)>height/2+6)return;
+      dragged=false;slowFold=false;
+      for(const k in speed)speed[k]=0;
+    }else dragged=true;
+    contacts.set(p.id,p);
+    rebase();active=false;
+  }
+  function move(p){
+    if(trip.gesture){shipMove(p);return;}
+    if(!contacts.has(p.id))return;
+    contacts.set(p.id,p);
+    const t=centroid(),s=anchor.pose,dx=t.x-anchor.x,dy=t.y-anchor.y;
+    if(!dragged && Math.hypot(dx,dy)<3)return;
+    if(dx===0 && dy===0 && t.angle===anchor.angle){Object.assign(state,s);return;}
+    dragged=true;
+    const d=t.angle-anchor.angle;
+    const turn=contacts.size===2?Math.atan2(Math.sin(d),Math.cos(d)):dx*.0105;
+    const a=state.angle=clamp(s.angle+turn,-Math.PI*.65,Math.PI*.65);
+    state.p=clamp(s.p+dy/span,0,1);
+    const {width,height,scale}=shape();
+    const rx=anchor.u*width*scale,ry=anchor.v*height*scale;
+    state.x=t.x-rx*Math.cos(a)+ry*Math.sin(a);
+    state.y=t.y-rx*Math.sin(a)-ry*Math.cos(a);
+    fit();
+  }
+  function up(p,cancel){
+    if(trip.gesture){shipEnd(p,!!cancel);return;}
+    if(!contacts.delete(p.id))return;
+    if(cancel){settle(state.open,resting);return;}
+    if(contacts.size){rebase();return;}
+    if(dragged)settle(state.p>.48,state.angle);
+    else{
+      const [u,v]=paperPoint(p);
+      slowFold=state.open && state.p>.9 && u>99 && v< -125 && v> -170;
+      settle(!state.open);
+    }
+  }
+  function tick(dt){
+    if(!active || contacts.size)return false;
+    if(state.reduced){settle(state.open,resting);return true;}
+    const end=target();
+    let remaining=dt*(slow||slowFold ? .25 : 1);
+    while(remaining>0){
+      const t=Math.min(remaining,1/240);
+      for(const k in speed){
+        speed[k]+=((end[k]-state[k])*121-speed[k]*22)*t;
+        state[k]+=speed[k]*t;
+      }
+      state.p=clamp(state.p,0,1);
+      remaining-=t;
+    }
+    fit();
+    if(Object.keys(speed).every(k=>Math.abs(end[k]-state[k])<.0005 && Math.abs(speed[k])<.01)){
+      Object.assign(state,end);
+      for(const k in speed)speed[k]=0;
+      active=false;slowFold=false;
+    }
+    return true;
+  }
+  function key(k,repeat){
+    if(trip.gesture){
+      if(k==='Escape'&&!repeat){shipEnd({id:trip.gesture.id},true);return true;}
+      return false;
+    }
+    if(k==='ArrowLeft'||k==='ArrowRight'||k==='Home'){
+      if(k==='Home'){if(!repeat)tripReset();return true;}
+      if(trip.stamped)return true;
+      const next=clamp(trip.progress+(k==='ArrowRight'?.1:-.1),0,1);
+      if(Math.abs(next-trip.progress)>.001)trip.dir=Math.sign(next-trip.progress);
+      trip.progress=next;
+      if(trip.progress>=.985)arrive();
+      else trip.last=trip.progress?'paused':'waiting';
+      return true;
+    }
+    if(repeat)return false;
+    if(k==='Enter'||k===' ')settle(!state.open);
+    else if(k==='Escape')settle(false);
+    else if(k==='s')slow=!slow;
+    else if(k==='m'){state.reduced=!state.reduced;settle(state.open,resting);}
+    else return false;
+    slowFold=false;
+    return true;
+  }
+  // Original vector drawing, no textures/assets, motion follows the user's actual journey progress.
+  function ferry(c,x,y,col='#bff5cf',scale=1,direction=1){
+    c.save();c.translate(x,y);c.scale(scale*direction,scale);
+    path(c,[-22,5,-15,12,14,12,22,5],col,1.4,col);
+    box(c,-10,-5,20,10,3,col);
+    path(c,[-4,-6,-4,-12,9,-12],col,1.5);
+    box(c,-7,-2,5,4,1,'#133e36');box(c,2,-2,5,4,1,'#133e36');
+    c.restore();
+  }
+  function harbour(c){
+    const {x,y,w:width,h:height}=harbourBox;
+    const surface=y+height*.48,bottom=y+height;
+    c.save();c.beginPath();c.roundRect(x,y,width,height,22);c.clip();
+    box(c,x,y,width,height,0,ramp(c,y,height,['#172635','#233d45','#143a3b','#102b2c']));
+    const moonX=x+width*.68,moonY=y+height*.17,moonR=14;
+    oval(c,moonX,moonY,moonR,moonR,'#eddda8');
+    // Water and hills are hand drawn. Their detail count is fixed.
+    path(c,[x,surface,x,y+height*.34,x+32,y+height*.24,x+75,y+height*.39,x+105,y+height*.28,x+153,surface],null,1,'#1a343a');
+    path(c,[x+width,surface,x+width,y+height*.28,x+width-66,y+height*.18,x+width-112,y+height*.37,x+width-170,surface],null,1,'#183135');
+    box(c,x,surface,width,bottom-surface,0,'#173d41');
+    for(let i=0;i<7;i++){
+      const yy=surface+(bottom-surface)*(i+1)/9;
+      const len=12+i*4;path(c,[moonX-len,yy,moonX+len,yy],i%2?'#829c84':'#bfbd94',1.15);
+    }
+    // Two shore silhouettes and their piers retain independent light signatures.
+    path(c,[x,surface-8,x+23,surface-18,x+49,surface-7,x+78,surface+7,x+59,surface+15,x,surface+18],null,1,'#0d252c');
+    path(c,[x+width,surface-12,x+width-28,surface-22,x+width-51,surface-6,x+width-75,surface+5,x+width-59,surface+20,x+width,surface+22],null,1,'#0d252c');
+    box(c,x+9,surface-32,27,24,2,'#213139');path(c,[x+6,surface-32,x+22,surface-46,x+39,surface-32],null,1,'#12262d');
+    box(c,x+16,surface-25,7,10,1,'#ddbf87');
+    box(c,x+width-32,surface-38,14,30,2,'#1d3035');
+    box(c,x+width-37,surface-46,24,9,3,trip.stamped?'#e6e3a1':'#aab89e');
+    if(trip.progress>.74){const a=.12+trip.progress*.27;c.save();c.globalAlpha=a;oval(c,x+width-25,surface-42,19,19,'#e6e3a1');c.restore();}
+    // Fixed moorings, quiet water, and one real boat. No UI slider or secondary handle.
+    const fx=shipX(),fy=harbourBox.boatY;
+    for(const d of [-1,1]){
+      const pier=d===-1?harbourBox.from-24:harbourBox.to+24;
+      box(c,pier-9,fy-4,18,20,3,'#916f51');
+      for(let i=0;i<3;i++)path(c,[pier-7,fy+i*5,pier+7,fy+i*5],'#c19a71',1);
+      oval(c,pier,fy-6,2.5,2.5,'#f0d28f');
+    }
+    for(let i=0;i<5;i++){
+      const wx=108+i*46,wy=fy+17+(i%2)*4;
+      path(c,[wx-10,wy,wx+10,wy],'#527873',1.1);
+    }
+    if(trip.progress>.005&&!trip.stamped){
+      for(let i=0;i<3;i++){
+        const a=clamp(fx-trip.dir*(27+i*11),x+22,x+width-22);
+        const b=clamp(a-trip.dir*(9+i*2),x+22,x+width-22);
+        path(c,[a,fy+7+i*3,b,fy+7+i*3],'#8bb1a2',1.2);
+      }
+    }
+    if(trip.gesture&&!trip.stamped){
+      c.save();c.globalAlpha=.54;
+      oval(c,fx,fy+9,29,7,null,'#c2ead1',1.2);
+      c.restore();
+    }
+    ferry(c,fx,fy,trip.stamped?'#e3eb9e':trip.gesture?'#ecffe3':'#d0efca',1.12,trip.dir);
+    label(c,'雾岛码头',x+14,bottom-18,13,'#d1ddd0',550);
+    label(c,'星湾港',x+width-14,bottom-18,13,trip.stamped?'#f0dfab':'#d1ddd0',550,'right');
+    c.restore();
+  }
+  function stamp(c){
+    c.save();c.translate(131,-85);c.rotate(-.13);
+    oval(c,0,0,31,27,null,'#317657',2);
+    oval(c,0,0,27,23,null,'#6ba486',1);
+    label(c,'到 岸',0,-5,15,'#317657',700,'center');
+    label(c,'20:15',0,12,10,'#317657',650,'center');
+    c.restore();
+  }
+  function drawReceipt(c){
+    const q=trip.progress,status=trip.stamped?'已抵达 · 20:15':q>=.985?'已靠岸 · 等待留印':q<=.005?'尚未出发':(trip.gesture?'正在行船 ':'中途停靠 ')+Math.round(q*100)+'%';
+    // Printed receipt bookkeeping, not a button. A small sequence of dots records travelled distance.
+    path(c,[-151,104,151,104],'#c2d0c7',1.3);
+    label(c,'渡程记录',-151,118,13,muted,600);
+    label(c,status,151,118,14,'#254f3b',650,'right');
+    for(let i=0;i<13;i++){
+      const x=-144+i*24;
+      box(c,x-4,136,9,4,1,q>=(i+1)/13?'#407b58':'#c7d3c9');
+    }
+    label(c,trip.stamped?'印记随这张票保存，关上再打开也在':'上方海面是你的小船，票上记录这一程',0,154,11,muted,500,'center');
+  }
+  function draw(c){
+    box(c,0,0,w,h,0,'#090a0c');
+    label(c,'晚风到岸',w/2,34,23,'#f4f5ed',650,'center');
+    const guide=trip.stamped?'点到岸的小船，再过一趟':trip.gesture?'手带小船前后走，松手就停':contacts.size?'正在接管船票 · 松手再拨船':'直接拖海面的小船，向右抵岸';
+    label(c,guide,w/2,65,14,'#becac4',500,'center');
+    const voyage=trip.stamped?'星湾 · 20:15 已到岸':trip.progress>=.985?'星湾 · 松手盖印':trip.progress>0?(trip.gesture?'行船 ':'停靠 ')+Math.round(trip.progress*100)+'%':'雾岛 · 19:40 等你出发';
+    label(c,voyage,w/2,89,13,trip.stamped?'#efda9c':'#93b9a8',550,'center');
+    harbour(c);
+    if(state.p<.36){
+      c.save();c.globalAlpha=clamp((.36-state.p)/.36,0,1);
+      label(c,trip.stamped?'到岸票根 · 点开看印':'点开票价，或按住往下拉',w/2,441,15,'#d2e2d7',550,'center');
+      label(c,'雾岛 19:40  →  星湾 20:15',w/2,468,14,'#8eaca0',550,'center');
+      label(c,'让这一程留下自己的印记',w/2,495,13,'#8eaca0',500,'center');
+      c.restore();
+    }
+    c.save();c.translate(state.x,state.y);c.rotate(state.angle);
+    const {width,height,r,scale}=shape(),x=-width/2,y=-height/2;
+    c.scale(scale,scale);
+    box(c,x,y,width,height,r,paper);
+    // The price stays at full opacity. All other content scales with the space available.
+    const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+    const p=state.p,detail=ease((p-.48)/.39);
+    if(p>.26){
+      c.save();
+      c.scale(width/376,height/372);
+      c.globalAlpha=detail;
+      label(c,'晚风到岸  /  单程',-17,-138,15,muted,550,'center');
+      box(c,101,-162,62,33,16,'#e9ebe9');
+      label(c,state.reduced?'收起':'慢速收起',132,-145,11,ink,650,'center');
+      // Two pier stops, separated from the fare by a perforated edge.
+      for(let i=-166;i<165;i+=10)path(c,[i,-49,i+5,-49],'#c4cbc7',1.4);
+      for(const i of [-1,1])oval(c,i*188,-49,8,8,'#090a0c');
+      path(c,[-145,-10,-145,27],'#9daea7',1.8);
+      oval(c,-145,-10,5,5,paper,'#21775a',2.3);
+      oval(c,-145,27,5,5,'#21775a');
+      for(const [i,[name,time]] of [['雾岛码头','19:40'],['星湾港','20:15']].entries()){
+        label(c,name,-126,-10+i*37,16,ink,550);
+        label(c,time,151,-10+i*37,18,ink,600,'right');
+      }
+      label(c,'登船口',-151,68,16,muted,500);
+      label(c,'A 区  ·  03',151,68,16,ink,650,'right');
+      c.globalAlpha=detail;
+      drawReceipt(c);
+      if(trip.stamped)stamp(c);
+      c.restore();
+    }
+    label(c,'¥ 26.00',0,mix(1,-92,p),mix(20,37,p),ink,650,'center');
+    c.restore();
+    path(c,[210,690,210,710],'#36373a',1);
+    for(const [j,text,on] of [[0,'慢动作',slow||slowFold],[1,'减少动态',state.reduced]]){
+      const x=j?262:72;
+      label(c,text,x,700,14,on?paper:'#b5babd',500);
+      box(c,x+69,690,34,20,10,on?green:'#414447');
+      oval(c,x+(on?93:79),700,7,7,on?ink:paper);
+    }
+    label(c,'键盘：Enter 开合 · ← → 行船 · Home 重来',w/2,726,11,'#91afa1',500,'center');
+  }
+  return {w,h,state,draw,down,move,up,key,tick,
+    blur(){if(trip.gesture)shipEnd({id:trip.gesture.id},true);else settle(state.open,resting);},
+    describe(){return '雾岛到星湾，票价 26 元。'+(trip.gesture?'正在拖小船':contacts.size?'手势接管':state.open?(state.p<.98?'展开中':'已展开'):(state.p>.02?'收起中':'已收起'))+
+      (trip.stamped?'。星湾到岸，纪念印已盖。可重新开始。':trip.gesture&&trip.progress>=.985?'。已到星湾，松手可盖印。':trip.progress>.005?'。手动渡程进度约 '+Math.round(trip.progress*10)*10+'%。':'。现在可以直接拖固定海面上的小船，松手暂停。')+
+      (!state.open && resting?'，保留旋转 '+Math.round(resting*180/Math.PI)+' 度':'')+
+      (state.reduced?'，减少动态':'')+(slow||slowFold?'，慢动作':'');}};
+}
+</script>
+<script>// Exact ticket branch extracted from local experiments/replay.js (MIT). Other cases omitted.
+function replayTicket(view, frame) {
+  const kind='ticket';
+  if(view.replay)return view.replay(frame);
+  const tap=(x,y)=>{view.down({x,y,id:1});view.up({x,y,id:1});};
+  if(kind==='ticket'){
+    if(frame===84)view.key('s');
+    if(frame===150)tap(view.state.x,view.state.y);
+    if(frame===331)view.down({x:142,y:view.state.y,id:1});
+    if(frame===387)view.down({x:278,y:view.state.y,id:2});
+    if(frame>387 && frame<=458){
+      const t=(frame-387)/71;
+      const turn=clamp((frame-427)/31,0,1);
+      const angle=turn*turn*(3-2*turn)*1.45;
+      for(const j of [-1,1])view.move({id:j<0?1:2,x:210+j*68*Math.cos(angle),y:475-114*t+j*68*Math.sin(angle)});
+    }
+    if(frame===459)view.up({id:1});
+    if(frame===464)view.up({id:2});
+    return frame>=630;
+  }
+}
+</script>
+<script>// Transparent single-case host, compare.js ticket branch restricted to direct play / replay.
+const canvas=document.getElementById('canvas');
+const reset=document.getElementById('reset');
+const replayButton=document.getElementById('replay');
+let removeCanvas=null,preview=false;
+function run(auto=false){
+  removeCanvas?.();
+  preview=auto;
+  replayButton.textContent=auto?'自己试':'看纸票动效';
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const view=ticket(reduce);
+  if(auto){
+    let step=0,acc=0,finished=false;
+    const tick=view.tick;
+    removeCanvas=mount(canvas,{
+      get w(){return view.w;}, get h(){return view.h;},
+      resize:view.resize, draw:view.draw, describe:view.describe,
+      down(){run();},move(){},up(){},blur(){},
+      key(k){if(k==='Escape')run();return true;},
+      tick(dt){
+        if(finished)return false;
+        acc+=dt;
+        while(acc>=1/60 && !finished) {
+          finished=replayTicket(view,step++);
+          tick(1/60);acc-=1/60;
+        }
+        return true;
+      }
+    });
+  } else removeCanvas=mount(canvas,view);
+}
+reset.onclick=()=>{run();canvas.focus({preventScroll:true});};
+replayButton.onclick=()=>{run(!preview);canvas.focus({preventScroll:true});};
+run();
+</script>
+</body></html>

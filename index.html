@@ -12,7 +12,7 @@
       <div id="home-heading">
         <div class="masthead-kicker">app-game-practice</div>
         <h1>App 与游戏开发实践库</h1>
-        <p class="masthead-lead">选一个开发任务，从原型的关键动作接手，或打开 Demo 对照实测和源码。</p>
+        <p class="masthead-lead">选一个开发任务，打开 Demo 对照实测和源码，也可查看<a href="./releases/">收回的作品</a>或浏览<a href="./engines.html">游戏引擎实践</a>。</p>
         <div id="lookup" class="library-nav" hidden>
           <label class="search">
             <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
@@ -121,6 +121,7 @@
     </div>
   </dialog>
 
+  <script src="./engine-cases.js"></script>
   <script src="./experiments/cases.js"></script>
   <script>
     if (location.protocol !== 'file:') {
@@ -154,6 +155,7 @@
             }).join('')}
           </section>`;
         }).join('');
+        if (!track) engineCases.appendDirectory(directory);
         window.scrollTo(0, 0);
       }
       window.addEventListener('hashchange', showLocal);

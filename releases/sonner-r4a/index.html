@@ -1,0 +1,1313 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CFCOC/xSi7lDOQJ8AiEjVWTWjpBiXAcgBkv2kGA5sXw='; style-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; worker-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雨后暗房 · 接触印样台</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#172126;--surface:#1d2a2e;--line:#3b4948;--ink:#f1ead9;--muted:#b0b8ae;--paper:#f2e6c8;--warm:#daa875;--green:#a3c1a6}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+#proofroom{max-width:1080px;padding:25px clamp(14px,3vw,34px) 36px;margin:auto}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.eyebrow{color:var(--warm);letter-spacing:.12em;font-size:12px}
+h1,h2,h3,p{margin:0}h1{font:650 30px/1.25 Georgia,"Songti SC",serif}h2{font-size:19px}
+.sub{color:var(--muted);font-size:13px;margin-top:6px}.top-actions,.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:#253438;color:var(--ink);padding:8px 12px;border-radius:7px;cursor:pointer}
+button:hover{border-color:var(--warm)}button:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}.primary{background:#e3b785;color:#192624;border-color:#e3b785;font-weight:650}
+.layout{display:grid;grid-template-columns:minmax(240px,.82fr) minmax(0,1.35fr);gap:18px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:16px}.panel h2{margin-bottom:12px}
+.item-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}.item-row:first-child{border-top:0}
+.mini-frame{width:58px;aspect-ratio:4/3;border:2px solid #60706a;background:#26393b;align-self:start}
+.mini-frame svg{display:block;width:100%;height:100%}
+.item-main{width:100%;text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:7px 8px;background:transparent;border:1px solid transparent}
+.item-main[aria-pressed=true]{border-color:#c39f79;background:#34413d}
+.status{font-size:12px;color:var(--green);white-space:nowrap}.row-detail{font-size:12px;color:var(--muted);margin:5px 0}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}.row-actions button{font-size:12px;padding:5px 8px}
+.editor-top{display:flex;justify-content:space-between;gap:10px;align-items:start;margin-bottom:14px}.editor-top p{font-size:13px;color:var(--muted)}
+label{display:block;font-size:13px;color:#d9cdb5;margin:12px 0 5px}
+textarea,select{width:100%;font:inherit;color:var(--ink);background:#182526;border:1px solid #53605a;border-radius:7px;padding:9px}
+textarea{min-height:64px;resize:vertical}
+.proof{max-width:350px;margin:16px auto 12px;background:var(--paper);padding:15px 15px 9px;color:#333c32;box-shadow:0 9px 24px #09121369;border:1px solid #d5c5a4;border-radius:2px}
+.proof svg{display:block;width:100%;aspect-ratio:4/3;background:#243947}.proof-caption{font:600 16px/1.35 Georgia,"Songti SC",serif;margin:9px 0 3px;overflow-wrap:anywhere}
+.proof-state{font:12px/1.4 system-ui;color:#5b6454}
+.message{color:var(--muted);font-size:12px;min-height:20px;margin:8px 0}
+.history-box,.reminder-box{margin-bottom:15px;padding:12px 14px;background:#253333;border:1px solid var(--line);border-radius:8px}
+.history-box h2,.reminder-box h2{font-size:15px;margin-bottom:6px}
+.history-row,.reminder-row{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.history-row:first-of-type,.reminder-row:first-of-type{border-top:0}
+.history-row p,.reminder-row p{font-size:13px;overflow-wrap:anywhere}.history-row small,.reminder-row small{font-size:12px;color:var(--muted)}
+.reminder-button{border-color:#a79b76;color:#f3e0a8}.reminder-slot:empty{display:none}
+.foot{margin-top:15px;font-size:12px;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:690px){.layout{grid-template-columns:1fr}.top{gap:10px}.panel{padding:12px}h1{font-size:25px}.proof{max-width:310px}}
+/* R4 common workbench layout. Candidate uses only the small existing clip slot. */
+.layout{grid-template-columns:minmax(225px,.7fr) minmax(0,1.52fr);gap:16px}
+.top{margin-bottom:15px}.sub{font-size:12px}.item-row{padding:10px 0}
+.item-main{align-items:center}.status{white-space:normal;text-align:right;max-width:116px;line-height:1.25}
+.item-row[data-state="edited"] .mini-frame{border-color:#d7a775}
+.item-row[data-state="edited"] .status{color:#e4b77d}
+.item-row[data-state="ready"] .mini-frame{border-color:#e5c77d}
+.item-row[data-state="printed"] .mini-frame{border:4px solid #eee1c1}
+.item-row[data-state="printed"] .status{color:#bbd9ae}
+.row-detail{margin:4px 0;overflow-wrap:anywhere}
+.workbench{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);gap:14px;align-items:start}
+.draft-desk,.lightbox-desk{min-width:0}
+.draft-desk label:first-child{margin-top:0}
+.draft-desk .controls{margin-top:14px;gap:6px}.draft-desk .controls button{font-size:13px;padding:7px 10px}
+.lightbox-desk .proof{margin:0 auto 12px;padding:11px 11px 7px}
+.lightbox-desk .proof-caption{font-size:14px}.proof-state{font-size:11px}
+.clip-slot:empty{display:none}
+.contact-clip{border:1px solid #7d745e;background:#293732;border-radius:8px;padding:10px 11px;box-shadow:inset 0 1px 0 #92856833}
+.contact-clip h3{font-size:13px;color:#ead7a5;font-weight:650;margin:0 0 6px}
+.clip-empty{color:#b6beae;font-size:12px}
+.clip-body[hidden]{display:none!important}
+.clip-state{font-size:11px;color:#dabd88;margin:0 0 6px}
+.clip-summary{display:grid;grid-template-columns:68px minmax(0,1fr);gap:9px;align-items:start}
+.clip-image{width:68px;aspect-ratio:4/3;background:#243b3b;padding:3px;border:1px solid #d9bc87}
+.clip-image svg{display:block;width:100%;height:100%}
+.clip-words{min-width:0}.clip-words strong{font-size:13px;color:#f3e9cb;display:block}
+.clip-caption{font-size:12px;color:#e3d8b7;overflow-wrap:anywhere;line-height:1.35;margin:3px 0 2px}
+.clip-words small{color:#aeb8a9;font-size:11px}
+.clip-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}.clip-actions button{font-size:11px;padding:5px 7px;white-space:normal}
+.contact-clip[data-kind="printed"]{border-color:#8ba683}.contact-clip[data-kind="printed"] .clip-state{color:#b8d3a8}.contact-clip[data-kind="printed"] .clip-image{border:3px solid #eee5c7;padding:1px}
+@media(max-width:820px){.workbench{grid-template-columns:1fr}.lightbox-desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.lightbox-desk .proof{margin:0;align-self:start}.clip-slot:empty{display:none}.lightbox-desk:has(.clip-slot:empty){display:block}}
+@media(max-width:690px){.layout{grid-template-columns:1fr}.lightbox-desk{grid-template-columns:1fr}.workbench{gap:12px}}
+
+.archive-note{font-size:12px;color:#b5c9bb;margin:-5px 0 12px;min-height:18px}
+</style><style>/* Self-authored display. NOT official Sonner Toaster CSS or animation. */
+.core-scope{max-width:1080px;margin:8px auto 0;padding:8px 18px;background:#263b38;border:1px solid #486358;color:#e7ebd5;font:13px/1.5 system-ui;border-radius:7px}
+.core-scope strong{color:#f4d7a2}
+.core-display{position:fixed;z-index:20;right:18px;bottom:18px;width:min(340px,calc(100vw - 36px));font:14px/1.45 system-ui,"Microsoft YaHei",sans-serif;pointer-events:none}
+.core-display.core-empty{visibility:hidden}
+.core-caption{color:#e8d2ae;background:#233532;border:1px solid #577065;padding:5px 9px;border-radius:6px 6px 0 0;font-size:11px;margin:0;letter-spacing:.015em}
+.core-stack{display:flex;flex-direction:column;gap:5px;max-height:min(56vh,430px);overflow:auto;padding-bottom:3px;pointer-events:auto}
+.core-notice{background:#243534;border:1px solid #627569;border-radius:8px;box-shadow:0 6px 18px #0b15176b;padding:11px 13px;color:#f2edde;pointer-events:auto}
+.core-notice:focus-visible,.core-notice button:focus-visible{outline:2px solid #e4b978;outline-offset:2px}
+.core-notice-top,.core-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.core-type{font-size:11px;color:#b5d0b6}
+.core-title{font-weight:650;font-size:15px;line-height:1.35;margin:5px 0 3px}
+.core-description{font-size:12px;color:#c5cebf;overflow-wrap:anywhere}
+.core-actions{margin-top:9px;justify-content:flex-end}
+.core-notice button{font:inherit;font-size:12px;padding:5px 9px;border:1px solid #718071;border-radius:6px;color:#f0e9d9;background:#334744;cursor:pointer}
+.core-notice .core-close{padding:1px 6px;font-size:16px;line-height:1.1;background:transparent;border-color:transparent;color:#d3dccf}
+.core-notice .core-action-primary{background:#e1b57f;color:#1e302a;border-color:#e1b57f;font-weight:650}
+@media(max-width:690px){.core-scope{margin:6px 8px}.core-display{right:10px;bottom:10px;width:min(320px,calc(100vw - 20px))}}
+</style>
+<!-- Sonner MIT full notice:
+MIT License
+
+Copyright (c) 2023 Emil Kowalski
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+React MIT full notice:
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+</head>
+<body>
+<aside class="core-scope"><strong>采用 Sonner 通知状态核心 · 自制界面</strong> · 虚构显影，非官方 Toaster</aside>
+<main id="proofroom" aria-label="雨后暗房"><p>接触印样台正在接线。</p></main>
+<div id="core-display" class="core-display core-empty"></div>
+<script type="module">
+// Frozen module: core/jsx-runtime-Cx0BB4qO.js
+const __rt=(()=>{
+var e=Object.create,t=Object.defineProperty,n=Object.getOwnPropertyDescriptor,r=Object.getOwnPropertyNames,i=Object.getPrototypeOf,a=Object.prototype.hasOwnProperty,o=(e,t)=>()=>(t||(e((t={exports:{}}).exports,t),e=null),t.exports),s=(e,n)=>{let r={};for(var i in e)t(r,i,{get:e[i],enumerable:!0});return n||t(r,Symbol.toStringTag,{value:`Module`}),r},c=(e,i,o,s)=>{if(i&&typeof i==`object`||typeof i==`function`)for(var c=r(i),l=0,u=c.length,d;l<u;l++)d=c[l],!a.call(e,d)&&d!==o&&t(e,d,{get:(e=>i[e]).bind(null,d),enumerable:!(s=n(i,d))||s.enumerable});return e},l=(n,r,o)=>(o=n==null?{}:e(i(n)),c(r||!n||!n.__esModule||!a.call(n,`default`)?t(o,`default`,{value:n,enumerable:!0}):o,n)),u=o((e=>{var t=Symbol.for(`react.transitional.element`),n=Symbol.for(`react.fragment`);function r(e,n,r){var i=null;if(r!==void 0&&(i=``+r),n.key!==void 0&&(i=``+n.key),`key`in n)for(var a in r={},n)a!==`key`&&(r[a]=n[a]);else r=n;return n=r.ref,{$$typeof:t,type:e,key:i,ref:n===void 0?null:n,props:r}}e.Fragment=n,e.jsx=r,e.jsxs=r})),d=o(((e,t)=>{t.exports=u()}));
+return Object.freeze({i:l,n:o,r:s,t:d});
+})();
+
+// Frozen module: core/react-IDFlRUvQ.js
+const __react=(()=>{
+const e=__rt.n;var t=e((e=>{var t=Symbol.for(`react.transitional.element`),n=Symbol.for(`react.portal`),r=Symbol.for(`react.fragment`),i=Symbol.for(`react.strict_mode`),a=Symbol.for(`react.profiler`),o=Symbol.for(`react.consumer`),s=Symbol.for(`react.context`),c=Symbol.for(`react.forward_ref`),l=Symbol.for(`react.suspense`),u=Symbol.for(`react.memo`),d=Symbol.for(`react.lazy`),f=Symbol.for(`react.activity`),p=Symbol.for(`react.view_transition`),m=Symbol.iterator;function h(e){return typeof e!=`object`||!e?null:(e=m&&e[m]||e[`@@iterator`],typeof e==`function`?e:null)}var g={isMounted:function(){return!1},enqueueForceUpdate:function(){},enqueueReplaceState:function(){},enqueueSetState:function(){}},_=Object.assign,v={};function y(e,t,n){this.props=e,this.context=t,this.refs=v,this.updater=n||g}y.prototype.isReactComponent={},y.prototype.setState=function(e,t){if(typeof e!=`object`&&typeof e!=`function`&&e!=null)throw Error(`takes an object of state variables to update or a function which returns an object of state variables.`);this.updater.enqueueSetState(this,e,t,`setState`)},y.prototype.forceUpdate=function(e){this.updater.enqueueForceUpdate(this,e,`forceUpdate`)};function b(){}b.prototype=y.prototype;function x(e,t,n){this.props=e,this.context=t,this.refs=v,this.updater=n||g}var S=x.prototype=new b;S.constructor=x,_(S,y.prototype),S.isPureReactComponent=!0;var C=Array.isArray;function w(){}var T={H:null,A:null,T:null,S:null},E=Object.prototype.hasOwnProperty;function D(e,n,r){var i=r.ref;return{$$typeof:t,type:e,key:n,ref:i===void 0?null:i,props:r}}function O(e,t){return D(e.type,t,e.props)}function k(e){return typeof e==`object`&&!!e&&e.$$typeof===t}function A(e){var t={"=":`=0`,":":`=2`};return`$`+e.replace(/[=:]/g,function(e){return t[e]})}var j=/\/+/g;function M(e,t){return typeof e==`object`&&e&&e.key!=null?A(``+e.key):t.toString(36)}function N(e){switch(e.status){case`fulfilled`:return e.value;case`rejected`:throw e.reason;default:switch(typeof e.status==`string`?e.then(w,w):(e.status=`pending`,e.then(function(t){e.status===`pending`&&(e.status=`fulfilled`,e.value=t)},function(t){e.status===`pending`&&(e.status=`rejected`,e.reason=t)})),e.status){case`fulfilled`:return e.value;case`rejected`:throw e.reason}}throw e}function P(e,r,i,a,o){var s=typeof e;(s===`undefined`||s===`boolean`)&&(e=null);var c=!1;if(e===null)c=!0;else switch(s){case`bigint`:case`string`:case`number`:c=!0;break;case`object`:switch(e.$$typeof){case t:case n:c=!0;break;case d:return c=e._init,P(c(e._payload),r,i,a,o)}}if(c)return o=o(e),c=a===``?`.`+M(e,0):a,C(o)?(i=``,c!=null&&(i=c.replace(j,`$&/`)+`/`),P(o,r,i,``,function(e){return e})):o!=null&&(k(o)&&(o=O(o,i+(o.key==null||e&&e.key===o.key?``:(``+o.key).replace(j,`$&/`)+`/`)+c)),r.push(o)),1;c=0;var l=a===``?`.`:a+`:`;if(C(e))for(var u=0;u<e.length;u++)a=e[u],s=l+M(a,u),c+=P(a,r,i,s,o);else if(u=h(e),typeof u==`function`)for(e=u.call(e),u=0;!(a=e.next()).done;)a=a.value,s=l+M(a,u++),c+=P(a,r,i,s,o);else if(s===`object`){if(typeof e.then==`function`)return P(N(e),r,i,a,o);throw r=String(e),Error(`Objects are not valid as a React child (found: `+(r===`[object Object]`?`object with keys {`+Object.keys(e).join(`, `)+`}`:r)+`). If you meant to render a collection of children, use an array instead.`)}return c}function F(e,t,n){if(e==null)return e;var r=[],i=0;return P(e,r,``,``,function(e){return t.call(n,e,i++)}),r}function I(e){if(e._status===-1){var t=e._result,n=t();n.then(function(t){(e._status===0||e._status===-1)&&(e._status=1,e._result=t,n.status===void 0&&(n.status=`fulfilled`,n.value=t))},function(t){(e._status===0||e._status===-1)&&(e._status=2,e._result=t,n.status===void 0&&(n.status=`rejected`,n.reason=t))}),e._status===-1&&(e._status=0,e._result=n)}if(e._status===1)return e._result.default;throw e._result}var L=typeof reportError==`function`?reportError:function(e){if(typeof window==`object`&&typeof window.ErrorEvent==`function`){var t=new window.ErrorEvent(`error`,{bubbles:!0,cancelable:!0,message:typeof e==`object`&&e&&typeof e.message==`string`?String(e.message):String(e),error:e});if(!window.dispatchEvent(t))return}else if(typeof process==`object`&&typeof process.emit==`function`){process.emit(`uncaughtException`,e);return}console.error(e)};function R(e){var t=T.T,n={};n.types=t===null?null:t.types,T.T=n;try{var r=e(),i=T.S;i!==null&&i(n,r),typeof r==`object`&&r&&typeof r.then==`function`&&r.then(w,L)}catch(e){L(e)}finally{t!==null&&n.types!==null&&(t.types=n.types),T.T=t}}function z(e){var t=T.T;if(t!==null){var n=t.types;n===null?t.types=[e]:n.indexOf(e)===-1&&n.push(e)}else R(z.bind(null,e))}var B={map:F,forEach:function(e,t,n){F(e,function(){t.apply(this,arguments)},n)},count:function(e){var t=0;return F(e,function(){t++}),t},toArray:function(e){return F(e,function(e){return e})||[]},only:function(e){if(!k(e))throw Error(`React.Children.only expected to receive a single React element child.`);return e}};e.Activity=f,e.Children=B,e.Component=y,e.Fragment=r,e.Profiler=a,e.PureComponent=x,e.StrictMode=i,e.Suspense=l,e.ViewTransition=p,e.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE=T,e.__COMPILER_RUNTIME={__proto__:null,c:function(e){return T.H.useMemoCache(e)}},e.addTransitionType=z,e.cache=function(e){return function(){return e.apply(null,arguments)}},e.cacheSignal=function(){return null},e.cloneElement=function(e,t,n){if(e==null)throw Error(`The argument must be a React element, but you passed `+e+`.`);var r=_({},e.props),i=e.key;if(t!=null)for(a in t.key!==void 0&&(i=``+t.key),t)!E.call(t,a)||a===`key`||a===`__self`||a===`__source`||a===`ref`&&t.ref===void 0||(r[a]=t[a]);var a=arguments.length-2;if(a===1)r.children=n;else if(1<a){for(var o=Array(a),s=0;s<a;s++)o[s]=arguments[s+2];r.children=o}return D(e.type,i,r)},e.createContext=function(e){return e={$$typeof:s,_currentValue:e,_currentValue2:e,_threadCount:0,Provider:null,Consumer:null},e.Provider=e,e.Consumer={$$typeof:o,_context:e},e},e.createElement=function(e,t,n){var r,i={},a=null;if(t!=null)for(r in t.key!==void 0&&(a=``+t.key),t)E.call(t,r)&&r!==`key`&&r!==`__self`&&r!==`__source`&&(i[r]=t[r]);var o=arguments.length-2;if(o===1)i.children=n;else if(1<o){for(var s=Array(o),c=0;c<o;c++)s[c]=arguments[c+2];i.children=s}if(e&&e.defaultProps)for(r in o=e.defaultProps,o)i[r]===void 0&&(i[r]=o[r]);return D(e,a,i)},e.createRef=function(){return{current:null}},e.forwardRef=function(e){return{$$typeof:c,render:e}},e.isValidElement=k,e.lazy=function(e){return{$$typeof:d,_payload:{_status:-1,_result:e},_init:I}},e.memo=function(e,t){return{$$typeof:u,type:e,compare:t===void 0?null:t}},e.startTransition=R,e.unstable_useCacheRefresh=function(){return T.H.useCacheRefresh()},e.use=function(e){return T.H.use(e)},e.useActionState=function(e,t,n){return T.H.useActionState(e,t,n)},e.useCallback=function(e,t){return T.H.useCallback(e,t)},e.useContext=function(e){return T.H.useContext(e)},e.useDebugValue=function(){},e.useDeferredValue=function(e,t){return T.H.useDeferredValue(e,t)},e.useEffect=function(e,t){return T.H.useEffect(e,t)},e.useEffectEvent=function(e){return T.H.useEffectEvent(e)},e.useId=function(){return T.H.useId()},e.useImperativeHandle=function(e,t,n){return T.H.useImperativeHandle(e,t,n)},e.useInsertionEffect=function(e,t){return T.H.useInsertionEffect(e,t)},e.useLayoutEffect=function(e,t){return T.H.useLayoutEffect(e,t)},e.useMemo=function(e,t){return T.H.useMemo(e,t)},e.useOptimistic=function(e,t){return T.H.useOptimistic(e,t)},e.useReducer=function(e,t,n){return T.H.useReducer(e,t,n)},e.useRef=function(e){return T.H.useRef(e)},e.useState=function(e){return T.H.useState(e)},e.useSyncExternalStore=function(e,t,n){return T.H.useSyncExternalStore(e,t,n)},e.useTransition=function(){return T.H.useTransition()},e.version=`19.3.0`})),n=e(((e,n)=>{n.exports=t()}));
+return Object.freeze({t:n});
+})();
+
+// Frozen module: core/react-facade.mjs
+const __facade=(()=>{
+// Transparent browser ESM adapter for previously verified MIT React 19.3.0 factory.
+// No React hooks or validation reimplementation, no alternate runtime.
+const {t:reactFactory}=__react;
+const React = reactFactory();
+
+return Object.freeze({default:React});
+})();
+
+// Frozen module: core/state.mjs
+const __state=(()=>{
+             
+                
+              
+                         
+           
+         
+                 
+             
+                 
+
+const React=__facade.default;
+
+let toastsCounter = 1;
+
+// Amount of toasts kept in `toast.getHistory()`. Dismissed toasts above this limit are
+// dropped so long-running apps don't hold on to them (and their JSX) forever.
+const MAX_HISTORY_SIZE = 100;
+
+                                                        
+
+// A toast keeps the id it was given, otherwise it gets the next one from the counter.
+// `custom` needs the same id `create` would pick, as it hands it to the JSX callback.
+const getToastId = (data                           ) => {
+  return typeof data?.id === 'number' || data?.id?.length > 0 ? data.id : toastsCounter++;
+};
+
+class Observer {
+  subscribers                                                        ;
+  toasts                                ;
+  dismissedToasts                      ;
+  // Dismissals that have been requested but not handed to the subscribers yet
+          pendingDismissals                              ;
+
+  constructor() {
+    this.subscribers = [];
+    this.toasts = [];
+    this.dismissedToasts = new Set();
+    this.pendingDismissals = new Map();
+  }
+
+  // We use arrow functions to maintain the correct `this` reference
+  subscribe = (subscriber                                          ) => {
+    this.subscribers.push(subscriber);
+
+    // A toast can be created before the `Toaster` had a chance to subscribe, e.g. when it's
+    // called in an effect of a component rendered above the `Toaster`. Replay whatever is
+    // still active so it doesn't get lost.
+    this.getActiveToasts().forEach((toast) => subscriber(toast          ));
+
+    return () => {
+      const index = this.subscribers.indexOf(subscriber);
+      this.subscribers.splice(index, 1);
+    };
+  };
+
+  publish = (data        ) => {
+    this.subscribers.forEach((subscriber) => subscriber(data));
+  };
+
+  addToast = (data        ) => {
+    this.publish(data);
+    this.toasts = [...this.toasts, data];
+    this.trimHistory();
+  };
+
+  // Keeps the history bounded without ever dropping a toast that's still on screen.
+          trimHistory = () => {
+    let toRemove = this.toasts.length - MAX_HISTORY_SIZE;
+    if (toRemove <= 0) return;
+
+    this.toasts = this.toasts.filter((toast) => {
+      if (toRemove > 0 && this.dismissedToasts.has(toast.id)) {
+        this.dismissedToasts.delete(toast.id);
+        toRemove--;
+        return false;
+      }
+
+      return true;
+    });
+  };
+
+  create = (
+    data                   
+                       
+                        
+                         
+                               
+     ,
+  ) => {
+    const { message, ...rest } = data;
+    const id = getToastId(data);
+
+    // A dismissal that hasn't reached the subscribers yet gets cancelled: the toast is still
+    // on screen, so this is an update of it rather than a new toast. Without this, creating a
+    // toast right after dismissing the same id (React's double effect in StrictMode does
+    // exactly that) would have the pending dismissal remove the toast that just got created.
+    const pendingDismissal = this.pendingDismissals.get(id);
+    if (pendingDismissal !== undefined) {
+      cancelAnimationFrame(pendingDismissal);
+      this.pendingDismissals.delete(id);
+      this.dismissedToasts.delete(id);
+    }
+
+    const wasDismissed = this.dismissedToasts.has(id);
+    const dismissible = data.dismissible === undefined ? true : data.dismissible;
+
+    if (wasDismissed) {
+      this.dismissedToasts.delete(id);
+      // The previous toast with this id is gone, so this is a brand new toast. Drop the old
+      // one instead of merging into it, otherwise its props (e.g. `action`) leak into the new one.
+      this.toasts = this.toasts.filter((toast) => toast.id !== id);
+    }
+
+    const alreadyExists = wasDismissed
+      ? undefined
+      : this.toasts.find((toast) => {
+          return toast.id === id;
+        });
+
+    if (alreadyExists) {
+      this.toasts = this.toasts.map((toast) => {
+        if (toast.id === id) {
+          this.publish({ ...toast, ...data, id, title: message });
+          return {
+            ...toast,
+            ...data,
+            id,
+            dismissible,
+            title: message,
+          };
+        }
+
+        return toast;
+      });
+    } else {
+      this.addToast({ title: message, ...rest, dismissible, id });
+    }
+
+    return id;
+  };
+
+  dismiss = (id                  ) => {
+    if (id === undefined || id === null) {
+      this.getActiveToasts().forEach((toast) => {
+        this.dismissedToasts.add(toast.id);
+        this.subscribers.forEach((subscriber) => subscriber({ id: toast.id, dismiss: true }));
+      });
+
+      return id;
+    }
+
+    this.dismissedToasts.add(id);
+
+    const alreadyPending = this.pendingDismissals.get(id);
+    if (alreadyPending !== undefined) {
+      cancelAnimationFrame(alreadyPending);
+    }
+
+    this.pendingDismissals.set(
+      id,
+      requestAnimationFrame(() => {
+        this.pendingDismissals.delete(id);
+        this.subscribers.forEach((subscriber) => subscriber({ id, dismiss: true }));
+      }),
+    );
+
+    return id;
+  };
+
+  message = (message                          , data                ) => {
+    // `type: undefined` resets the type when this updates a toast that had one, e.g. turning
+    // a loading toast into a plain one.
+    return this.create({ ...data, message, type: undefined });
+  };
+
+  error = (message                          , data                ) => {
+    return this.create({ ...data, message, type: 'error' });
+  };
+
+  success = (message                          , data                ) => {
+    return this.create({ ...data, type: 'success', message });
+  };
+
+  info = (message                          , data                ) => {
+    return this.create({ ...data, type: 'info', message });
+  };
+
+  warning = (message                          , data                ) => {
+    return this.create({ ...data, type: 'warning', message });
+  };
+
+  loading = (message                          , data                ) => {
+    return this.create({ ...data, type: 'loading', message });
+  };
+
+  promise =            (promise                     , data                         ) => {
+    if (!data) {
+      // Nothing to show
+      return;
+    }
+
+    let id                              = undefined;
+    if (data.loading !== undefined) {
+      id = this.create({
+        ...data,
+        promise,
+        type: 'loading',
+        message: data.loading,
+        description: typeof data.description !== 'function' ? data.description : undefined,
+      });
+    }
+
+    const p = Promise.resolve(promise instanceof Function ? promise() : promise);
+
+    let shouldDismiss = id !== undefined;
+    let result                                              ;
+
+    const originalPromise = p
+      .then(async (response) => {
+        result = ['resolve', response];
+        const isReactElementResponse = React.isValidElement(response);
+        if (isReactElementResponse) {
+          shouldDismiss = false;
+          this.create({ id, type: 'default', message: response });
+        } else if (isHttpResponse(response) && !response.ok) {
+          shouldDismiss = false;
+
+          const promiseData =
+            typeof data.error === 'function' ? await data.error(`HTTP error! status: ${response.status}`) : data.error;
+
+          const description =
+            typeof data.description === 'function'
+              ? await data.description(`HTTP error! status: ${response.status}`)
+              : data.description;
+
+          const isExtendedResult = typeof promiseData === 'object' && !React.isValidElement(promiseData);
+
+          const toastSettings                         = isExtendedResult
+            ? (promiseData                          )
+            : { message: promiseData };
+
+          this.create({ id, type: 'error', description, ...toastSettings });
+        } else if (response instanceof Error) {
+          shouldDismiss = false;
+
+          const promiseData = typeof data.error === 'function' ? await data.error(response) : data.error;
+
+          const description =
+            typeof data.description === 'function' ? await data.description(response) : data.description;
+
+          const isExtendedResult = typeof promiseData === 'object' && !React.isValidElement(promiseData);
+
+          const toastSettings                         = isExtendedResult
+            ? (promiseData                          )
+            : { message: promiseData };
+
+          this.create({ id, type: 'error', description, ...toastSettings });
+        } else if (data.success !== undefined) {
+          shouldDismiss = false;
+          const promiseData = typeof data.success === 'function' ? await data.success(response) : data.success;
+
+          const description =
+            typeof data.description === 'function' ? await data.description(response) : data.description;
+
+          const isExtendedResult = typeof promiseData === 'object' && !React.isValidElement(promiseData);
+
+          const toastSettings                         = isExtendedResult
+            ? (promiseData                          )
+            : { message: promiseData };
+
+          this.create({ id, type: 'success', description, ...toastSettings });
+        }
+      })
+      .catch(async (error) => {
+        result = ['reject', error];
+        if (data.error !== undefined) {
+          shouldDismiss = false;
+          const promiseData = typeof data.error === 'function' ? await data.error(error) : data.error;
+
+          const description = typeof data.description === 'function' ? await data.description(error) : data.description;
+
+          const isExtendedResult = typeof promiseData === 'object' && !React.isValidElement(promiseData);
+
+          const toastSettings                         = isExtendedResult
+            ? (promiseData                          )
+            : { message: promiseData };
+
+          this.create({ id, type: 'error', description, ...toastSettings });
+        }
+      })
+      .finally(() => {
+        if (shouldDismiss) {
+          // Toast is still in load state (and will be indefinitely — dismiss it)
+          this.dismiss(id);
+          id = undefined;
+        }
+
+        data.finally?.();
+      });
+
+    const unwrap = () =>
+      new Promise           ((resolve, reject) =>
+        originalPromise.then(() => (result[0] === 'reject' ? reject(result[1]) : resolve(result[1]))).catch(reject),
+      );
+
+    if (typeof id !== 'string' && typeof id !== 'number') {
+      // cannot Object.assign on undefined
+      return { unwrap };
+    } else {
+      return Object.assign(id, { unwrap });
+    }
+  };
+
+  custom = (jsx                                             , data                ) => {
+    const id = getToastId(data);
+    // A custom toast has no type, so it resets the one of the toast it replaces
+    this.create({ ...data, jsx: jsx(id), id, type: undefined });
+    return id;
+  };
+
+  getActiveToasts = () => {
+    return this.toasts.filter((toast) => !this.dismissedToasts.has(toast.id));
+  };
+}
+
+const ToastState = new Observer();
+
+// bind this to the toast function
+const toastFunction = (message        , data                ) => {
+  return ToastState.message(message, data);
+};
+
+const isHttpResponse = (data     )                   => {
+  return (
+    data &&
+    typeof data === 'object' &&
+    'ok' in data &&
+    typeof data.ok === 'boolean' &&
+    'status' in data &&
+    typeof data.status === 'number'
+  );
+};
+
+const basicToast = toastFunction;
+
+const getHistory = () => ToastState.toasts;
+const getToasts = () => ToastState.getActiveToasts();
+
+// We use `Object.assign` to maintain the correct types as we would lose them otherwise
+const toast = Object.assign(
+  basicToast,
+  {
+    success: ToastState.success,
+    info: ToastState.info,
+    warning: ToastState.warning,
+    error: ToastState.error,
+    custom: ToastState.custom,
+    message: ToastState.message,
+    promise: ToastState.promise,
+    dismiss: ToastState.dismiss,
+    loading: ToastState.loading,
+  },
+  { getHistory, getToasts },
+);
+
+return Object.freeze({ToastState,toast});
+})();
+
+// Frozen module: core/core-browser.mjs
+const __core=(()=>{
+// Explicit boundary: only official Sonner state core, NOT the original Toaster UI.
+const {ToastState,toast}=__state;
+return Object.freeze({ToastState,toast});
+})();
+
+// Frozen module: shared/art.mjs
+const __art=(()=>{
+// Original, fictional, hand-authored vector negative-like contact frames. No photo, network or external assets.
+// Artwork markup below is fixed author data; captions never enter it.
+const ART=Object.freeze({
+  window:`<rect width="320" height="240" fill="#223c45"/><rect x="22" y="18" width="276" height="204" rx="4" fill="#122933" stroke="#69827f" stroke-width="5"/>
+    <rect x="35" y="30" width="250" height="176" fill="#436873"/><path d="M35 138L100 99L144 117L209 68L285 99V206H35Z" fill="#253f48"/>
+    <path d="M35 158L112 111L174 142L227 102L285 125V206H35Z" fill="#2f4b51"/>
+    <rect x="177" y="94" width="64" height="84" fill="#b98756"/><rect x="186" y="104" width="46" height="65" fill="#f2c681"/><path d="M209 104V169M186 135H232" stroke="#c79868" stroke-width="3"/>
+    <path d="M35 88H285M35 166H285M106 30V206M218 30V206" stroke="#233b40" stroke-width="6"/>
+    <g stroke="#b9d7ce" stroke-linecap="round" opacity=".62"><path d="M51 40v20M68 75v31M81 116v17M94 44v25M126 74v33M143 151v27M159 43v17M170 96v34M248 41v31M260 129v23M273 88v19"/></g>
+    <path d="M33 208H287" stroke="#ceb995" stroke-width="5"/><ellipse cx="210" cy="184" rx="24" ry="4" fill="#d9a369" opacity=".42"/>`,
+  umbrella:`<rect width="320" height="240" fill="#263f45"/><path d="M0 75H320V240H0Z" fill="#36545b"/>
+    <path d="M0 149L90 110L188 131L320 109V240H0Z" fill="#243a41"/><g stroke="#577378" stroke-width="2"><path d="M0 173L320 136M0 209L320 171M74 240L176 133M181 240L230 139"/></g>
+    <ellipse cx="162" cy="196" rx="93" ry="18" fill="#49696d"/><ellipse cx="163" cy="197" rx="73" ry="10" fill="#78958b"/>
+    <path d="M89 100Q121 49 154 100Z" fill="#cf8a69"/><path d="M89 100Q122 77 154 100" fill="#a65e58"/><path d="M122 100v42q0 9 9 9" fill="none" stroke="#e7c297" stroke-width="3"/>
+    <path d="M171 119Q196 77 225 119Z" fill="#a5bab0"/><path d="M197 119v28q0 7 7 7" fill="none" stroke="#d2e1c7" stroke-width="3"/>
+    <path d="M106 174L146 174L131 189L115 187Z" fill="#bf8f77" opacity=".65"/><path d="M184 187L213 187L198 203Z" fill="#b7cfbb" opacity=".55"/>
+    <path d="M264 35V150M253 35H275" stroke="#1c2e35" stroke-width="5"/><circle cx="264" cy="35" r="10" fill="#f0c87c"/>
+    <g fill="#cfdfd3" opacity=".5"><circle cx="42" cy="142" r="2"/><circle cx="84" cy="159" r="1.5"/><circle cx="219" cy="164" r="1.5"/><circle cx="279" cy="184" r="2"/></g>`,
+  platform:`<rect width="320" height="240" fill="#24343d"/><rect y="105" width="320" height="135" fill="#344d55"/>
+    <path d="M0 45H320L288 88H26Z" fill="#142a33"/><path d="M26 88H290" stroke="#7a8b87" stroke-width="4"/>
+    <path d="M55 87V167M258 87V155" stroke="#142a33" stroke-width="7"/><path d="M0 184L320 151M0 225L320 188" stroke="#a3b0a0" stroke-width="3"/>
+    <path d="M0 195L320 163M0 236L320 199" stroke="#172b31" stroke-width="7"/>
+    <rect x="121" y="98" width="74" height="31" rx="2" fill="#819486" stroke="#172b31" stroke-width="3"/><path d="M131 109H184M131 117H173" stroke="#e3d5a1" stroke-width="2"/>
+    <g fill="#f1cc85"><rect x="70" y="59" width="38" height="5" rx="2"/><rect x="142" y="59" width="38" height="5" rx="2"/><rect x="214" y="59" width="38" height="5" rx="2"/></g>
+    <path d="M149 152L149 133M169 152L169 133" stroke="#cdbc9d" stroke-width="2"/><rect x="141" y="128" width="38" height="5" fill="#ad9470"/>
+    <path d="M85 180L180 167L189 173L100 189Z" fill="#b9b6a0" opacity=".35"/>`
+});
+
+return Object.freeze({ART});
+})();
+
+// Frozen module: shared/host.mjs
+const __host=(()=>{
+const {ART}=__art;
+
+// SOURCE ONLY. Pass the actual verified official Sonner toast export,
+// with an actual mounted official Toaster. No fallback renderer, mocks or boot script.
+function mountProofroom({root,fixture,toast,mountEnhancement=null}){
+  if(!root||!fixture||typeof toast!=="function"||typeof toast.getHistory!=="function"||typeof toast.promise!=="function"||typeof toast.success!=="function"||typeof toast.dismiss!=="function"){
+    throw new Error("待核验真实 Sonner 运行件与宿主数据；没有替代通知实现。");
+  }
+  const rowNodes=new Map();
+  const rows=fixture.items.map((item)=>({
+    id:item.id,title:item.title,description:item.description,art:item.art,
+    caption:item.defaultCaption,crop:item.defaultCrop,revision:0,job:0,
+    state:"draft",preview:null,printed:null,printedSerial:0,exposure:"底片曝光未检查",checking:false,inspectToken:0,drying:false,undo:null
+  }));
+  const rowById=new Map(rows.map(row=>[row.id,row]));
+  let selected=rows[0].id,generationSerial=0,printSerial=0,dead=false,historyOpen=false,message="";
+  const carets=new Map();
+  // Explicitly user-controlled, isolated to this fictional project. Never read at startup.
+  // The exact address distinguishes two blind paths even on the same loopback origin.
+  const ARCHIVE_KEY="rain-darkroom.proofroom.r4.archive.v1:"+encodeURIComponent(location.pathname);
+  let archiveDirty=false;
+  const timers=new Set();
+  const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);if(!dead)fn();},ms);timers.add(t);return t;};
+  const cropById=id=>fixture.crops.find(c=>c.id===id);
+  const rowStatus=r=>r.state==="draft"?(r.revision>0?"草稿已改 · 未显影":"未动"):({developing:"显影中",ready:"待对版",printed:"已印样"})[r.state];
+  const add=(parent,name,cls,text)=>{const n=document.createElement(name);if(cls)n.className=cls;if(text!=null)n.textContent=text;parent.append(n);return n;};
+  const button=(parent,label,fn,cls)=>{const n=add(parent,"button",cls,label);n.type="button";n.addEventListener("click",fn);return n;};
+  const isCurrentProof=r=>r.preview&&r.preview.revision===r.revision;
+  const picture=(node,row,crop)=>{
+    const vb=cropById(crop)?.viewBox||"0 0 320 240";
+    // Trusted fixed SVG only. The user's caption is never inserted into markup.
+    node.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb+'" preserveAspectRatio="xMidYMid slice" role="img" aria-label="虚构手绘底片">'+ART[row.art]+'</svg>';
+  };
+  root.innerHTML=`
+    <header class="top"><div><p class="eyebrow">AFTER RAIN · HAND DRAWN</p><h1 id="room-title"></h1><p class="sub" id="room-sub"></p></div>
+      <div class="top-actions"><button type="button" id="archive-save">收工留档</button><button type="button" id="archive-load">继续上次</button><button type="button" id="history-button" aria-expanded="false" aria-controls="history-panel">通知历史</button></div>
+    </header>
+    <p id="archive-note" class="archive-note" aria-live="polite">只在同一浏览器、同地址主动留档；未完成显影下次重来。</p>
+    <section id="history-panel" class="history-box" aria-labelledby="history-title" hidden>
+      <h2 id="history-title">Sonner 实际通知历史</h2><p class="sub">读取原组件 getHistory()；这里的通知状态不是对版完成状态。</p><div id="history-rows"></div><button type="button" id="history-close">收起历史</button>
+    </section>
+    <div class="layout">
+      <section class="panel film-shelf" aria-label="三张底片"><h2>底片架</h2><div id="film-list"></div></section>
+      <section class="panel work-panel" aria-labelledby="editor-title">
+        <div class="editor-top"><div><h2 id="editor-title"></h2><p id="editor-desc"></p></div><span id="editor-status" class="status"></span></div>
+        <div class="workbench">
+          <div class="draft-desk">
+            <label for="caption">题签草稿</label><textarea id="caption" maxlength="90" rows="3"></textarea>
+            <label for="crop">裁切</label><select id="crop"></select>
+            <div class="controls" id="editor-actions"><button type="button" id="develop" class="primary">显影当前底片</button><button type="button" id="print">对版出印样</button><button type="button" id="cancel">取消这次校样</button><button type="button" id="save" hidden>保存已印SVG</button><button type="button" id="inspect">检查底片曝光</button></div>
+            <p id="room-message" class="message" aria-live="polite"></p>
+          </div>
+          <div class="lightbox-desk">
+            <div class="proof"><div id="proof-image"></div><p class="proof-caption" id="proof-caption"></p><p class="proof-state" id="proof-state"></p></div>
+            <div id="clip-slot" class="clip-slot"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <p class="foot">虚构底片 · 显影为本页约9秒模拟 · 只在主动留档时保存题签、裁切及已印状态；可另存已印SVG。</p>`;
+  const $=id=>root.querySelector("#"+id);
+  $("room-title").textContent=fixture.title;
+  $("room-sub").textContent="接触印样台 · 三张虚构手绘底片";
+  for(const c of fixture.crops){const opt=add($("crop"),"option",null,c.label);opt.value=c.id;}
+  const notify=(text)=>{message=text;$("room-message").textContent=text;};
+  function freezeInfo(row,snapshot){
+    return {id:row.id,title:row.title,revision:snapshot.revision,job:row.job,caption:snapshot.caption,cropId:snapshot.crop,crop:cropById(snapshot.crop)?.label||snapshot.crop};
+  }
+  const pending=()=>rows.filter(r=>r.state==="ready"&&isCurrentProof(r)).map(r=>freezeInfo(r,r.preview));
+  const printed=()=>rows.filter(r=>r.state==="printed"&&r.printed?.revision===r.revision).sort((a,b)=>b.printedSerial-a.printedSerial).map(r=>freezeInfo(r,r.printed));
+  function rememberCaret(){
+    const n=$("caption");if(document.activeElement===n)carets.set(selected,{start:n.selectionStart??0,end:n.selectionEnd??0,direction:n.selectionDirection||"none"});
+  }
+  function captureCaret(){
+    const n=$("caption");carets.set(selected,{start:n.selectionStart??0,end:n.selectionEnd??0,direction:n.selectionDirection||"none"});
+  }
+  function returnCaret(){
+    const n=$("caption"),c=carets.get(selected);n.focus({preventScroll:true});
+    if(c&&typeof n.setSelectionRange==="function"){const len=n.value.length;n.setSelectionRange(Math.min(c.start,len),Math.min(c.end,len),c.direction);}
+  }
+  function showHistory(){
+    const list=$("history-rows");list.textContent="";
+    let entries;
+    try{entries=toast.getHistory();}
+    catch{add(list,"p","message","未能读取实际组件历史；运行件资格需复核。");return;}
+    if(!Array.isArray(entries)){add(list,"p","message","实际历史返回格式尚未核定；不能假造替代记录。");return;}
+    if(!entries.length){add(list,"p","message","暂无组件历史。");return;}
+    for(const value of entries.slice(-10).reverse()){
+      const row=add(list,"div","history-row"),body=add(row,"div",null);
+      const title=typeof value?.title==="string"?value.title:typeof value?.message==="string"?value.message:"组件内容（未转写）";
+      add(body,"p",null,title);
+      const desc=typeof value?.description==="string"?value.description:"";
+      if(desc)add(body,"small",null,desc);
+      const type=typeof value?.type==="string"?value.type:"通知";
+      const id=typeof value?.id==="string"||typeof value?.id==="number"?String(value.id):"";
+      add(row,"small",null,type+(id?" · "+id:""));
+    }
+  }
+  function setHistory(open){
+    historyOpen=open;
+    $("history-panel").hidden=!open;$("history-button").setAttribute("aria-expanded",String(open));
+    if(open){showHistory();$("history-close").focus({preventScroll:true});}
+    else $("history-button").focus({preventScroll:true});
+  }
+  $("history-button").onclick=()=>setHistory(!historyOpen);
+  $("history-close").onclick=()=>setHistory(false);
+
+  function openItem(id,revision=null,focus=true,job=null){
+    const row=rowById.get(id);if(!row)return false;
+    rememberCaret();selected=id;
+    if(job!==null&&(job!==row.job||revision!==row.revision||row.state!=="ready"||!isCurrentProof(row))){
+      if(row.state==="printed"&&row.printed?.revision===revision)notify("这次校样已经对版；已返回本张印样，不会重复确认。");
+      else notify("这次校样已取消、失效或被新显影替换；已返回当前稿，未恢复旧校样。");
+    }else if(revision!==null&&revision!==row.revision)notify("原通知对应旧题签，已返回这张当前草稿；需重新显影。");
+    else notify("");
+    update(true);
+    if(focus)returnCaret();
+    return true;
+  }
+  function develop(id){
+    const row=rowById.get(id);if(!row||row.state==="developing")return;
+    if(row.state==="ready"&&isCurrentProof(row)){openItem(id,row.revision);return;}
+    if(row.state==="printed"&&row.printed?.revision===row.revision){openItem(id,row.revision);return;}
+    const job=++generationSerial;
+    row.job=job;row.state="developing";
+    const snapshot={revision:row.revision,caption:row.caption,crop:row.crop};
+    notify(row.title+"正在显影（本页模拟约9秒）。你可以继续编辑另一张。");
+    update(false);
+    later(()=>{
+      if(row.job!==job||row.revision!==snapshot.revision||row.state!=="developing")return;
+      row.preview={...snapshot};row.state="ready";
+      // This Action is the actual library's normal short-lived action.
+      toast(row.title+"显影完成",{
+        id:"proof:"+row.id+":"+job,description:"校样待对版，打开这一张继续。",
+        duration:fixture.protocol.actionToastMs,
+        action:{label:"查看校样",onClick:()=>openItem(row.id,snapshot.revision,true,job)}
+      });
+      update(false);
+    },fixture.protocol.developMs);
+  }
+  function changeDraft(row,patch){
+    if((!("caption" in patch)||patch.caption===row.caption)&&(!("crop" in patch)||patch.crop===row.crop))return;
+    Object.assign(row,patch);row.revision++;row.job=++generationSerial;archiveDirty=true;
+    row.state="draft";row.preview=null;row.printed=null;
+    notify("题签与裁切已保留在当前会话；新改动需重新显影。");
+    update(false);
+  }
+  function confirm(row,expected=null){
+    const match=!expected||row.id===expected.id&&row.job===expected.job&&row.revision===expected.revision&&row.preview?.revision===expected.revision;
+    if(row.state!=="ready"||!isCurrentProof(row)||!match){
+      notify("这次校样已失效、取消或完成；不会重新报印样完成。");update(false);return false;
+    }
+    // Only this exact, live revision and real business action marks contact print complete.
+    row.printed={...row.preview};row.state="printed";row.printedSerial=++printSerial;row.job=++generationSerial;archiveDirty=true;
+    toast.success(row.title+"已对版",{
+      description:"已生成带本次题签和裁切的本页接触印样。"
+    });
+    notify(row.title+"已对版；"+(row.id===selected?"印样使用当前题签和裁切。":"你仍在编辑「"+rowById.get(selected).title+"」。"));
+    update(false);return true;
+  }
+  const escapeXML=value=>String(value??"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"\ufffd").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&apos;");
+  function contactSVG(row,snapshot){
+    const parts=[];
+    for(const paragraph of String(snapshot.caption||"（无题签）").split(/\r?\n/)){const chars=[...paragraph];if(!chars.length)parts.push("");else for(let i=0;i<chars.length;i+=20)parts.push(chars.slice(i,i+20).join(""));}
+    const h=308+parts.length*22;
+    const content=parts.map((line,i)=>'<text x="20" y="'+(278+i*22)+'" font-family="serif" font-size="15" fill="#263630" xml:space="preserve">'+escapeXML(line)+'</text>').join("");
+    return '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="360" height="'+h+'" viewBox="0 0 360 '+h+'"><title>'+escapeXML(row.title)+'</title><desc>'+escapeXML(snapshot.caption||"（无题签）")+'</desc><rect width="360" height="'+h+'" fill="#f2e6c8"/><svg x="20" y="20" width="320" height="240" viewBox="'+cropById(snapshot.crop).viewBox+'" preserveAspectRatio="xMidYMid slice">'+ART[row.art]+'</svg>'+content+'<text x="20" y="'+(h-15)+'" fill="#45554b" font-size="12">'+escapeXML(row.title+" · "+cropById(snapshot.crop).label+" · 接触印样")+'</text></svg>';
+  }
+  function savePrinted(row,expected=null){
+    if(!row||row.state!=="printed"||row.printed?.revision!==row.revision||expected&&(expected.revision!==row.revision||expected.job!==row.job)){
+      notify("这不是当前有效已印样，没有请求保存。");return false;
+    }
+    // A normal explicit browser download; no file-system read, upload, script or remote resource.
+    const blob=new Blob([contactSVG(row,row.printed)],{type:"image/svg+xml;charset=utf-8"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download=row.id+"-contact.svg";a.hidden=true;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    notify("已请求浏览器保存「"+row.title+"」的SVG；是否落盘由浏览器确认。");return true;
+  }
+  function cancelProof(row){
+    if(row.state!=="ready"&&row.state!=="developing"){return;}
+    row.job=++generationSerial;row.preview=null;row.printed=null;row.state="draft";
+    toast("已取消这次校样",{description:"题签与裁切仍在。"});
+    notify("取消只作用于这张校样，草稿未丢。");
+    update(false);
+  }
+  function inspect(row){
+    if(row.checking)return;
+    row.checking=true;const inspection=++row.inspectToken;update(false);
+    const work=new Promise((resolve,reject)=>later(()=>{
+      if(row.inspectToken!==inspection){reject(new Error("已载入其它留档，本次检查不再完成"));return;}
+      row.checking=false;row.exposure="整张底片曝光检查完成（与裁切无关）";update(false);resolve(row.title);
+    },fixture.protocol.inspectionMs));
+    // Actual Promise method supplied by verified Sonner. Check is not printing.
+    toast.promise(work,{loading:row.title+"整张底片曝光检查中",success:row.title+"底片曝光检查完成（与裁切无关）",error:"底片曝光检查未完成"});
+  }
+  function manualDry(row){
+    if(row.drying){
+      row.drying=false;row.undo=null;toast("已从晾片架取回",{description:row.title});update(false);return;
+    }
+    row.drying=true;
+    const mark={deadline:Date.now()+fixture.protocol.undoMs};
+    row.undo=mark;
+    toast(row.title+"移到晾片架",{
+      id:"dry:"+row.id+":"+Date.now(),duration:fixture.protocol.undoMs,description:"这是本页内位置变化，不代表已对版。",
+      action:{label:"撤销",onClick:()=>{
+        if(row.undo===mark&&row.drying&&Date.now()<=mark.deadline){
+          row.drying=false;row.undo=null;toast("已撤销移动",{description:row.title});update(false);
+        }else{toast("撤销时限已过",{description:"仍可从底片行取回。"});}
+      }},
+      cancel:{label:"知道了",onClick:()=>{/* Acknowledging a notification does not change business state. */}}
+    });
+    update(false);
+  }
+  function renderList(){
+    const list=$("film-list");
+    // Each film keeps stable controls for the entire session. Only state labels change.
+    for(const row of rows){
+      let view=rowNodes.get(row.id);
+      if(!view){
+        const wrap=add(list,"article","item-row");
+        const thumb=add(wrap,"div","mini-frame");
+        const content=add(wrap,"div",null);
+        const main=button(content,row.title,()=>openItem(row.id),"item-main");
+        const status=add(main,"span","status");
+        const detail=add(content,"p","row-detail");
+        const caption=add(content,"p","row-detail");
+        const actions=add(content,"div","row-actions");
+        const prep=button(actions,"显影",()=>develop(row.id));
+        const save=button(actions,"保存SVG",()=>savePrinted(row));save.hidden=true;
+        const dry=row.id==="platform"?button(actions,"移到晾片架",()=>manualDry(row)):null;
+        view={main,status,detail,caption,prep,save,dry,thumb,wrap,thumbCrop:null};
+        rowNodes.set(row.id,view);
+      }
+      view.main.setAttribute("aria-pressed",String(row.id===selected));
+      view.wrap.dataset.state=row.state==="draft"&&row.revision>0?"edited":row.state;
+      const shownCrop=(row.state==="printed"?row.printed?.crop:row.state==="ready"?row.preview?.crop:row.crop)||row.crop;
+      if(view.thumbCrop!==shownCrop){picture(view.thumb,row,shownCrop);view.thumbCrop=shownCrop;}
+      view.status.textContent=rowStatus(row);
+      view.detail.textContent=row.drying?"晾片架":"";view.detail.hidden=!row.drying;
+      view.caption.textContent=row.caption||"（无题签）";
+      view.prep.textContent=row.state==="ready"?"查看校样":row.state==="printed"?"查看印样":row.state==="developing"?"显影中":"显影";
+      const disabled=row.state==="developing";
+      // Only move focus if THIS exact focused control is about to become unavailable.
+      // Ordinary background completion otherwise leaves the active editor/control untouched.
+      if(disabled&&document.activeElement===view.prep)view.main.focus({preventScroll:true});
+      view.prep.disabled=disabled;
+      const hasPrint=row.state==="printed"&&row.printed?.revision===row.revision;
+      if(!hasPrint&&document.activeElement===view.save)view.main.focus({preventScroll:true});
+      view.save.hidden=!hasPrint;
+      if(view.dry)view.dry.textContent=row.drying?"取回底片":"移到晾片架";
+    }
+  }
+  function setEditorDisabled(id,disabled){
+    const control=$(id);
+    if(disabled&&document.activeElement===control)returnCaret();
+    control.disabled=disabled;
+  }
+  function renderEditor(resetFields){
+    const row=rowById.get(selected);
+    $("editor-title").textContent=row.title;$("editor-desc").textContent=row.description;
+    $("editor-status").textContent=rowStatus(row);
+    if(resetFields){$("caption").value=row.caption;$("crop").value=row.crop;}
+    const valid=isCurrentProof(row);
+    const proof=row.state==="printed"&&row.printed?.revision===row.revision?row.printed:valid?row.preview:null;
+    const visible=proof||{caption:row.caption,crop:row.crop};
+    picture($("proof-image"),row,visible.crop);
+    $("proof-caption").textContent=visible.caption||"（无题签）";
+    $("proof-state").textContent=(row.state==="printed"&&proof?"本页接触印样 · 已对版":row.state==="ready"&&proof?"显影校样 · 待对版":"草稿预览 · 未对版")+" · "+(cropById(visible.crop)?.label||"");
+    setEditorDisabled("develop",row.state==="developing"||valid);
+    $("develop").textContent=row.state==="developing"?"显影中…":valid?"本次已显影":"显影当前底片";
+    setEditorDisabled("print",!(row.state==="ready"&&valid));
+    setEditorDisabled("cancel",row.state!=="ready"&&row.state!=="developing");
+    setEditorDisabled("inspect",row.checking);$("inspect").textContent=row.checking?"检查中…":"检查底片曝光";
+    const hasPrint=row.state==="printed"&&row.printed?.revision===row.revision;
+    if(!hasPrint&&document.activeElement===$("save"))returnCaret();
+    $("save").hidden=!hasPrint;
+    $("room-message").textContent=message||row.exposure;
+  }
+  const enhanced=typeof mountEnhancement==="function"?mountEnhancement({
+    clipSlot:$("clip-slot"),
+    printExact:expected=>{if(!expected||!Number.isInteger(expected.job)||!Number.isInteger(expected.revision))return false;const row=rowById.get(expected.id);return row?confirm(row,expected):false;},
+    saveExact:expected=>{if(!expected||!Number.isInteger(expected.job)||!Number.isInteger(expected.revision))return false;return savePrinted(rowById.get(expected.id),expected);},
+    renderThumbnail:(node,snapshot)=>{const row=rowById.get(snapshot.id);if(row)picture(node,row,snapshot.cropId);},
+    returnCaret
+  }):null;
+  function update(resetFields=false){
+    if(dead)return;
+    renderList();renderEditor(resetFields);
+    if(historyOpen)showHistory();
+    if(enhanced&&typeof enhanced.update==="function")enhanced.update({selected,pending:pending(),printed:printed()});
+  }
+  function archiveMessage(text){$("archive-note").textContent=text;}
+  function archiveSnapshot(){
+    return {schema:"rain-darkroom-r4-1",items:rows.map(row=>({
+      id:row.id,caption:row.caption,crop:row.crop,edited:row.revision>0,
+      printed:row.state==="printed"&&row.printed?.revision===row.revision
+    }))};
+  }
+  const ownFields=(value,fields)=>value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===fields.length&&fields.every(k=>Object.hasOwn(value,k));
+  function validArchive(raw){
+    if(typeof raw!=="string"||raw.length>16000)return null;
+    let value;try{value=JSON.parse(raw);}catch{return null;}
+    if(!ownFields(value,["schema","items"])||value.schema!=="rain-darkroom-r4-1"||!Array.isArray(value.items)||value.items.length!==rows.length)return null;
+    const ids=new Set();
+    for(const item of value.items){
+      if(!ownFields(item,["id","caption","crop","edited","printed"])||typeof item.id!=="string"||!rowById.has(item.id)||ids.has(item.id)||
+         typeof item.caption!=="string"||item.caption.length>90||typeof item.crop!=="string"||!cropById(item.crop)||
+         typeof item.edited!=="boolean"||typeof item.printed!=="boolean")return null;
+      ids.add(item.id);
+    }
+    return value.items;
+  }
+  function archiveSave(){
+    const encoded=JSON.stringify(archiveSnapshot());
+    try{
+      // These are the only storage calls in this save action: one exact key, no enumeration.
+      localStorage.setItem(ARCHIVE_KEY,encoded);
+      if(localStorage.getItem(ARCHIVE_KEY)!==encoded)throw new Error("readback mismatch");
+      archiveDirty=false;
+      archiveMessage("已在此浏览器留档并核对：三张题签、裁切与已印片。下次可点继续上次；未完成显影需重来。");
+    }catch{archiveMessage("这次未能确认本机留档。当前稿仍在本页；不要把关闭页面当作已保存。");}
+  }
+  function archiveLoad(){
+    let saved;
+    try{
+      const raw=localStorage.getItem(ARCHIVE_KEY);
+      if(raw===null){archiveMessage("这间暗房还没有本机留档。");return;}
+      saved=validArchive(raw);
+    }catch{archiveMessage("无法读取本机留档；当前本页内容未改。");return;}
+    if(!saved){archiveMessage("留档格式或三张底片信息不匹配，当前内容未改。");return;}
+    if((archiveDirty||rows.some(row=>row.state==="ready"||row.state==="developing"))&&
+       !window.confirm("继续上次会替换当前三张底片的本页稿件；未留档的内容不会合并。继续吗？"))return;
+    // Explicit restore only. Reconstruct completed contact snapshots from validated current fields.
+    // Invalidate every prior job and transient action; never restore countdowns, pending render jobs or undo tokens.
+    carets.clear();
+    for(const savedRow of saved){
+      const row=rowById.get(savedRow.id);
+      row.caption=savedRow.caption;row.crop=savedRow.crop;row.revision=savedRow.edited?1:0;
+      row.job=++generationSerial;row.inspectToken++;row.checking=false;row.exposure="底片曝光未检查";
+      row.undo=null;row.drying=false;row.preview=null;row.printed=null;row.printedSerial=0;row.state="draft";
+      if(savedRow.printed){
+        row.preview={revision:row.revision,caption:row.caption,crop:row.crop};
+        row.printed={...row.preview};row.printedSerial=++printSerial;row.state="printed";
+      }
+    }
+    archiveDirty=false;message="";
+    toast.dismiss();
+    update(true);
+    archiveMessage("已继续本机留档：只还原三张题签、裁切和已印片。未完成显影需重新开始。");
+  }
+  $("archive-save").onclick=archiveSave;
+  $("archive-load").onclick=archiveLoad;
+  $("caption").addEventListener("input",e=>{captureCaret();changeDraft(rowById.get(selected),{caption:e.target.value});});
+  for(const event of ["select","keyup","blur","pointerup"])$("caption").addEventListener(event,captureCaret);
+  $("crop").addEventListener("change",e=>{if(cropById(e.target.value))changeDraft(rowById.get(selected),{crop:e.target.value});});
+  $("develop").onclick=()=>develop(selected);
+  $("print").onclick=()=>confirm(rowById.get(selected));
+  $("cancel").onclick=()=>cancelProof(rowById.get(selected));
+  $("inspect").onclick=()=>inspect(rowById.get(selected));
+  $("save").onclick=()=>savePrinted(rowById.get(selected));
+  update(true);
+  return {destroy(){dead=true;for(const t of timers)clearTimeout(t);timers.clear();if(enhanced?.destroy)enhanced.destroy();root.textContent="";}};
+}
+
+return Object.freeze({mountProofroom});
+})();
+
+// Frozen module: shared-core/display.mjs
+const __display=(()=>{
+// Common, self-authored DOM DISPLAY for the ACTUAL official state.ts core.
+// It has no substitute toast state machine and never fabricates a notification.
+// Every card comes from ToastState.subscribe or the verified core's active-list API.
+const textOf=v=>typeof v==="string"||typeof v==="number"?String(v):null;
+const validId=id=>typeof id==="string"||typeof id==="number"&&Number.isFinite(id);
+
+function mountCoreDisplay({root,ToastState,toast,readActive,defaultDuration=6500,clock=()=>performance.now()}){
+  if(!root||!ToastState||typeof ToastState.subscribe!=="function"||typeof toast?.dismiss!=="function"||typeof readActive!=="function"){
+    throw new Error("实际状态核心、订阅、dismiss 与活动通知读取接口须经来源核验。");
+  }
+  root.textContent="";
+  root.classList.add("core-display","core-empty");
+  root.setAttribute("role","region");
+  root.setAttribute("aria-label","自制通知显示器；真实 Sonner 状态核心");
+  const caption=document.createElement("p");caption.className="core-caption";
+  caption.textContent="采用 Sonner 通知状态核心 · 自制界面";
+  root.append(caption);
+  const stack=document.createElement("div");stack.className="core-stack";stack.setAttribute("aria-live","polite");stack.setAttribute("aria-relevant","additions text");root.append(stack);
+  const records=new Map();
+  let destroyed=false;
+  const hidden=()=>document.hidden;
+  function stop(r){
+    if(r.timer===null)return;
+    clearTimeout(r.timer);r.timer=null;
+    r.remaining=Math.max(0,r.remaining-(clock()-r.startedAt));r.startedAt=0;
+  }
+  function askDismiss(r,reason){
+    if(r.dismissPending||!records.has(r.id))return;
+    stop(r);r.dismissPending=true;
+    // A card is removed only when the real core publishes the dismiss event.
+    // onDismiss/onAutoClose are consumer callbacks; this homemade viewer owns its UI timer.
+    try{
+      if(reason==="close"&&typeof r.data.onDismiss==="function")r.data.onDismiss(r.data);
+      if(reason==="timeout"&&typeof r.data.onAutoClose==="function")r.data.onAutoClose(r.data);
+    }finally{toast.dismiss(r.id);}
+  }
+  function schedule(r){
+    if(destroyed||r.dismissPending||r.timer!==null||r.hover||r.focus||hidden())return;
+    if(!Number.isFinite(r.remaining))return;
+    r.startedAt=clock();
+    r.timer=setTimeout(()=>{
+      r.timer=null;r.startedAt=0;r.remaining=0;
+      askDismiss(r,"timeout");
+    },Math.max(0,r.remaining));
+  }
+  function setPause(r,key,on){
+    if(r[key]===on)return;
+    r[key]=on;if(on)stop(r);else schedule(r);
+  }
+  function durationOf(data){
+    if(data.type==="loading"||data.duration===Infinity)return Infinity;
+    return typeof data.duration==="number"&&Number.isFinite(data.duration)&&data.duration>=0?data.duration:defaultDuration;
+  }
+  function suitableHost(el){
+    if(!el||!el.isConnected||typeof el.focus!=="function"||el===document.body||el===document.documentElement||root.contains(el))return false;
+    if(el.disabled||el.hidden||el.getAttribute("aria-disabled")==="true"||el.closest("[hidden]"))return false;
+    return el.tabIndex>=0||el.matches("input,textarea,select,button,a[href],[contenteditable=true]");
+  }
+  function fallbackFocus(r){
+    return [r.returnFocus,r.trigger,document.getElementById("history-button")].find(suitableHost)||null;
+  }
+  function focusWasLost(){return !document.activeElement||document.activeElement===document.body||document.activeElement===document.documentElement;}
+  function discard(id){
+    const r=records.get(id);if(!r)return;
+    const wasFocused=r.node.contains(document.activeElement),target=wasFocused?fallbackFocus(r):null;
+    stop(r);records.delete(id);r.node.remove();
+    // Never move keyboard attention from another film/editor. Only repair an actual removed focus.
+    if(wasFocused&&focusWasLost()&&target)target.focus({preventScroll:true});
+    if(records.size===0)root.classList.add("core-empty");
+  }
+  function element(parent,tag,cls,text){
+    const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;parent.append(el);return el;
+  }
+  function makeButton(parent,label,fn,cls){
+    const b=element(parent,"button",cls,label);b.type="button";b.addEventListener("click",fn);return b;
+  }
+  function invoke(r,kind,event){
+    if(!records.has(r.id)||r.dismissPending)return;
+    const spec=r.data[kind];
+    if(!spec||typeof spec.onClick!=="function")return;
+    // The callback is the real action/cancel supplied in the subscribed toast data.
+    // PreventDefault is supported by this custom viewer; no fake event or callback.
+    spec.onClick(event);
+    if(!event.defaultPrevented)askDismiss(r,kind);
+  }
+  function paint(r){
+    const active=document.activeElement,focused=active?.dataset?.coreAction;
+    // Remember the actual focused notification before the authoritative update.
+    const wasFocused=r.node.contains(active);
+    r.node.textContent="";
+    const row=element(r.node,"div","core-notice-top");
+    const type=textOf(r.data.type)||"通知";
+    element(row,"span","core-type",type==="loading"?"正在处理":type==="success"?"完成":type==="error"?"未完成":"通知");
+    const title=textOf(r.data.title)??textOf(r.data.message)??"组件内容（非纯文本）";
+    element(r.node,"p","core-title",title);
+    const description=textOf(r.data.description);
+    if(description)element(r.node,"p","core-description",description);
+    const actions=element(r.node,"div","core-actions");
+    for(const kind of ["action","cancel"]){
+      const spec=r.data[kind],label=textOf(spec?.label);
+      if(label&&typeof spec?.onClick==="function"){
+        const b=makeButton(actions,label,e=>invoke(r,kind,e),kind==="action"?"core-action-primary":"core-action");
+        b.dataset.coreAction=kind;
+      }
+    }
+    if(r.data.dismissible!==false){
+      const b=makeButton(row,"×",()=>askDismiss(r,"close"),"core-close");
+      b.setAttribute("aria-label","关闭此通知");b.dataset.coreAction="close";
+    }
+    if(wasFocused&&focusWasLost()){
+      const b=focused?[...r.node.querySelectorAll("button")].find(n=>n.dataset.coreAction===focused):null;
+      // If the old action was removed, the still-present updated card itself is the readable endpoint.
+      (b||r.node).focus({preventScroll:true});
+    }
+    r.focus=r.node.contains(document.activeElement);
+  }
+  function create(id,data){
+    const node=document.createElement("article");node.className="core-notice";node.tabIndex=0;node.setAttribute("aria-label","通知");
+    const r={id,data,node,remaining:durationOf(data),timer:null,startedAt:0,hover:false,focus:false,dismissPending:false,trigger:suitableHost(document.activeElement)?document.activeElement:null,returnFocus:null};
+    node.addEventListener("pointerenter",()=>setPause(r,"hover",true));
+    node.addEventListener("pointerleave",()=>setPause(r,"hover",false));
+    node.addEventListener("focusin",e=>{
+      if(suitableHost(e.relatedTarget))r.returnFocus=e.relatedTarget;
+      setPause(r,"focus",true);
+    });
+    node.addEventListener("focusout",e=>{if(!node.contains(e.relatedTarget))setPause(r,"focus",false);});
+    node.addEventListener("keydown",e=>{if(e.key==="Escape"&&r.data.dismissible!==false){e.preventDefault();askDismiss(r,"close");}});
+    records.set(id,r);stack.prepend(node);root.classList.remove("core-empty");
+    paint(r);schedule(r);
+  }
+  function receive(event){
+    if(destroyed||!event||!validId(event.id))return;
+    if(event.dismiss===true){discard(event.id);return;}
+    const old=records.get(event.id);
+    if(old){
+      // The verified state.ts publishes complete, already merged update payloads;
+      // replace rather than retaining an omitted action from a previous card.
+      stop(old);old.data={...event};old.dismissPending=false;
+      old.remaining=durationOf(old.data);paint(old);schedule(old);
+    }else create(event.id,{...event});
+  }
+  // This exact official core's subscribe() synchronously replays active toasts.
+  // Validate getToasts before subscribing; it is NOT a second display replay.
+  // Core publish can precede its array write: receive the actual event, not a snapshot.
+  const already=readActive();
+  if(!Array.isArray(already))throw new Error("活动通知接口未返回经核实的数组。");
+  const unsubscribe=ToastState.subscribe(receive);
+  if(typeof unsubscribe!=="function")throw new Error("官方订阅清理接口未核定，停止宿主接线。");
+  const visibility=()=>{for(const r of records.values()){if(hidden())stop(r);else schedule(r);}};
+  document.addEventListener("visibilitychange",visibility);
+  return {destroy(){
+    if(destroyed)return;destroyed=true;
+    unsubscribe();document.removeEventListener("visibilitychange",visibility);
+    for(const r of records.values())stop(r);
+    records.clear();root.textContent="";
+  }};
+}
+
+return Object.freeze({mountCoreDisplay});
+})();
+
+// Frozen module: shared-core/mount.mjs
+const __mount=(()=>{
+const {mountProofroom}=__host;
+const {mountCoreDisplay}=__display;
+
+// The integrator must supply the original, verified core objects and readActive
+// from the confirmed source export. No guess at an ESM path, no fallback runtime.
+function mountHeadlessProofroom({root,displayRoot,fixture,toast,ToastState,readActive,mountEnhancement=null}){
+  if(typeof toast!=="function"||typeof toast.promise!=="function"||typeof toast.getHistory!=="function"||typeof toast.success!=="function"||typeof toast.dismiss!=="function"){
+    throw new Error("真实 Sonner 状态核心接口未核定；不启动。");
+  }
+  const display=mountCoreDisplay({root:displayRoot,toast,ToastState,readActive});
+  let app;
+  try{app=mountProofroom({root,fixture,toast,mountEnhancement});}
+  catch(error){display.destroy();throw error;}
+  return {destroy(){app.destroy();display.destroy();}};
+}
+
+return Object.freeze({mountHeadlessProofroom});
+})();
+
+// Frozen module: shared/fixture.mjs
+const __fixture=(()=>{
+const fixture = {
+  "title": "雨后暗房",
+  "subTitle": "接触印样台",
+  "note": "三张手绘虚构取景 · 可主动在同地址本机留档",
+  "protocol": {
+    "developMs": 9000,
+    "actionToastMs": 4200,
+    "inspectionMs": 650,
+    "undoMs": 5000
+  },
+  "items": [
+    {
+      "id": "window",
+      "title": "窗灯",
+      "description": "雨水沿着长窗往下走，室内只有一盏暖灯。",
+      "defaultCaption": "窗里还有一盏灯",
+      "defaultCrop": "full",
+      "art": "window"
+    },
+    {
+      "id": "umbrella",
+      "title": "伞影",
+      "description": "湿石板上两道伞影，想留住路灯与水洼。",
+      "defaultCaption": "雨刚停，倒影还在",
+      "defaultCrop": "tight",
+      "art": "umbrella"
+    },
+    {
+      "id": "platform",
+      "title": "末班站台",
+      "description": "远处站牌和等待的灯，虚构的一处小站。",
+      "defaultCaption": "最后一班没有赶路的人",
+      "defaultCrop": "full",
+      "art": "platform"
+    }
+  ],
+  "crops": [
+    {
+      "id": "full",
+      "label": "完整底片",
+      "viewBox": "0 0 320 240"
+    },
+    {
+      "id": "tight",
+      "label": "收紧裁切",
+      "viewBox": "44 32 232 174"
+    }
+  ]
+};
+
+return Object.freeze({fixture});
+})();
+
+// Frozen module: candidate/contact-clip.mjs
+const __clip=(()=>{
+// R4a candidate only. A contact-clip confirmation owns one immutable business token.
+// A new ready item is never automatically armed after that token disappears or is consumed.
+function mountContactClip({clipSlot,printExact,saveExact,renderThumbnail,returnCaret}){
+  const panel=document.createElement("section");panel.className="contact-clip";panel.setAttribute("aria-label","接片夹");clipSlot.append(panel);
+  const heading=document.createElement("h3");heading.textContent="接片夹";heading.tabIndex=-1;panel.append(heading);
+  const choiceRow=document.createElement("div");choiceRow.style.minHeight="31px";choiceRow.style.marginBottom="5px";panel.append(choiceRow);
+  const choose=document.createElement("button");choose.type="button";choose.className="clip-next";choose.style.fontSize="12px";choiceRow.append(choose);
+  const empty=document.createElement("p");empty.className="clip-empty";empty.textContent="另一张待印校样会夹在这里。";panel.append(empty);
+  const body=document.createElement("div");body.className="clip-body";body.hidden=true;panel.append(body);
+  const badge=document.createElement("p");badge.className="clip-state";body.append(badge);
+  const summary=document.createElement("div");summary.className="clip-summary";body.append(summary);
+  const image=document.createElement("div");image.className="clip-image";summary.append(image);
+  const words=document.createElement("div");words.className="clip-words";summary.append(words);
+  const title=document.createElement("strong");words.append(title);
+  const caption=document.createElement("p");caption.className="clip-caption";words.append(caption);
+  const crop=document.createElement("small");words.append(crop);
+  const controls=document.createElement("div");controls.className="clip-actions";
+  // Separate fixed slots: a second physical click on a selection/print can never become the other action.
+  controls.style.display="grid";controls.style.gridTemplateColumns="minmax(0,1fr) minmax(0,1fr)";body.append(controls);
+  function makeButton(label,cls){const b=document.createElement("button");b.type="button";b.textContent=label;if(cls)b.className=cls;controls.append(b);return b;}
+  const print=makeButton("直接对版","primary"),save=makeButton("保存已印SVG"),back=makeButton("回到题签光标");
+  back.style.gridColumn="1 / -1";back.onclick=()=>returnCaret();
+  const identity=p=>p?p.id+":"+p.revision+":"+p.job:"";
+  const exact=(a,b)=>!!a&&!!b&&a.id===b.id&&a.revision===b.revision&&a.job===b.job;
+  const immutable=p=>Object.freeze({id:p.id,revision:p.revision,job:p.job});
+  let board={selected:"",pending:[],printed:[]};
+  let shown=null,kind="",thumbKey="",armed=null,requiresChoice=false,lastIntent=null;
+  const readyOthers=()=>board.pending.filter(p=>p.id!==board.selected);
+  function live(token){return readyOthers().find(p=>exact(p,token))||null;}
+  function dropArm(){
+    if(document.activeElement===print)heading.focus({preventScroll:true});
+    armed=null;print.onclick=null;print.disabled=true;print.textContent="等待选择";
+  }
+  function bindPrint(item){
+    const token=immutable(item);armed=token;shown=item;kind="ready";requiresChoice=false;
+    print.disabled=false;print.textContent="直接对版";
+    print.onclick=()=>{
+      // The closure's token belongs to the item the user actually saw, not a mutable current variable.
+      if(armed!==token||!live(token)||print.disabled)return;
+      // Consume before invoking a synchronous common business update.
+      lastIntent=token;requiresChoice=true;dropArm();
+      const accepted=printExact(token);
+      if(!accepted)render();
+    };
+  }
+  function chooseNext(item){
+    const token=immutable(item);
+    choose.textContent="选择下一张："+item.title;
+    choose.disabled=false;choose.style.visibility="visible";
+    choose.onclick=()=>{
+      if(choose.disabled)return;
+      const next=live(token);
+      if(!next)return;
+      // The selector only selects this concrete film; it never calls printExact.
+      if(document.activeElement===choose)heading.focus({preventScroll:true});
+      choose.disabled=true;choose.onclick=null;
+      bindPrint(next);render();
+    };
+  }
+  function neutralChoice(){
+    if(document.activeElement===choose)heading.focus({preventScroll:true});
+    choose.disabled=true;choose.onclick=null;choose.style.visibility="hidden";choose.textContent="选择下一张";
+  }
+  function render(){
+    const other=readyOthers();
+    if(armed){
+      const actual=live(armed);
+      if(actual){shown=actual;kind="ready";}
+      else {lastIntent=armed;requiresChoice=true;dropArm();}
+    }
+    if(!armed){
+      // Once a token was consumed or invalidated, a genuinely new selection is mandatory.
+      if(!requiresChoice&&other.length){bindPrint(other[0]);}
+      else{
+        const printedForIntent=lastIntent&&board.printed.find(p=>p.id===lastIntent.id&&p.revision===lastIntent.revision&&p.id!==board.selected);
+        const recent=printedForIntent||board.printed.find(p=>p.id!==board.selected);
+        shown=recent||null;kind=recent?"printed":"";
+        if(requiresChoice&&other.length)chooseNext(other[0]);else neutralChoice();
+      }
+    }
+    if(armed)neutralChoice();
+    const saved=kind==="printed"&&shown?immutable(shown):null;
+    if(document.activeElement===save&&!saved)heading.focus({preventScroll:true});
+    save.disabled=!saved;save.style.visibility=saved?"visible":"hidden";
+    save.onclick=saved?()=>saveExact(saved):null;
+    empty.hidden=!!shown;
+    empty.textContent=requiresChoice&&other.length?"先明确选择下一张，再核对它的冻结题签和裁切。":"另一张待印校样会夹在这里。";
+    if(!shown){
+      if(body.contains(document.activeElement))heading.focus({preventScroll:true});
+      body.hidden=true;delete panel.dataset.kind;return;
+    }
+    body.hidden=false;panel.dataset.kind=kind;
+    badge.textContent=kind==="ready"?"另一张 · 冻结校样待对版":"另一张 · 已印接触片";
+    if(kind!=="ready"){print.disabled=true;print.onclick=null;print.textContent="已印样";}
+    title.textContent=shown.title;caption.textContent=shown.caption||"（无题签）";crop.textContent=shown.crop;
+    const key=shown.id+":"+shown.revision+":"+shown.cropId;
+    if(thumbKey!==key){renderThumbnail(image,shown);thumbKey=key;}
+  }
+  function update(next){
+    board=next;render();
+  }
+  neutralChoice();update({selected:"",pending:[],printed:[]});
+  return {update,destroy(){panel.remove();}};
+}
+
+return Object.freeze({mountContactClip});
+})();
+
+// Frozen module: boot.mjs
+(()=>{
+const {ToastState,toast}=__core;
+const {mountHeadlessProofroom}=__mount;
+const {fixture}=__fixture;
+const {mountContactClip}=__clip;
+const enhancement=mountContactClip;
+const app=mountHeadlessProofroom({
+  root:document.getElementById("proofroom"),displayRoot:document.getElementById("core-display"),fixture,toast,ToastState,
+  readActive:()=>toast.getToasts(),mountEnhancement:enhancement
+});
+window.addEventListener("pagehide",event=>{if(!event.persisted)app.destroy();});
+
+})();
+</script>
+</body></html>

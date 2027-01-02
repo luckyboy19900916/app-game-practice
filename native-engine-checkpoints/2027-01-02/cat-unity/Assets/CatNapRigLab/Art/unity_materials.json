@@ -1,0 +1,125 @@
+{
+  "source_manifest_sha256": "c8b8aefe47b92e72f8da86fbd0cd825e4edeb0bb79bc252066df47946331194a",
+  "materials": [
+    {
+      "name": "Coal / warm charcoal clay",
+      "base_color": [
+        0.06499999761581421,
+        0.052000001072883606,
+        0.05400000140070915,
+        1.0
+      ],
+      "roughness": 0.8600000143051147,
+      "metallic": 0.0,
+      "image_count": 0
+    },
+    {
+      "name": "Wheat whisker and catchlight",
+      "base_color": [
+        0.6000000238418579,
+        0.5,
+        0.4050000011920929,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "image_count": 0
+    },
+    {
+      "name": "Obsidian pupils and freckles",
+      "base_color": [
+        0.009999999776482582,
+        0.008999999612569809,
+        0.013000000268220901,
+        1.0
+      ],
+      "roughness": 0.8299999833106995,
+      "metallic": 0.0,
+      "image_count": 0
+    },
+    {
+      "name": "Dark rose paw pads",
+      "base_color": [
+        0.1899999976158142,
+        0.07999999821186066,
+        0.09300000220537186,
+        1.0
+      ],
+      "roughness": 0.8700000047683716,
+      "metallic": 0.0,
+      "image_count": 0
+    },
+    {
+      "name": "Warm graphite cheeks",
+      "base_color": [
+        0.15299999713897705,
+        0.11400000005960464,
+        0.10599999874830246,
+        1.0
+      ],
+      "roughness": 0.8399999737739563,
+      "metallic": 0.0,
+      "image_count": 0
+    },
+    {
+      "name": "Rounded continuous ear cup 1 / soft ear coloration",
+      "base_color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "roughness": 0.8600000143051147,
+      "metallic": 0.0,
+      "image_count": 0
+    },
+    {
+      "name": "Rounded continuous ear cup -1 / soft ear coloration",
+      "base_color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "roughness": 0.8600000143051147,
+      "metallic": 0.0,
+      "image_count": 0
+    },
+    {
+      "name": "Muted terracotta nose",
+      "base_color": [
+        0.3700000047683716,
+        0.1589999943971634,
+        0.12999999523162842,
+        1.0
+      ],
+      "roughness": 0.7900000214576721,
+      "metallic": 0.0,
+      "image_count": 0
+    },
+    {
+      "name": "Tail warm velvet charcoal",
+      "base_color": [
+        0.0729999989271164,
+        0.05900000035762787,
+        0.05999999865889549,
+        1.0
+      ],
+      "roughness": 0.8600000143051147,
+      "metallic": 0.0,
+      "image_count": 0
+    },
+    {
+      "name": "Ochre iris",
+      "base_color": [
+        0.5299999713897705,
+        0.30000001192092896,
+        0.06199999898672104,
+        1.0
+      ],
+      "roughness": 0.550000011920929,
+      "metallic": 0.0,
+      "image_count": 0
+    }
+  ]
+}

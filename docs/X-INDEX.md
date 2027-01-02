@@ -1,15 +1,15 @@
 # X 案例索引 · 6 大类与 46 个方向
 
-[优先复刻 30 条](X-PRIORITY.md) · [105 条评级](X-REVIEW.md) · [完整 CSV](X-INDEX.csv) · [34 个 GitHub 仓库](#github-仓库)
+[优先复刻 30 条](X-PRIORITY.md) · [105 条评级](X-REVIEW.md) · [完整 CSV](X-INDEX.csv) · [作品与版本](WORKS.md) · [34 个 GitHub 仓库](#github-仓库)
 
 按帖子 ID 去重，共 575 条。每帖只设一个主要学习目标，复用同一作品的帖子仍分开评估。点击等级可查证据，点击排名可看验收动作。“—”表示未列入本轮 105 条评估。
 
 | 一级分类 | 方向 | 原帖 | 已评 | L3 | L4 | 优先 |
 |---|---:|---:|---:|---:|---:|---:|
-| [A · App 与产品设计](#class-a) | 8 | 113 | 16 | 8 | 8 | 10 |
-| [B · 游戏与玩法设计](#class-b) | 8 | 85 | 25 | 15 | 10 | 3 |
+| [A · App 与产品设计](#class-a) | 8 | 113 | 16 | 8 | 8 | 9 |
+| [B · 游戏与玩法设计](#class-b) | 8 | 85 | 25 | 15 | 10 | 5 |
 | [C · 交互与动画](#class-c) | 7 | 112 | 18 | 12 | 4 | 8 |
-| [D · 美术与技术美术](#class-d) | 10 | 166 | 37 | 32 | 1 | 6 |
+| [D · 美术与技术美术](#class-d) | 10 | 166 | 37 | 32 | 1 | 5 |
 | [E · AI 与创作工作流](#class-e) | 7 | 66 | 2 | 0 | 0 | 1 |
 | [F · 引擎与工程技术](#class-f) | 6 | 33 | 7 | 5 | 1 | 2 |
 | **合计** | 46 | 575 | 105 | 72 | 24 | 30 |
@@ -32,7 +32,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 
 **AI 与创作工作流**　[图像生成与局部编辑（7）](#topic-e1) · [三维生成与资产转换（11）](#topic-e2) · [动画与视频生成（12）](#topic-e3) · [辅助编程与原型（9）](#topic-e4) · [智能体编排与协作（9）](#topic-e5) · [技能与工具选型（11）](#topic-e6) · [模型比较与质量评测（7）](#topic-e7)
 
-**引擎与工程技术**　[浏览器图形与（10）](#topic-f1) · [Three.js（3）](#topic-f2) · [Unity（2）](#topic-f3) · [Godot（5）](#topic-f4) · [Unreal（6）](#topic-f5) · [世界构建、存档与联网（7）](#topic-f6)
+**引擎与工程技术**　[浏览器图形与 WebGL（10）](#topic-f1) · [Three.js（3）](#topic-f2) · [Unity（2）](#topic-f3) · [Godot（5）](#topic-f4) · [Unreal（6）](#topic-f5) · [世界构建、存档与联网（7）](#topic-f6)
 
 <a id="class-a"></a>
 
@@ -66,11 +66,11 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-1967689996502225083"></a>[Craft 纸面留白 · @craftdocsapp](https://x.com/craftdocsapp/status/1967689996502225083) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2134475423778320607"></a>[Great Wave 编辑器主题 · @rodydavis](https://x.com/rodydavis/status/2134475423778320607) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2015837258621059413"></a>[Habits 手绘与金属材质 · @asallen](https://x.com/asallen/status/2015837258621059413) | 跨仓新增 | 1 | 已核对 | — | — |
-| <a id="x-2117169896379551936"></a>[Looseleaf 纸感 UI 组件 · @ricouii](https://x.com/ricouii/status/2117169896379551936) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2117169896379551936) | [#9](X-PRIORITY.md#p-2117169896379551936) |
+| <a id="x-2117169896379551936"></a>[Looseleaf 纸感 UI 组件 · @ricouii](https://x.com/ricouii/status/2117169896379551936) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2117169896379551936) | [#1](X-PRIORITY.md#p-2117169896379551936) |
 | <a id="x-2134290350441173488"></a>[Muse 网页风格参考 · @dariosolenne](https://x.com/dariosolenne/status/2134290350441173488) | 主案例 | 1 | 已核对 | — | — |
-| <a id="x-2132554970406723970"></a>[Nitro UI Kit 主题切换 · 未注明模型 · @NekenaRayane](https://x.com/NekenaRayane/status/2132554970406723970) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2132554970406723970) | [#5](X-PRIORITY.md#p-2132554970406723970) |
+| <a id="x-2132554970406723970"></a>[Nitro UI Kit 主题切换 · 未注明模型 · @NekenaRayane](https://x.com/NekenaRayane/status/2132554970406723970) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2132554970406723970) | [#6](X-PRIORITY.md#p-2132554970406723970) |
 | <a id="x-1694784575204159944"></a>[Pentiment 手抄本排版 · @jesawyer](https://x.com/jesawyer/status/1694784575204159944) | 跨仓新增 | 1 | 已核对 | — | — |
-| <a id="x-2136059405435294162"></a>[SVGL 图标搜索与空状态 · @aadarshhx8](https://x.com/aadarshhx8/status/2136059405435294162) | 主案例 | 1 | 已核对 | — | [#19](X-PRIORITY.md#p-2136059405435294162) |
+| <a id="x-2136059405435294162"></a>[SVGL 图标搜索与空状态 · @aadarshhx8](https://x.com/aadarshhx8/status/2136059405435294162) | 主案例 | 1 | 已核对 | — | [#22](X-PRIORITY.md#p-2136059405435294162) |
 | <a id="x-1514746690146021383"></a>[SwiftUI 同屏深浅色预览 · @tobi462](https://x.com/tobi462/status/1514746690146021383) | 主案例 | 1 | 已核对 | — | — |
 
 <a id="topic-a2"></a>
@@ -87,7 +87,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-2095286608689803303"></a>[浏览器返回时恢复列表位置 · @aliszu](https://x.com/aliszu/status/2095286608689803303) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2107861347086270614"></a>[移动 App 新手引导表现 · @BThreeAgency](https://x.com/BThreeAgency/status/2107861347086270614) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2129755874763980985"></a>[用首屏模板名称描述新手引导 · @UT_Codex](https://x.com/UT_Codex/status/2129755874763980985) | 主案例 | 2 | 已核对 | — | — |
-| <a id="x-1952065168135082069"></a>[专辑网格与详情缩放返回 · @1998design](https://x.com/1998design/status/1952065168135082069) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-1952065168135082069) | [#11](X-PRIORITY.md#p-1952065168135082069) |
+| <a id="x-1952065168135082069"></a>[专辑网格与详情缩放返回 · @1998design](https://x.com/1998design/status/1952065168135082069) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-1952065168135082069) | [#12](X-PRIORITY.md#p-1952065168135082069) |
 | <a id="x-1762508367690670372"></a>[Family 动态底部托盘 · @benjitaylor](https://x.com/benjitaylor/status/1762508367690670372) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-1666122499401166873"></a>[MercuryOS 空间导航 · @raunofreiberg](https://x.com/raunofreiberg/status/1666122499401166873) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2110770212039479513"></a>[Mockup Studio 从引导进入首页 · @redizeuz](https://x.com/redizeuz/status/2110770212039479513) | 主案例 | 1 | 已核对 | — | — |
@@ -105,18 +105,18 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-2133470923013624085"></a>[海上时间尺 · @guanmo_ai](https://x.com/guanmo_ai/status/2133470923013624085) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2136326944614727907"></a>[会议室占用时间轴 · Opus 5.6 · @leoglisteningx](https://x.com/leoglisteningx/status/2136326944614727907) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2136326944614727907) | — |
 | <a id="x-2130566869258010817"></a>[进度卡片交互 · @guanmo_ai](https://x.com/guanmo_ai/status/2130566869258010817) | 主案例 | 1 | 已核对 | — | — |
-| <a id="x-2130748996767699362"></a>[Arc 基准数据下钻 · Neon 与 Opus 用于实验 · @gauravisnotme](https://x.com/gauravisnotme/status/2130748996767699362) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2130748996767699362) | [#12](X-PRIORITY.md#p-2130748996767699362) |
+| <a id="x-2130748996767699362"></a>[Arc 基准数据下钻 · Neon 与 Opus 用于实验 · @gauravisnotme](https://x.com/gauravisnotme/status/2130748996767699362) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2130748996767699362) | [#13](X-PRIORITY.md#p-2130748996767699362) |
 | <a id="x-2136045444233154764"></a>[Basr 现场工单与分组看板 · @basrofficial](https://x.com/basrofficial/status/2136045444233154764) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2103528311737528740"></a>[Day One 思绪目录 · @dayone](https://x.com/dayone/status/2103528311737528740) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2134491388515635494"></a>[Gaia DR4 本地泡空间图 · Gemini Helium · @khavas](https://x.com/khavas/status/2134491388515635494) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2120505257402728751"></a>[Gentler Streak 今日节律线 · @Gentler_App](https://x.com/Gentler_App/status/2120505257402728751) | 跨仓新增 | 1 | 已核对 | — | — |
-| <a id="x-2134343770099298498"></a>[Kobira 现金流报表与明细 · @only1phantom_](https://x.com/only1phantom_/status/2134343770099298498) | 主案例 | 1 | 已核对 | — | [#8](X-PRIORITY.md#p-2134343770099298498) |
+| <a id="x-2134343770099298498"></a>[Kobira 现金流报表与明细 · @only1phantom_](https://x.com/only1phantom_/status/2134343770099298498) | 主案例 | 1 | 已核对 | — | [#15](X-PRIORITY.md#p-2134343770099298498) |
 
 <a id="topic-a4"></a>
 
 ### A4 · 系统集成与设备
 
-14 条 · 已评 2 条 · 优先 0 条 · [返回分类](#二级分类速查)
+14 条 · 已评 2 条 · 优先 1 条 · [返回分类](#二级分类速查)
 
 | 参考要点与原帖 | 资料类型 | 引用仓库数 | 核验 | 等级 | 优先 |
 |---|---|---:|---|---|---:|
@@ -129,7 +129,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-2134661595879907331"></a>[Aivi 睡眠组件与实时活动 · 未注明模型 · @getaivi](https://x.com/getaivi/status/2134661595879907331) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-1835698549016739929"></a>[Dark Noise 控制中心起播 · @DarkNoiseApp](https://x.com/DarkNoiseApp/status/1835698549016739929) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-1967631446035869750"></a>[Flighty 实时活动 · @Flighty](https://x.com/Flighty/status/1967631446035869750) | 跨仓新增 | 1 | 已核对 | — | — |
-| <a id="x-2134212505207795926"></a>[HanziPeek 锁屏查词 · 未注明模型 · @graceglabs](https://x.com/graceglabs/status/2134212505207795926) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2134212505207795926) | — |
+| <a id="x-2134212505207795926"></a>[HanziPeek 锁屏查词 · 未注明模型 · @graceglabs](https://x.com/graceglabs/status/2134212505207795926) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2134212505207795926) | [#2](X-PRIORITY.md#p-2134212505207795926) |
 | <a id="x-2094359322012606777"></a>[one sec 锁屏续做 · @one_sec_app](https://x.com/one_sec_app/status/2094359322012606777) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2134278543979008189"></a>[TaskPilot 通知与任务入口 · @ps_commits](https://x.com/ps_commits/status/2134278543979008189) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-1334190845398974464"></a>[Xcode 环境覆盖与原生界面检查 · @twostraws](https://x.com/twostraws/status/1334190845398974464) | 主案例 | 1 | 已核对 | — | — |
@@ -159,7 +159,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 
 ### A6 · 氛围与情绪体验
 
-28 条 · 已评 3 条 · 优先 2 条 · [返回分类](#二级分类速查)
+28 条 · 已评 3 条 · 优先 1 条 · [返回分类](#二级分类速查)
 
 | 参考要点与原帖 | 资料类型 | 引用仓库数 | 核验 | 等级 | 优先 |
 |---|---|---:|---|---|---:|
@@ -169,7 +169,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-2136738284021923846"></a>[动态壁纸：光的碎片 · @pcjusthere](https://x.com/pcjusthere/status/2136738284021923846) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2134212148830310867"></a>[海上落日动态画布 · Gemini Helium · @itsfazley](https://x.com/itsfazley/status/2134212148830310867) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2134824867602256278"></a>[金缮雨窗 · @geona_84](https://x.com/geona_84/status/2134824867602256278) | 跨仓新增 | 2 | 已核对 | — | — |
-| <a id="x-2133989492792983679"></a>[京都阁楼的暖光与环境声 · Gemini Helium · @davit__yan](https://x.com/davit__yan/status/2133989492792983679) | 主案例 | 3 | 已核对 | [L4](X-REVIEW.md#r-2133989492792983679) | [#16](X-PRIORITY.md#p-2133989492792983679) |
+| <a id="x-2133989492792983679"></a>[京都阁楼的暖光与环境声 · Gemini Helium · @davit__yan](https://x.com/davit__yan/status/2133989492792983679) | 主案例 | 3 | 已核对 | [L4](X-REVIEW.md#r-2133989492792983679) | — |
 | <a id="x-2135315178141151257"></a>[宁静壁纸视觉参考 · @Mrwallpaper12](https://x.com/Mrwallpaper12/status/2135315178141151257) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-1547240450599178240"></a>[暖调氛围背板 · @philipcdavis](https://x.com/philipcdavis/status/1547240450599178240) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2134294504811413957"></a>[日暮候车 · @animel7316](https://x.com/animel7316/status/2134294504811413957) | 主案例 | 1 | 已核对 | — | — |
@@ -189,27 +189,27 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-1546058721792507906"></a>[Lofi Girl 停播与日常陪伴 · @lofigirl](https://x.com/lofigirl/status/1546058721792507906) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-1501953700255854599"></a>[Loóna 夜间微缩绘本 · @loona_app](https://x.com/loona_app/status/1501953700255854599) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2138462988357246998"></a>[morning 多视频，待看片 · @pcjusthere](https://x.com/pcjusthere/status/2138462988357246998) | 主案例 · 暂分类 | 1 | 已核对 | — | — |
-| <a id="x-2124465696025547212"></a>[Pocket World 冬日篝火 · 未注明模型 · @cipherwrk](https://x.com/cipherwrk/status/2124465696025547212) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2124465696025547212) | [#4](X-PRIORITY.md#p-2124465696025547212) |
+| <a id="x-2124465696025547212"></a>[Pocket World 冬日篝火 · 未注明模型 · @cipherwrk](https://x.com/cipherwrk/status/2124465696025547212) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2124465696025547212) | [#7](X-PRIORITY.md#p-2124465696025547212) |
 | <a id="x-2134761097886322789"></a>[Silverveil Rise · @TimpersHD](https://x.com/TimpersHD/status/2134761097886322789) | 主案例 | 1 | 已核对 | — | — |
 
 <a id="topic-a7"></a>
 
 ### A7 · 陪伴与对话
 
-10 条 · 已评 2 条 · 优先 2 条 · [返回分类](#二级分类速查)
+10 条 · 已评 2 条 · 优先 1 条 · [返回分类](#二级分类速查)
 
 | 参考要点与原帖 | 资料类型 | 引用仓库数 | 核验 | 等级 | 优先 |
 |---|---|---:|---|---|---:|
 | <a id="x-1080226927355592704"></a>[动物森友会与家人记忆 · @phubans](https://x.com/phubans/status/1080226927355592704) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-1795577145122844874"></a>[月兔漫游偶遇 · @BeyondRedemtion](https://x.com/BeyondRedemtion/status/1795577145122844874) | 跨仓新增 | 1 | 已核对 | — | — |
-| <a id="x-2134761108313698448"></a>[Anderswelt 角色语速与表情 · Astra 6.3 搭建 · @BenitodiLorenzo](https://x.com/BenitodiLorenzo/status/2134761108313698448) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2134761108313698448) | [#13](X-PRIORITY.md#p-2134761108313698448) |
+| <a id="x-2134761108313698448"></a>[Anderswelt 角色语速与表情 · Astra 6.3 搭建 · @BenitodiLorenzo](https://x.com/BenitodiLorenzo/status/2134761108313698448) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2134761108313698448) | [#20](X-PRIORITY.md#p-2134761108313698448) |
 | <a id="x-2134540080031379789"></a>[Cat Utopia 视觉线索 · @nierzhu](https://x.com/nierzhu/status/2134540080031379789) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2134322737942241510"></a>[Dawdle Pond · @faeandfang](https://x.com/faeandfang/status/2134322737942241510) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2134063837456281679"></a>[Dear Shopkeeper · @J_Propar](https://x.com/J_Propar/status/2134063837456281679) | 跨仓新增 | 1 | 待核 404 | — | — |
 | <a id="x-2118931450812568006"></a>[LivLiv 浏览器虚拟主播 · @DDJCXX](https://x.com/DDJCXX/status/2118931450812568006) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-1998353430130446640"></a>[Moflin 陪伴关系 · @MofNx46356](https://x.com/MofNx46356/status/1998353430130446640) | 跨仓新增 | 2 | 已核对 | — | — |
 | <a id="x-2119816036216180953"></a>[Nari 动漫 AI 笔友 · @Nari_NariYume](https://x.com/Nari_NariYume/status/2119816036216180953) | 主案例 | 1 | 已核对 | — | — |
-| <a id="x-2133212770598588467"></a>[Rive 虚拟宠物与自驾冒险 · Opus 5.5 · @ani1port](https://x.com/ani1port/status/2133212770598588467) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2133212770598588467) | [#17](X-PRIORITY.md#p-2133212770598588467) |
+| <a id="x-2133212770598588467"></a>[Rive 虚拟宠物与自驾冒险 · Opus 5.5 · @ani1port](https://x.com/ani1port/status/2133212770598588467) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2133212770598588467) | — |
 
 <a id="topic-a8"></a>
 
@@ -235,20 +235,20 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 
 ### B1 · 核心循环与解谜
 
-15 条 · 已评 6 条 · 优先 1 条 · [返回分类](#二级分类速查)
+15 条 · 已评 6 条 · 优先 2 条 · [返回分类](#二级分类速查)
 
 | 参考要点与原帖 | 资料类型 | 引用仓库数 | 核验 | 等级 | 优先 |
 |---|---|---:|---|---|---:|
 | <a id="x-936745866819461122"></a>[反复共玩的关系变化 · @half___empty](https://x.com/half___empty/status/936745866819461122) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2059295776141177211"></a>[机关关卡多次试错与过关结算 · @mimosan02](https://x.com/mimosan02/status/2059295776141177211) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2047225445624787067"></a>[街机射击从失败到重开 · @KT_9_10](https://x.com/KT_9_10/status/2047225445624787067) | 主案例 | 1 | 已核对 | — | — |
-| <a id="x-2127512249484931541"></a>[猫咪排座玩法参考 · @IndieGameJoe](https://x.com/IndieGameJoe/status/2127512249484931541) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2127512249484931541) | — |
+| <a id="x-2127512249484931541"></a>[猫咪排座玩法参考 · @IndieGameJoe](https://x.com/IndieGameJoe/status/2127512249484931541) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2127512249484931541) | [#8](X-PRIORITY.md#p-2127512249484931541) |
 | <a id="x-2124884777501172045"></a>[雨夜便利店 · @BilalGreyrat](https://x.com/BilalGreyrat/status/2124884777501172045) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2124884777501172045) | — |
 | <a id="x-2130089981582700990"></a>[雨夜东京街机四模型实验 · @teddyaisi](https://x.com/teddyaisi/status/2130089981582700990) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2130089981582700990) | — |
 | <a id="x-1711320832973165003"></a>[Assemble with Care 修缮操作 · @ustwogames](https://x.com/ustwogames/status/1711320832973165003) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2109532406663479712"></a>[Cozy Fishing Game 钓鱼游戏 · @HelloVyom](https://x.com/HelloVyom/status/2109532406663479712) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2133465725465510296"></a>[Dernier Relais · @AllanLomie](https://x.com/AllanLomie/status/2133465725465510296) | 引擎项目 | 1 | 已核对 | — | — |
-| <a id="x-2136519393626722422"></a>[Gatecrash 弹球破砖 · Gemini Helium · @python_spaces](https://x.com/python_spaces/status/2136519393626722422) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2136519393626722422) | [#3](X-PRIORITY.md#p-2136519393626722422) |
+| <a id="x-2136519393626722422"></a>[Gatecrash 弹球破砖 · Gemini Helium · @python_spaces](https://x.com/python_spaces/status/2136519393626722422) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2136519393626722422) | [#9](X-PRIORITY.md#p-2136519393626722422) |
 | <a id="x-2133694291268731022"></a>[Greywake Tower · 拆楼 · @AndTomorrowPlay](https://x.com/AndTomorrowPlay/status/2133694291268731022) | 引擎项目 | 1 | 已核对 | — | — |
 | <a id="x-2124556012913099211"></a>[OpenPixel 扩充像素玩法合集 · @MarkMFFF](https://x.com/MarkMFFF/status/2124556012913099211) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2122266409896218956"></a>[OpenPixel 早期像素玩法合集 · @MarkMFFF](https://x.com/MarkMFFF/status/2122266409896218956) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2122266409896218956) | — |
@@ -259,7 +259,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 
 ### B2 · 操作手感与战斗
 
-14 条 · 已评 4 条 · 优先 2 条 · [返回分类](#二级分类速查)
+14 条 · 已评 4 条 · 优先 1 条 · [返回分类](#二级分类速查)
 
 | 参考要点与原帖 | 资料类型 | 引用仓库数 | 核验 | 等级 | 优先 |
 |---|---|---:|---|---|---:|
@@ -268,14 +268,14 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-1828281358357020724"></a>[街霸 6 回放演示 · @StreetFighter](https://x.com/StreetFighter/status/1828281358357020724) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2133605066120540482"></a>[潜行制服动作 · @StankyDewkie](https://x.com/StankyDewkie/status/2133605066120540482) | 引擎项目 | 1 | 待核 404 | — | — |
 | <a id="x-2135728259220578581"></a>[水墨剑客 · @chongdashu](https://x.com/chongdashu/status/2135728259220578581) | 引擎项目 | 1 | 已核对 | — | — |
-| <a id="x-2133641863370559870"></a>[跳跃缓冲的提前输入窗口 · @DanielZambrini](https://x.com/DanielZambrini/status/2133641863370559870) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2133641863370559870) | [#10](X-PRIORITY.md#p-2133641863370559870) |
+| <a id="x-2133641863370559870"></a>[跳跃缓冲的提前输入窗口 · @DanielZambrini](https://x.com/DanielZambrini/status/2133641863370559870) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2133641863370559870) | [#11](X-PRIORITY.md#p-2133641863370559870) |
 | <a id="x-1387083552718614529"></a>[移动加减速与水平速度读数 · @RandomDude_SDu](https://x.com/RandomDude_SDu/status/1387083552718614529) | 主案例 | 2 | 已核对 | — | — |
 | <a id="x-2132393786018038029"></a>[月蚀东京 突进斩与冷却 · Fable 5.2 初版，Astra 6.3 重制 · @shimao0114](https://x.com/shimao0114/status/2132393786018038029) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2138335577238028446"></a>[Cat Mode：拖猫入城、步行跳跃、远跳慢动作 · @pierscowburn](https://x.com/pierscowburn/status/2138335577238028446) | 案例补充 | 1 | 已核对 | — | — |
 | <a id="x-2138334487826268419"></a>[Cat Mode：拖猫入城、步行跳跃、远跳慢动作 · @pierscowburn](https://x.com/pierscowburn/status/2138334487826268419) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2136487817970950423"></a>[Desi Arcade 街头板球 · Opus 5.6 · @ParikshitK_](https://x.com/ParikshitK_/status/2136487817970950423) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2136487817970950423) | — |
 | <a id="x-2120109639803265059"></a>[Keraunos · @yugen_matuni](https://x.com/yugen_matuni/status/2120109639803265059) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2120109639803265059) | — |
-| <a id="x-2134876932911305030"></a>[MicroDuck 滑板跳跃与空中特技 · Astra 6.3 · @asub927](https://x.com/asub927/status/2134876932911305030) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2134876932911305030) | [#18](X-PRIORITY.md#p-2134876932911305030) |
+| <a id="x-2134876932911305030"></a>[MicroDuck 滑板跳跃与空中特技 · Astra 6.3 · @asub927](https://x.com/asub927/status/2134876932911305030) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2134876932911305030) | — |
 | <a id="x-2134687614682689597"></a>[Unaccounted For · 玩具兵 · @MoisesAJunior](https://x.com/MoisesAJunior/status/2134687614682689597) | 引擎项目 | 1 | 已核对 | — | — |
 
 <a id="topic-b3"></a>
@@ -299,7 +299,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 
 ### B4 · 关卡与成长
 
-7 条 · 已评 2 条 · 优先 0 条 · [返回分类](#二级分类速查)
+7 条 · 已评 2 条 · 优先 1 条 · [返回分类](#二级分类速查)
 
 | 参考要点与原帖 | 资料类型 | 引用仓库数 | 核验 | 等级 | 优先 |
 |---|---|---:|---|---|---:|
@@ -308,7 +308,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-2131809418475966744"></a>[记录的地平线 · RPG 原型 · @Arm4x](https://x.com/Arm4x/status/2131809418475966744) | 引擎项目 | 1 | 已核对 | — | — |
 | <a id="x-2121906060575297979"></a>[浏览器 3D RPG 制作案例 · @BeyondTheBoxCN](https://x.com/BeyondTheBoxCN/status/2121906060575297979) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2133647301402898731"></a>[羊群风暴事件 · @artem_sini39436](https://x.com/artem_sini39436/status/2133647301402898731) | 主案例 | 1 | 已核对 | — | — |
-| <a id="x-2134692979327787337"></a>[Dockside at Dawn 码头谜题扩关 · Gemini Helium · @chongdashu](https://x.com/chongdashu/status/2134692979327787337) | 主案例 | 2 | 已核对 | [L4](X-REVIEW.md#r-2134692979327787337) | — |
+| <a id="x-2134692979327787337"></a>[Dockside at Dawn 码头谜题扩关 · Gemini Helium · @chongdashu](https://x.com/chongdashu/status/2134692979327787337) | 主案例 | 2 | 已核对 | [L4](X-REVIEW.md#r-2134692979327787337) | [#16](X-PRIORITY.md#p-2134692979327787337) |
 | <a id="x-2136076932391333959"></a>[Evenfall · 第一夜 · @RezAIT00](https://x.com/RezAIT00/status/2136076932391333959) | 引擎项目 | 1 | 已核对 | — | — |
 
 <a id="topic-b5"></a>
@@ -330,7 +330,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 
 ### B6 · 互动叙事与绘本
 
-17 条 · 已评 5 条 · 优先 0 条 · [返回分类](#二级分类速查)
+17 条 · 已评 5 条 · 优先 1 条 · [返回分类](#二级分类速查)
 
 | 参考要点与原帖 | 资料类型 | 引用仓库数 | 核验 | 等级 | 优先 |
 |---|---|---:|---|---|---:|
@@ -347,7 +347,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-2134713385057190123"></a>[Last Commit 选章与续读 · Astra 6.3 用于预告片 · @Shuyang9](https://x.com/Shuyang9/status/2134713385057190123) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2134713385057190123) | — |
 | <a id="x-1264867186117619713"></a>[Lost in Play · @HappyJuiceGames](https://x.com/HappyJuiceGames/status/1264867186117619713) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2136626986797940823"></a>[Megacity 都市侦探 · Opus 5.6 · @Legi_AI](https://x.com/Legi_AI/status/2136626986797940823) | 主案例 | 1 | 已核对 | — | — |
-| <a id="x-2122682962647122403"></a>[Papertrails 纸艺世界 · @xikhar](https://x.com/xikhar/status/2122682962647122403) | 主案例 | 3 | 已核对 | [L3](X-REVIEW.md#r-2122682962647122403) | — |
+| <a id="x-2122682962647122403"></a>[Papertrails 纸艺世界 · @xikhar](https://x.com/xikhar/status/2122682962647122403) | 主案例 | 3 | 已核对 | [L3](X-REVIEW.md#r-2122682962647122403) | [#5](X-PRIORITY.md#p-2122682962647122403) |
 | <a id="x-1952770641133781255"></a>[Storybook 绘本演示 · @GeminiApp](https://x.com/GeminiApp/status/1952770641133781255) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-1460681549792243718"></a>[Unpacking 无失败状态 · @UnpackingALife](https://x.com/UnpackingALife/status/1460681549792243718) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-1470563922474258435"></a>[Unpacking 物件叙事 · @UnpackingALife](https://x.com/UnpackingALife/status/1470563922474258435) | 跨仓新增 | 1 | 已核对 | — | — |
@@ -404,7 +404,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 |---|---|---:|---|---|---:|
 | <a id="x-1577711102099566592"></a>[触觉声波滑杆 · @jmtrivedi](https://x.com/jmtrivedi/status/1577711102099566592) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2130970294743445794"></a>[低帧率下的拖动 · @eduardbodak](https://x.com/eduardbodak/status/2130970294743445794) | 跨仓新增 | 2 | 已核对 | — | — |
-| <a id="x-1516445200213716996"></a>[底部面板展开中接手拖转 · @philipcdavis](https://x.com/philipcdavis/status/1516445200213716996) | 主案例 | 2 | 已核对 | [L4](X-REVIEW.md#r-1516445200213716996) | [#6](X-PRIORITY.md#p-1516445200213716996) |
+| <a id="x-1516445200213716996"></a>[底部面板展开中接手拖转 · @philipcdavis](https://x.com/philipcdavis/status/1516445200213716996) | 主案例 | 2 | 已核对 | [L4](X-REVIEW.md#r-1516445200213716996) | [#17](X-PRIORITY.md#p-1516445200213716996) |
 | <a id="x-2130408379206033658"></a>[动效中途反向输入 · 未注明模型 · @emilkowalski](https://x.com/emilkowalski/status/2130408379206033658) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2133906543951466659"></a>[滑动确认 · @RaotoleAditya](https://x.com/RaotoleAditya/status/2133906543951466659) | 跨仓新增 | 2 | 已核对 | — | — |
 | <a id="x-2098476550635085917"></a>[交互物理合集 · @raunofreiberg](https://x.com/raunofreiberg/status/2098476550635085917) | 跨仓新增 | 1 | 已核对 | — | — |
@@ -415,7 +415,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-1534192823792128000"></a>[Boomerang 卡叠回弹 · @philipcdavis](https://x.com/philipcdavis/status/1534192823792128000) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2095825823131713631"></a>[Poolsuite 机械按键反馈 · @Poolsuite](https://x.com/Poolsuite/status/2095825823131713631) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-1683832539490942978"></a>[Vaul 抽屉手势 · @emilkowalski](https://x.com/emilkowalski/status/1683832539490942978) | 跨仓新增 | 1 | 已核对 | — | — |
-| <a id="x-1923357852074180837"></a>[Wave 可打断过渡 · @jmtrivedi](https://x.com/jmtrivedi/status/1923357852074180837) | 跨仓新增 | 1 | 已核对 | — | [#22](X-PRIORITY.md#p-1923357852074180837) |
+| <a id="x-1923357852074180837"></a>[Wave 可打断过渡 · @jmtrivedi](https://x.com/jmtrivedi/status/1923357852074180837) | 跨仓新增 | 1 | 已核对 | — | [#23](X-PRIORITY.md#p-1923357852074180837) |
 
 <a id="topic-c2"></a>
 
@@ -452,7 +452,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | 参考要点与原帖 | 资料类型 | 引用仓库数 | 核验 | 等级 | 优先 |
 |---|---|---:|---|---|---:|
 | <a id="x-2133716644664926358"></a>[复访时精简动效 · @raunofreiberg](https://x.com/raunofreiberg/status/2133716644664926358) | 跨仓新增 | 1 | 已核对 | — | — |
-| <a id="x-1908164175450321317"></a>[滚动与 WebGL 画面同步 · @lusionltd](https://x.com/lusionltd/status/1908164175450321317) | 跨仓新增 | 1 | 已核对 | — | [#23](X-PRIORITY.md#p-1908164175450321317) |
+| <a id="x-1908164175450321317"></a>[滚动与 WebGL 画面同步 · @lusionltd](https://x.com/lusionltd/status/1908164175450321317) | 跨仓新增 | 1 | 已核对 | — | [#24](X-PRIORITY.md#p-1908164175450321317) |
 | <a id="x-2119831380276523207"></a>[卡片离场设计 · @Kubai087](https://x.com/Kubai087/status/2119831380276523207) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2119831380276523207) | — |
 | <a id="x-2132486781241282925"></a>[网站往返转场 · @ivanboroja](https://x.com/ivanboroja/status/2132486781241282925) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2077958975140642936"></a>[邮票册开合 · @AdityaSur11](https://x.com/AdityaSur11/status/2077958975140642936) | 跨仓新增 | 1 | 已核对 | — | — |
@@ -477,10 +477,10 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-2109585115382993355"></a>[Anatomy 可交互等距三维机械图解 · @mylifcc](https://x.com/mylifcc/status/2109585115382993355) | 主案例 | 1 | 待核 404 | — | — |
 | <a id="x-2130003840040898798"></a>[Bone2D 访客编辑与保存入口 · 未注明模型 · @liuliangsir](https://x.com/liuliangsir/status/2130003840040898798) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2132955113333629352"></a>[OpenPiano · @xueqiaoxu](https://x.com/xueqiaoxu/status/2132955113333629352) | 跨仓新增 | 1 | 已核对 | — | — |
-| <a id="x-2136122559183622653"></a>[Picorn 触控图层编辑与 PNG 导出 · @dt_sqr](https://x.com/dt_sqr/status/2136122559183622653) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2136122559183622653) | [#1](X-PRIORITY.md#p-2136122559183622653) |
+| <a id="x-2136122559183622653"></a>[Picorn 触控图层编辑与 PNG 导出 · @dt_sqr](https://x.com/dt_sqr/status/2136122559183622653) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2136122559183622653) | [#3](X-PRIORITY.md#p-2136122559183622653) |
 | <a id="x-1395721610091548672"></a>[Pok Pok 无文字触感玩具 · @playpokpok](https://x.com/playpokpok/status/1395721610091548672) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-1509200015587041281"></a>[SwiftUI 三维受光卡片 · @philipcdavis](https://x.com/philipcdavis/status/1509200015587041281) | 跨仓新增 | 1 | 已核对 | — | — |
-| <a id="x-2132991409074704815"></a>[TreeGen Studio 场景编辑器 · Astra 6.3 与 Fable 5.2 · @SamGCoder](https://x.com/SamGCoder/status/2132991409074704815) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2132991409074704815) | [#2](X-PRIORITY.md#p-2132991409074704815) |
+| <a id="x-2132991409074704815"></a>[TreeGen Studio 场景编辑器 · Astra 6.3 与 Fable 5.2 · @SamGCoder](https://x.com/SamGCoder/status/2132991409074704815) | 主案例 | 1 | 已核对 | [L4](X-REVIEW.md#r-2132991409074704815) | [#4](X-PRIORITY.md#p-2132991409074704815) |
 
 <a id="topic-c5"></a>
 
@@ -495,7 +495,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-2138478612462653927"></a>[彩蛋动画 · @animel7316](https://x.com/animel7316/status/2138478612462653927) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-1845405993737355637"></a>[动态手绘质感 · @Jorgebompart3](https://x.com/Jorgebompart3/status/1845405993737355637) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2110456897077702969"></a>[河马跑步循环三模型对照 · @jony_palino](https://x.com/jony_palino/status/2110456897077702969) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2110456897077702969) | — |
-| <a id="x-2128350428756922674"></a>[横向小猫与尾巴摆动 · @Jung_Que](https://x.com/Jung_Que/status/2128350428756922674) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2128350428756922674) | [#21](X-PRIORITY.md#p-2128350428756922674) |
+| <a id="x-2128350428756922674"></a>[横向小猫与尾巴摆动 · @Jung_Que](https://x.com/Jung_Que/status/2128350428756922674) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2128350428756922674) | [#18](X-PRIORITY.md#p-2128350428756922674) |
 | <a id="x-2134416205616402874"></a>[四段作者动画参考 · @84Aleha](https://x.com/84Aleha/status/2134416205616402874) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2138335033249480800"></a>[无文 GIF，待看片 · @kozalakscene](https://x.com/kozalakscene/status/2138335033249480800) | 主案例 · 暂分类 | 1 | 已核对 | — | — |
 | <a id="x-1197832096519077889"></a>[AB3 改汤片段 · @AB3officiel](https://x.com/AB3officiel/status/1197832096519077889) | 跨仓新增 | 1 | 已核对 | — | — |
@@ -523,9 +523,9 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-2122268440790483249"></a>[石巨人绑定与动作 · @BeyondTheBoxCN](https://x.com/BeyondTheBoxCN/status/2122268440790483249) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2134370526185312338"></a>[士兵绑定与走跑并排对照 · Fable 5.2 · @MrTacticalX](https://x.com/MrTacticalX/status/2134370526185312338) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2121385622325903666"></a>[衣服独立绑定 · @ClaudeCode_love](https://x.com/ClaudeCode_love/status/2121385622325903666) | 主案例 | 1 | 已核对 | — | — |
-| <a id="x-2134383070299947252"></a>[Kirie 单图角色绑定 · Astra 6.3 与 Opus 5.6 等 · @StudioHeadpats](https://x.com/StudioHeadpats/status/2134383070299947252) | 主案例 | 1 | 已核对 | — | [#14](X-PRIORITY.md#p-2134383070299947252) |
+| <a id="x-2134383070299947252"></a>[Kirie 单图角色绑定 · Astra 6.3 与 Opus 5.6 等 · @StudioHeadpats](https://x.com/StudioHeadpats/status/2134383070299947252) | 主案例 | 1 | 已核对 | — | [#21](X-PRIORITY.md#p-2134383070299947252) |
 | <a id="x-2112142683754110988"></a>[Live2D 动态表现工作中 · @onlinepemomo](https://x.com/onlinepemomo/status/2112142683754110988) | 主案例 | 1 | 已核对 | — | — |
-| <a id="x-2118850836533252154"></a>[Live2D 动作切换与回放 · @shinshin86](https://x.com/shinshin86/status/2118850836533252154) | 主案例 | 1 | 已核对 | — | [#24](X-PRIORITY.md#p-2118850836533252154) |
+| <a id="x-2118850836533252154"></a>[Live2D 动作切换与回放 · @shinshin86](https://x.com/shinshin86/status/2118850836533252154) | 主案例 | 1 | 已核对 | — | [#25](X-PRIORITY.md#p-2118850836533252154) |
 | <a id="x-2112377924406190277"></a>[Live2D 柔软头发动态 · @star_2290](https://x.com/star_2290/status/2112377924406190277) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2119751350385033508"></a>[Live2D 软裙与蓬松大尾巴 · @Wokibaba](https://x.com/Wokibaba/status/2119751350385033508) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2120091103366156689"></a>[Live2D 头像制作仓库线索 · @taiyop](https://x.com/taiyop/status/2120091103366156689) | 主案例 | 1 | 已核对 | — | — |
@@ -599,7 +599,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 |---|---|---:|---|---|---:|
 | <a id="x-2135116628467810666"></a>[阿尔卑斯山谷 · @ridark_eth](https://x.com/ridark_eth/status/2135116628467810666) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-2126511399253725309"></a>[风待崖村落的地形和树木 · @MIKI_C_STUDIO](https://x.com/MIKI_C_STUDIO/status/2126511399253725309) | 主案例 | 1 | 已核对 | — | — |
-| <a id="x-2128478520854896650"></a>[榉林 · @threejs](https://x.com/threejs/status/2128478520854896650) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2128478520854896650) | [#20](X-PRIORITY.md#p-2128478520854896650) |
+| <a id="x-2128478520854896650"></a>[榉林 · @threejs](https://x.com/threejs/status/2128478520854896650) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2128478520854896650) | [#19](X-PRIORITY.md#p-2128478520854896650) |
 | <a id="x-2128799594037620918"></a>[巨树枝条上的城市 · @hasamaru_studio](https://x.com/hasamaru_studio/status/2128799594037620918) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2130302833106784451"></a>[林径厚涂场景 · @Zedumoff](https://x.com/Zedumoff/status/2130302833106784451) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2130302833106784451) | — |
 | <a id="x-2131163819645026652"></a>[林中机械遗迹 · @threejs](https://x.com/threejs/status/2131163819645026652) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2131163819645026652) | — |
@@ -662,7 +662,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 
 ### D4 · 微缩与手工场景
 
-17 条 · 已评 3 条 · 优先 1 条 · [返回分类](#二级分类速查)
+17 条 · 已评 3 条 · 优先 0 条 · [返回分类](#二级分类速查)
 
 | 参考要点与原帖 | 资料类型 | 引用仓库数 | 核验 | 等级 | 优先 |
 |---|---|---:|---|---|---:|
@@ -682,7 +682,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-1802376543638786354"></a>[Tiny Glade 微缩建筑（二） · @PounceLight](https://x.com/PounceLight/status/1802376543638786354) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-1663607000691884032"></a>[Tiny Glade 微缩建筑（三） · @PounceLight](https://x.com/PounceLight/status/1663607000691884032) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-1824117060953088420"></a>[Tiny Glade 微缩建筑（一） · @PounceLight](https://x.com/PounceLight/status/1824117060953088420) | 跨仓新增 | 1 | 已核对 | — | — |
-| <a id="x-2134398098067640321"></a>[Trestle & Timber 季节与时段 · Astra 6.3 · @thejsnode](https://x.com/thejsnode/status/2134398098067640321) | 主案例 | 2 | 已核对 | [L3](X-REVIEW.md#r-2134398098067640321) | [#26](X-PRIORITY.md#p-2134398098067640321) |
+| <a id="x-2134398098067640321"></a>[Trestle & Timber 季节与时段 · Astra 6.3 · @thejsnode](https://x.com/thejsnode/status/2134398098067640321) | 主案例 | 2 | 已核对 | [L3](X-REVIEW.md#r-2134398098067640321) | — |
 
 <a id="topic-d5"></a>
 
@@ -724,7 +724,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-2134753528682066344"></a>[暖光俯视场景 · @Howaboua](https://x.com/Howaboua/status/2134753528682066344) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2134753528682066344) | — |
 | <a id="x-2135691384392933883"></a>[十组独立游戏场景光照和分层配色 · @noahduck283](https://x.com/noahduck283/status/2135691384392933883) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2135837904458981424"></a>[实时光场 · @XorDev](https://x.com/XorDev/status/2135837904458981424) | 跨仓新增 | 1 | 已核对 | — | — |
-| <a id="x-2134717975403827332"></a>[同机位十种光照氛围 · Three.js · @BeyondTheBoxCN](https://x.com/BeyondTheBoxCN/status/2134717975403827332) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2134717975403827332) | [#7](X-PRIORITY.md#p-2134717975403827332) |
+| <a id="x-2134717975403827332"></a>[同机位十种光照氛围 · Three.js · @BeyondTheBoxCN](https://x.com/BeyondTheBoxCN/status/2134717975403827332) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2134717975403827332) | [#14](X-PRIORITY.md#p-2134717975403827332) |
 | <a id="x-2136149174404120873"></a>[夜巷双灯与雨幕 · @reef2022](https://x.com/reef2022/status/2136149174404120873) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2135162447145169323"></a>[Black Ice 角色与环境光 · @flxrnc](https://x.com/flxrnc/status/2135162447145169323) | 跨仓新增 | 1 | 已核对 | — | — |
 | <a id="x-1619110905928912897"></a>[Echoes of Somewhere 色彩变化 · @JussiKemppainen](https://x.com/JussiKemppainen/status/1619110905928912897) | 跨仓新增 | 1 | 已核对 | — | — |
@@ -761,7 +761,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 |---|---|---:|---|---|---:|
 | <a id="x-2135723253171708384"></a>[波面、浮力、程序声景与无字成片 · @BeyondTheBoxCN](https://x.com/BeyondTheBoxCN/status/2135723253171708384) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2135723253171708384) | — |
 | <a id="x-2129818035032920437"></a>[倒影视觉线索 · @pcjusthere](https://x.com/pcjusthere/status/2129818035032920437) | 主案例 | 1 | 已核对 | — | — |
-| <a id="x-2135723040721801239"></a>[电车遮挡、尾流及湿地反光 · @BeyondTheBoxCN](https://x.com/BeyondTheBoxCN/status/2135723040721801239) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2135723040721801239) | [#15](X-PRIORITY.md#p-2135723040721801239) |
+| <a id="x-2135723040721801239"></a>[电车遮挡、尾流及湿地反光 · @BeyondTheBoxCN](https://x.com/BeyondTheBoxCN/status/2135723040721801239) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2135723040721801239) | [#10](X-PRIORITY.md#p-2135723040721801239) |
 | <a id="x-2130158232320799173"></a>[独钓寒江雪 · @gofelixpy](https://x.com/gofelixpy/status/2130158232320799173) | 主案例 | 1 | 已核对 | [L3](X-REVIEW.md#r-2130158232320799173) | — |
 | <a id="x-2127925350768509061"></a>[洛杉矶雨夜技术说明 · @eddietree](https://x.com/eddietree/status/2127925350768509061) | 主案例 | 2 | 已核对 | [L3](X-REVIEW.md#r-2127925350768509061) | — |
 | <a id="x-2136149949423259830"></a>[秋叶雨巷与地面倒影 · @reef2022](https://x.com/reef2022/status/2136149949423259830) | 主案例 | 1 | 已核对 | — | — |
@@ -793,7 +793,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 | <a id="x-2123920955353538711"></a>[复古像素林中场景 · @eddietree](https://x.com/eddietree/status/2123920955353538711) | 主案例 | 2 | 已核对 | [L3](X-REVIEW.md#r-2123920955353538711) | — |
 | <a id="x-2132916964871864355"></a>[像素独立游戏开发 · @0zkBrewer](https://x.com/0zkBrewer/status/2132916964871864355) | 主案例 | 1 | 已核对 | — | — |
 | <a id="x-2136183061767143611"></a>[像素林地的树干遮挡 · @okno_studio](https://x.com/okno_studio/status/2136183061767143611) | 主案例 | 1 | 已核对 | — | — |
-| <a id="x-2121230694860890582"></a>[像素树的风 · @asynkimo](https://x.com/asynkimo/status/2121230694860890582) | 主案例 | 2 | 已核对 | [L3](X-REVIEW.md#r-2121230694860890582) | [#25](X-PRIORITY.md#p-2121230694860890582) |
+| <a id="x-2121230694860890582"></a>[像素树的风 · @asynkimo](https://x.com/asynkimo/status/2121230694860890582) | 主案例 | 2 | 已核对 | [L3](X-REVIEW.md#r-2121230694860890582) | [#26](X-PRIORITY.md#p-2121230694860890582) |
 | <a id="x-2121584360247988409"></a>[像素树整像素风动画 · @vikingmute](https://x.com/vikingmute/status/2121584360247988409) | 主案例 | 2 | 已核对 | [L3](X-REVIEW.md#r-2121584360247988409) | — |
 | <a id="x-2134621413566726337"></a>[像素四季（转帖） · @Untethered_X](https://x.com/Untethered_X/status/2134621413566726337) | 主案例 | 2 | 已核对 | — | — |
 | <a id="x-2135893512923029510"></a>[像素夜车与雪夜 · @Vixit_art](https://x.com/Vixit_art/status/2135893512923029510) | 主案例 | 1 | 已核对 | — | — |
@@ -974,7 +974,7 @@ CSV 保留原开发方向、同一资料行出现的 GitHub 仓库、已知站�
 
 <a id="topic-f1"></a>
 
-### F1 · 浏览器图形与
+### F1 · 浏览器图形与 WebGL
 
 10 条 · 已评 4 条 · 优先 0 条 · [返回分类](#二级分类速查)
 

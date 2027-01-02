@@ -1,8 +1,9 @@
 // node scripts/build-x-index.mjs [--check]
 // X-INDEX.csv 为逐帖数据源。GitHub 仓库附表单独维护，保留在 X-INDEX.md 末尾。
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { works } from '../catalog.mjs';
 import prototypes from '../experiments/cases.js';
 
 process.chdir(fileURLToPath(new URL('../docs/', import.meta.url)));
@@ -74,11 +75,62 @@ picks.forEach((r,i) => {
   if (i) assert(+picks[i-1].优先分 >= +r.优先分);
 });
 
+const rank = r => r.优先序 ? '[#' + r.优先序 + '](X-PRIORITY.md#p-' + r.id + ')' : '—';
+// M 衡量具体版本。每条链接都回到同一份作品登记表。
+const register = JSON.parse(read('works.json'));
+const supplemental = new Map([['2131553197080576035', 'https://x.com/TokenGremlin/status/2131553197080576035']]);
+const entries = new Map(register.map(w => [w.id, w]));
+assert.equal(entries.size, register.length, '作品 ID 重复');
+const perPost = Map.groupBy(register.flatMap(w => w.refs.map(id => ({id,w}))), item => item.id);
+for (const [prefix, data] of [['demo-',works],['proto-',prototypes]]) {
+  assert.deepEqual(register.filter(w => w.id.startsWith(prefix)).map(w => w.id).sort(),
+    Object.keys(data).map(k => prefix+k).sort(), '作品登记有遗漏或多余项');
+}
+for (const w of register) {
+  assert(Number.isInteger(w.m) && w.m >= 0 && w.m <= 6 && w.evidence && w.gap && w.action, w.id);
+  assert(existsSync('../'+w.entry.split('#')[0]), w.entry);
+  assert.equal(new Set(w.refs).size, w.refs.length);
+  for (const ref of w.refs) assert(ids.has(ref) || supplemental.has(ref), w.id);
+  if (w.id.startsWith('proto-')) assert(prototypes[w.id.slice(6)].post.endsWith('/'+w.refs[0]));
+}
+const workLinks = id => (perPost.get(id) || []).filter(({w}) => main.includes(w)).map(({w}) =>
+  '['+w.name+' M'+w.m+'](WORKS.md#'+w.id+')<br>').join('');
+const bands = ['构想，只有需求或设计','技术验证，能定位代码或实验','可交互原型，局部操作有证据，关键环节待补','完整体验，约定的单个任务或一局可走完，有结果或恢复记录','稳定作品，固定交付、有回归和两人对照支持该范围内的改进','精品，另有独立画面、声音、操作和性能验收','产品级，另有发布、升级恢复、兼容性及持续维护记录'];
+const groupsM = Map.groupBy(register,w => w.group);
+const main = register.filter(w => !['其他版本','研究与共享'].includes(w.group));
+const summary = (label,list) => '| '+label+' | '+list.length+' | '+bands.map((_,i) => list.filter(w => w.m===i).length).join(' | ')+' |';
+const ledger = ['# 作品盘点 · M0–M6','',
+  '[交付入口](../releases/) · [原生工程](../native-engine-checkpoints/) · [TOP 30](X-PRIORITY.md) · [数据源](works.json) · [治理记录](MAINTENANCE.md)','',
+  '按可独立检查的实现计数。同题的 Web、原生和独立改版可以各占一行。**'+main.length+' 个主要实现**不等于同样多的原创题材。研究、共享组件和同一路线的其他版本另列，[44 份历史页面](TRIO.md)与猫咪早期试验不重复累计。','',
+  '先看[五个稳定交付与两项候选](#release-pond)。M 只描述本版本在约定任务内做到哪一步。[L](X-REVIEW.md)衡量原帖目标的复现程度。原型即使通关，改过规则仍须单独核对。作品是否在展厅上架也独立于评级。','',
+  '| 口径 | 条目 | M0 | M1 | M2 | M3 | M4 | M5 | M6 |','|---|---:|---:|---:|---:|---:|---:|---:|---:|',
+  ...[...groupsM].map(([g,a]) => summary('['+g+'](#'+a[0].id+')',a)),summary('**主要实现合计（不含研究与其他版本）**',main),'',
+  ...bands.map((b,i) => '- **M'+i+'** '+b+'。'),'',
+  '## 如何读证据','',
+  '- 本次按代码、既有操作记录与交付物评定。Demo 的模拟输入、原型的片段实测和原生版历史验收不能互换。具体问题与下次验收按版本列出。下架或源码版按历史可证明的范围评分。',
+  '- 五项 M4 中，前三项对照固定的作者子作品或免费组件，后两项对照自己的旧版。分数沿用历史双评，不能外推到整套产品。候选未继承其他版本的得分。',
+  '- 本轮复跑项目检查并在独立浏览器做网页首载检查。未重新逐作通关或做真人盲评。缺直接帖号的实现保留来源空缺。向阳风谷的补充帖待核，不计入原 575 条。',''];
+const byId = new Map(rows.map(r => [r.id,r]));
+for (const [group,list] of groupsM) {
+  ledger.push('## '+group,'','| 实现与证据入口 | 成熟度 | 已核实范围 | 缺口 | 下次验收 | 参考与优先序 |','|---|---|---|---|---|---|');
+  for (const w of list) {
+    const refs = w.refs.map(id => {
+      const r = byId.get(id);
+      if (!r) return '[补充帖 · 待核]('+supplemental.get(id)+')';
+      return '['+r.分类编码+' · '+r.参考要点.replaceAll('|','／')+'](X-INDEX.md#x-'+id+')'+(r.优先序?' '+rank(r):'');
+    });
+    const row = ['<a id="'+w.id+'"></a>['+w.name+'](../'+w.entry+')<br>'+w.version,'**M'+w.m+'**',w.evidence,w.gap,w.action,refs.join('<br>')||'—'];
+    ledger.push('| '+row.map(t => t.replaceAll('|','／')).join(' | ')+' |');
+  }
+  ledger.push('');
+}
+save('WORKS.md',ledger);
+
 const external = r => r.站外入口 ? ' · [' + (r.站外操作.startsWith('操作') ? '站外已试' : '入口待验') + '](' + r.站外入口 + ')' : '';
 const title = r => r.参考要点.replaceAll('|', '／');
 const post = r => '[' + title(r) + ' · @' + r.user + '](' + r['X 原帖'] + ')';
 const level = r => graded.includes(r) ? '[' + r.复刻等级 + '](X-REVIEW.md#r-' + r.id + ')' : '—';
-const rank = r => r.优先序 ? '[#' + r.优先序 + '](X-PRIORITY.md#p-' + r.id + ')' : '—';
+
 const reviewNav = '[105 条评级](X-REVIEW.md)';
 const pickNav = '[优先复刻 30 条](X-PRIORITY.md)';
 const indexNav = '[全部 575 条](X-INDEX.md)';
@@ -94,7 +146,7 @@ const headings = {
 };
 const index = [
   '# X 案例索引 · 6 大类与 46 个方向', '',
-  [pickNav,reviewNav,sheet,'[34 个 GitHub 仓库](#github-仓库)'].join(' · '), '',
+  [pickNav,reviewNav,sheet,'[作品与版本](WORKS.md)','[34 个 GitHub 仓库](#github-仓库)'].join(' · '), '',
   '按帖子 ID 去重，共 575 条。每帖只设一个主要学习目标，复用同一作品的帖子仍分开评估。点击等级可查证据，点击排名可看验收动作。“—”表示未列入本轮 105 条评估。', '',
   '| 一级分类 | 方向 | 原帖 | 已评 | L3 | L4 | 优先 |',
   '|---|---:|---:|---:|---:|---:|---:|'
@@ -132,6 +184,7 @@ save('X-INDEX.md',index);
 const review = [
   '# 105 条实现关联逐项复评', '',
   [indexNav,pickNav,sheet,'[原型对照记录](../experiments/README.md)','[站外操作记录](X-AI-CASES.md)'].join(' · '), '',
+  '本表冻结原 105 条 L 评估的范围。新增交付、引擎和衍生版本查[作品成熟度](WORKS.md)。下列“未找到”指旧批次。', '',
   '评估单位是原帖中的目标。64 条只关联 Demo，40 条只关联原型，1 条两者都有。其余 470 条未纳入评级，其中 257 条未找到本仓关联，213 条尚未评估实施情况。', '',
   '按现有证据能支持的最高等级判断。视觉参考考察具体画法，工具看制作步骤，交互看操作能否走完。视频可以验证动作目标，无法单独证明线上服务或真机表现。复用上游实现会注明范围。', '',
   '| 等级 | 条数 | 证据要求 |','|---|---:|---|'
@@ -149,7 +202,7 @@ levels.forEach((l,i) => review.push('| '+l+' | '+byLevel(rows,l)+' | '+rubric[i]
 review.push('', '## 复核范围', '',
   '依据 [266aa04](https://github.com/luckyboy19900916/app-game-practice/tree/266aa04) 的作品说明、源码、历史复评、原片索引与站外实测记录。仅 15 条也有站外操作记录。未逐条重玩线上原作，未做新一轮同设备盲评。片段分数和自动化测试通过率不直接换算等级。', '',
   '- `node --test experiments/test.mjs` 通过 292 项。`node demos/folio-observatory/test-logic.mjs` 通过 9 项。这些检查关注控制逻辑。',
-  '- `node --experimental-vm-modules --test demos/coastal-cairn-splat/tests/*.test.mjs` 通过 11/12 项。[非法参数回退测试](../demos/coastal-cairn-splat/tests/splat-core.test.mjs#L147) 期望 smooth，实际为 pixel。涉及点云匣的记录保留差异，未改测试。', '',
+  '- `node --experimental-vm-modules --test demos/coastal-cairn-splat/tests/*.test.mjs` 现通过 12/12 项。[模式回退测试](../demos/coastal-cairn-splat/tests/splat-core.test.mjs)覆盖缺省像素、显式选择和非法值平滑回退。', '',
   '| 分类 | 关联 | L0 | L1 | L2 | L3 | L4 | L5 | L6 |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|');
 for (const [k,a] of groups) {
   review.push('| ['+a[0].一级分类+'](#review-'+k.toLowerCase()+') | '+assessed(a)+' | '+levels.map(l=>byLevel(a,l)).join(' | ')+' |');
@@ -174,10 +227,10 @@ save('X-REVIEW.md',review);
 const priority = [
   '# 优先复刻清单 · 30 个可验收任务','',
   [indexNav,reviewNav,sheet].join(' · '),'',
-  '优先做前三项。Picorn 检查可导出的结果，TreeGen 检查场景可否重建，Gatecrash 检查失败与重开的状态。三项都有原站操作和本仓实践记录，能先校准两端如何比较。','',
+  '从[作品成熟度与版本](WORKS.md)反查缺口。先解决野餐清单误触和查阅误计，再用 Picorn 建立可重复的导出对照。新入选查阅、竖屏导览、猫咪排座和码头规则。阁楼阅读、宠物远足、滑板接轨与模型铁路回到索引，已有可用路径，本轮先补阻断操作或影响判断的缺口。','',
   '从 575 条中排除链接待核、仅归档、缺乏具体目标的线索，合并相近练习。优先考虑画面、角色、交接手感、可复用控件及能补齐对照的任务。选取 20 条已有实践和 10 条未评级参考，覆盖六大类。','',
   '## 如何读分数','',
-  '分项依次为复用范围、预期增益、对照条件、实施可行性。各 1–5 分，等权相加。同分先做能为后续任务提供验证方法的案例。入口状态来自已有记录，站外已试仅限记录过的动作。分数是对入选任务的优先级判断，不代表复刻质量，未入选的线索不打分。','',
+  '分项依次为复用范围、预期增益、对照条件、实施可行性。各 1–5 分，等权相加。同分优先已复现的错误，其次考虑跨项目验证价值。完成过的目标只列残余任务。入口状态来自已有记录，站外已试仅限记录过的动作。分数是对入选任务的优先级判断，不代表复刻质量，未入选的线索不打分。','',
   '| 分项 | 1 分 | 3 分 | 5 分 |','|---|---|---|---|',
   '| 复用 | 仅限单一作品 | 同类可复用 | 可跨项目或产品复用 |',
   '| 增益 | 外观微调 | 补一个功能 | 补关键能力或明确缺陷 |',
@@ -185,13 +238,13 @@ const priority = [
   '| 可行 | 关键依赖不明 | 需接入工具、补素材或重建场景 | 已有可运行、可回归的路径 |','',
   '先确认版本、访问条件及素材许可，使用原创或已授权资产。对照时保留同尺寸输入、输出与失败样本。缺原站时只评可见片段。列入队列不代表已完成验收。',''
 ];
-const phases = ['先建立对照样例','补足关键体验','扩充制作工具与跨项目能力'];
+const phases = ['修复操作问题与建立对照','补足关键体验','扩充制作工具与跨项目能力'];
 for (let i=0;i<3;i++) {
   priority.push('## 第 '+(i+1)+' 批 · '+phases[i],'',
     '| 顺位 | 任务与原帖 | 分项与总分 | 入选理由 | 首轮验收动作 |','|---:|---|---|---|---|');
   for (const r of picks.slice(i*10,i*10+10)) {
     const current = graded.includes(r) ? level(r) : '未评级';
-    const link = '[索引](X-INDEX.md#x-'+r.id+')' + external(r);
+    const link = (workLinks(r.id) || '待建独立样例<br>') + '[索引](X-INDEX.md#x-'+r.id+')' + external(r);
     priority.push('| '+anchor('p-'+r.id)+r.优先序+' | **'+r.优先任务+'**<br>'+post(r)+'<br>'+r.分类编码+' · '+current+' · '+link+
       ' | '+r['复用/增益/对照/可行']+'<br>**'+r.优先分+' / 20** | '+r.入选理由+' | '+r.验收动作+' |');
   }

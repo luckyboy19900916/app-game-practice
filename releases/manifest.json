@@ -1,0 +1,62 @@
+[
+  {
+    "id": "release-pond",
+    "path": "releases/pond-r2/index.html",
+    "bytes": 45583,
+    "sha256": "72bd622ae56331ae21d93db777c8ebcf9c3b427afaa4bc7a554958f5b51a3fc1"
+  },
+  {
+    "id": "release-looseleaf",
+    "path": "releases/looseleaf-r2/index.html",
+    "bytes": 494975,
+    "sha256": "fa8fcc7977ce9a6fee0148204f0a959105e327deb65e6774190a208fa5857ab8"
+  },
+  {
+    "id": "release-affect",
+    "path": "releases/affect-r1a/index.html",
+    "bytes": 23640,
+    "sha256": "df49819be6e02cfebe37320785dd677021ccac2d15a7d24c7d263583b4584931"
+  },
+  {
+    "id": "release-ticket",
+    "path": "releases/ticket-r3/index.html",
+    "bytes": 27720,
+    "sha256": "8e9a7b2341c74b87ba2dbb8d4e5e4603d9c9106374b9038081ad0b18adaaeb25"
+  },
+  {
+    "id": "release-coil",
+    "path": "releases/coil-r2b/index.html",
+    "bytes": 85410,
+    "sha256": "a3e23f13d6a617933b5b96f41626ae07fdca47dd2c42633ff09cf06f722c7918"
+  },
+  {
+    "id": "release-sonner",
+    "path": "releases/sonner-r4a/index.html",
+    "bytes": 80371,
+    "sha256": "9d6a6e4201e91da102740badd5751513ccc505f40b445a7e44820ebf6be6caa5"
+  },
+  {
+    "id": "release-glance",
+    "path": "releases/glance-r2a/index.html",
+    "bytes": 78318,
+    "sha256": "3e7c4219959a0f352dfd5f97a3731d0949025d159d943f7708efa13a10f40e80"
+  },
+  {
+    "id": "isle",
+    "path": "releases/chestnut-xxviii/index.html",
+    "bytes": 1670746,
+    "sha256": "656f01c48b6e4d88def18e4859410a5b6bf3e35542cdc19145153e98a238c1cd"
+  },
+  {
+    "id": "glance-r1a",
+    "path": "releases/glance-r1a/index.html",
+    "bytes": 65146,
+    "sha256": "7ee625999e07397a02b41dcf00de189b70e33a765b517ae2bd80b7413683347c"
+  },
+  {
+    "id": "glance-r2",
+    "path": "releases/glance-r2/index.html",
+    "bytes": 78097,
+    "sha256": "7885918242794faed0807313cca283f5b95d844236169f6d3011fa642df4985c"
+  }
+]

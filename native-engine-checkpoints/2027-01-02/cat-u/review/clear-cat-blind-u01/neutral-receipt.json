@@ -1,0 +1,29 @@
+{
+  "scope": "Same original 1280 room, actual two complete solutions, actual mouse/touch events. PNGs are genuine native rendered frames including same invalid white overlap and real valid positions. Both keep existing grid and cat identity; no simulated images, no audio. Judges only evaluate visible artistry/error readability on these sources, not human trial or external comparison.",
+  "sha256": {
+    "Cedar": {
+      "Illegal.png": "89180b2b065455a05debaa35e0960cb6186a86debf93388746b40129ab92550e",
+      "Opening.png": "968ac0cd2b553acdf3e6ffa433b234927ed534d735ee8d6d16ad5eef28b250db",
+      "PuzzleLeft.mp4": "73c7de89b078a85962983a4c820cf3d275449e8b405dce4e1dd79ebcd036eb4f",
+      "PuzzleRight.mp4": "3ad2b4f77850e031ffd5d76f984e0973a478fd5e2bed5b4ea165b3760a229f90",
+      "QuietLeft.png": "e968a0969b487347b22feb529a01531afd7b793454d5f78b22aaf12e215a773c",
+      "QuietRight.png": "41056d94be5f9d27b5cbc22ea88b69a23880309fcc72b307fac8fe4cb79d7337",
+      "SolvedLeft.png": "f3e553b695768b30e44a1a8a2ef387a8b29e9eb42156bc18d620a7e9d0bd3c32",
+      "SolvedRight.png": "9007a37683608bdfd53aaa61b8a38ddf25a4605863063965d6f653a71e697552",
+      "ValidBlack.png": "37c5e9ccac0043c972914f92ef28e488380a735d8509a10aae7fa68059eb7928",
+      "ValidWhite.png": "29ded2bb6ea635ac17ce8a7d10a79db413f2d76ebdd9a196c09e1a23c7f92bfe"
+    },
+    "Birch": {
+      "Illegal.png": "7c28e0571bfef9c8b79603bbd815f93621f4edd9b3d4aa041f467231e3837f26",
+      "Opening.png": "7c55a0bc107dc5665202eec4d254791d44e95b522568d14bd62830e476006581",
+      "PuzzleLeft.mp4": "f580eaff9418fcc83b3a8177fbfb90c431264389de0329378b4b0c26ddd6f84e",
+      "PuzzleRight.mp4": "3db13690bcca087707e120532ca9bfe3eceedead3adb23253ac1249d6b43fd6d",
+      "QuietLeft.png": "df6c973399d37577e5e8cdb310c29ba7123ba118227276ea08f2090053ccc764",
+      "QuietRight.png": "4b4a414154b704bbd613417d39957d5c72c1b26218c73aacec7c3128dc200326",
+      "SolvedLeft.png": "ed0a39f1d1848d4347fbc0835843688aa3e09e7c6554198d042670debdac4a65",
+      "SolvedRight.png": "58af9a41a6d8f039b97c162e8c4e12592dbab3bfa6a200c118fdf903885381f3",
+      "ValidBlack.png": "704575e6b9b418d791659a0faed6f6ac929ad9c2432fada83860d5074d82e4b3",
+      "ValidWhite.png": "d50b14e138173341625bcf312a005b7aa1868d24e838015d8b26acc57de7564c"
+    }
+  }
+}

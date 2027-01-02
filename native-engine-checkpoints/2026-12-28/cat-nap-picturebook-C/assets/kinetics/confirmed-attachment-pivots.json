@@ -1,0 +1,340 @@
+{
+  "scope": "Verified source-hash-specific rest triangle intersection seam pivots; future deformation must re-test peak and return.",
+  "cats": {
+    "black": {
+      "source_sha": "a2806e57393381be6e06f23ff091848520717787578068eda8e3424968ded73f",
+      "groups": {
+        "paw:extended front paw": {
+          "pivot": [
+            -0.390908483023284,
+            0.2767055604662749,
+            -0.8282418938819733
+          ],
+          "parent_mesh": "long left forearm reaching out",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 218
+        },
+        "paw:hind leg and back paw -1": {
+          "pivot": [
+            -0.33171120550388616,
+            0.1402237384809828,
+            0.9784800160270013
+          ],
+          "parent_mesh": "hind haunch -1",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 194
+        },
+        "paw:hind leg and back paw 1": {
+          "pivot": [
+            0.16174108362238968,
+            0.14012245481607666,
+            0.9756219611025759
+          ],
+          "parent_mesh": "hind haunch 1",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 194
+        },
+        "paw:relaxed folded front paw": {
+          "pivot": [
+            0.306420925079061,
+            0.42025086569284875,
+            -0.4399025216367612
+          ],
+          "parent_mesh": "soft connecting folded forearm",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 204
+        },
+        "head": {
+          "pivot": [
+            -0.034019499093960896,
+            0.34089520041046684,
+            -0.800482976428266
+          ],
+          "parent_mesh": "continuous soft belly and shoulder contour",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 582
+        }
+      },
+      "tail_attachment": {
+        "pivot": [
+          -0.10035909169361348,
+          0.22278953226912673,
+          1.0189129571076718
+        ],
+        "parent_mesh": "continuous soft belly and shoulder contour",
+        "confirmed_surface_crossing": true,
+        "crossing_pairs": 581
+      }
+    },
+    "calico": {
+      "source_sha": "a7d2961d600ef17509e1bc20daad17c8faa4a82f14176f1a15b1d5a00727c7fc",
+      "groups": {
+        "paw:calico curled back foot -1": {
+          "pivot": [
+            -0.22362921851876277,
+            0.30263191629717767,
+            0.9942531839539887
+          ],
+          "parent_mesh": "calico supple lower hind leg -1",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 210
+        },
+        "paw:calico curled back foot 1": {
+          "pivot": [
+            0.269723172496678,
+            0.3168322673045449,
+            0.93025064746161
+          ],
+          "parent_mesh": "calico supple lower hind leg 1",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 210
+        },
+        "paw:calico reaching upturned left paw": {
+          "pivot": [
+            -0.912282522201606,
+            0.42071993830070636,
+            -0.2005405014386632
+          ],
+          "parent_mesh": "calico short bent shoulder elbow foreleg",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 562
+        },
+        "paw:calico right forepaw over chest": {
+          "pivot": [
+            0.24998848442773197,
+            0.4256384824501751,
+            -0.24982281502726916
+          ],
+          "parent_mesh": "calico right curved upper foreleg",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 186
+        },
+        "head": {
+          "pivot": [
+            0.006504400204819079,
+            0.3275966594956151,
+            -0.7447575078369044
+          ],
+          "parent_mesh": "calico long rounded shoulder loin hips",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 590
+        }
+      },
+      "tail_attachment": {
+        "pivot": [
+          0.026568780974485843,
+          0.18924711686719267,
+          1.0603877783666005
+        ],
+        "parent_mesh": "calico long rounded shoulder loin hips",
+        "confirmed_surface_crossing": true,
+        "crossing_pairs": 536
+      },
+      "branch_attachment": {
+        "pivot": [
+          -0.4210701737015465,
+          0.2707166006066472,
+          -0.31559111928824407
+        ],
+        "parent_mesh": "calico long rounded shoulder loin hips",
+        "confirmed_surface_crossing": true,
+        "crossing_pairs": 764
+      }
+    },
+    "kit": {
+      "source_sha": "1f89f15e734319d854c976e75d5825a5e358addc268ddbbeffb83f57aee75efc",
+      "groups": {
+        "paw:kit short front foot -1": {
+          "pivot": [
+            -0.17589901695918989,
+            0.4109612630186657,
+            0.1429820451653296
+          ],
+          "parent_mesh": "kit little bent shoulder -1",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 169
+        },
+        "paw:kit short front foot 1": {
+          "pivot": [
+            0.19601705948516387,
+            0.4176352979449847,
+            0.16610374176789233
+          ],
+          "parent_mesh": "kit little bent shoulder 1",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 165
+        },
+        "paw:kit side visible hind foot -1": {
+          "pivot": [
+            -0.23142189364309207,
+            0.1660380551494219,
+            0.35455466648195794
+          ],
+          "parent_mesh": "kit small haunch -1",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 144
+        },
+        "paw:kit side visible hind foot 1": {
+          "pivot": [
+            0.233007716718064,
+            0.16522773858946826,
+            0.353885161423364
+          ],
+          "parent_mesh": "kit small haunch 1",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 146
+        },
+        "head": {
+          "pivot": [
+            -0.021317207484042158,
+            0.28572601659509794,
+            -0.05111627479716889
+          ],
+          "parent_mesh": "kit small rounded chest belly rump",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 648
+        }
+      },
+      "tail_attachment": {
+        "pivot": [
+          0.14968404074555056,
+          0.11843161649527584,
+          0.28770982577369025
+        ],
+        "parent_mesh": "kit small rounded chest belly rump",
+        "confirmed_surface_crossing": true,
+        "crossing_pairs": 289
+      }
+    },
+    "snow": {
+      "source_sha": "f1d96af0bf798a10e07b664aff5d023b75eba85d1039b77566c2869828350372",
+      "groups": {
+        "paw:snow folded far forepaw": {
+          "pivot": [
+            -0.18682567628021823,
+            0.5221715274926507,
+            -0.1388287337556766
+          ],
+          "parent_mesh": "snow tucked opposite forearm",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 208
+        },
+        "paw:snow low hind paw": {
+          "pivot": [
+            0.21988849569848817,
+            0.30306565187111734,
+            0.6650581610125204
+          ],
+          "parent_mesh": "snow relaxed lower haunch",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 180
+        },
+        "paw:snow near paw pillow": {
+          "pivot": [
+            -0.5663635699820979,
+            0.42994303315366317,
+            -0.19103318585534132
+          ],
+          "parent_mesh": "snow pillow side shoulder",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 198
+        },
+        "paw:snow raised hind paw": {
+          "pivot": [
+            0.5283223411231789,
+            0.3465907562229401,
+            0.4704873252363475
+          ],
+          "parent_mesh": "snow raised round haunch",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 172
+        },
+        "head": {
+          "pivot": [
+            -0.3550123327441112,
+            0.3271600191756819,
+            -0.24595121627090885
+          ],
+          "parent_mesh": "snow diagonal crescent sleeping torso",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 604
+        }
+      },
+      "tail_attachment": {
+        "pivot": [
+          0.4504011314576161,
+          0.16741409031629648,
+          0.48489596175632554
+        ],
+        "parent_mesh": "snow diagonal crescent sleeping torso",
+        "confirmed_surface_crossing": true,
+        "crossing_pairs": 362
+      }
+    },
+    "tabby": {
+      "source_sha": "efdad29f05940add55e7956a6cdeed559be5ceadee8fdffef7f7fe89374fb059",
+      "groups": {
+        "paw:cheek-support front paw": {
+          "pivot": [
+            -0.5753102888706664,
+            0.3543927621163205,
+            -0.18251356344084238
+          ],
+          "parent_mesh": "tabby raised left forearm",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 181
+        },
+        "paw:far hind paw": {
+          "pivot": [
+            0.15793825033508294,
+            0.13968932745640059,
+            0.7557336188528315
+          ],
+          "parent_mesh": "tabby curved hind thigh -1",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 194
+        },
+        "paw:low resting forepaw": {
+          "pivot": [
+            0.02652571462422188,
+            0.13941323552201082,
+            -0.22381182689323662
+          ],
+          "parent_mesh": "other relaxed forearm",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 220
+        },
+        "paw:near hind paw": {
+          "pivot": [
+            0.3207483487883727,
+            0.15246638315143476,
+            0.5847900074745765
+          ],
+          "parent_mesh": "tabby curved hind thigh 1",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 70
+        },
+        "head": {
+          "pivot": [
+            -0.2719099679866887,
+            0.3289646792662831,
+            -0.3899085536631055
+          ],
+          "parent_mesh": "curled tabby soft l-shaped ribcage",
+          "confirmed_surface_crossing": true,
+          "crossing_pairs": 616
+        }
+      },
+      "tail_attachment": {
+        "pivot": [
+          0.3969671572316177,
+          0.20849058068210866,
+          0.5264103913989198
+        ],
+        "parent_mesh": "curled tabby soft l-shaped ribcage",
+        "confirmed_surface_crossing": true,
+        "crossing_pairs": 310
+      }
+    }
+  }
+}

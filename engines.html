@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>游戏引擎实践 · App 与游戏开发实践库</title>
+  <link rel="stylesheet" href="./gallery.css">
+  <style>
+    .engine-summary { color: #24546b; margin: 12px 0 6px; font-weight: 600; }
+    .engine-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .engine-filters > * { background: var(--paper); color: var(--ink); padding: 9px 12px;
+      border-radius: 8px; border: 1px solid var(--line); max-width: 100%; }
+    .engine-filters input { flex: 1 1 200px; min-width: 0; }
+    .engine-filters button { cursor: pointer; }
+    #engine-results { margin: 15px 0; color: var(--muted); }
+    #engine-grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr)); }
+    #engine-grid article { border: 1px solid var(--line); border-top: 4px solid #81959e;
+      background:var(--paper); border-radius:var(--radius); padding:19px; display:flex; flex-direction:column; }
+    #engine-grid article.available { border-top-color:var(--accent); }
+    #engine-grid h2 { font-size:1.25rem; line-height:1.35; margin:13px 0 4px; }
+    #engine-grid b { font-size:.9rem; color:#834728; }
+    #engine-grid footer { margin-top:auto; }
+    #engine-grid small { color:var(--muted); display:block; }
+    #engine-grid a { display:inline-block; color:var(--accent); font-weight:600; margin:6px 14px 0 0; text-underline-offset:4px; }
+    @media (max-width:500px) { .engine-filters > * { flex-grow:1; } }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-bar">
+        <a id="back" href="./index.html">← 全部方向</a>
+        <nav class="filter-pills" aria-label="开发方向">
+          <a class="pill" href="./index.html#app">App 开发</a>
+          <a class="pill" href="./index.html#game">游戏开发</a>
+          <a class="pill" href="./engines.html" aria-current="true">游戏引擎实践</a>
+        </nav>
+      </div>
+      <h1>游戏引擎实践</h1>
+          <section aria-label="第八至十七轮实机对照" style="margin:20px 0">
+            <strong>三日漫游 XVII　/　路沿上的小渡口</strong>
+            <p>在雨夜便利店前放一艘纸船。按住左键划过排水口，松开绕过落叶，看看是谁在伞下等你。打开 Windows 版后按 T，或在下方查看两只兔子相会的实机画面。</p>
+        <nav class="filter-pills" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">
+            <a class="pill" href="./trio/StudioXXX.html">第三十轮 · 逐风飞坡 ↗</a>
+            <a class="pill" href="./trio/StudioXXIX.html">第二十九轮 · 清晨送咖 ↗</a>
+            <a class="pill" href="./trio/StudioXXVIII.html">第二十八轮 · 提灯归阁 ↗</a>
+            <a class="pill" href="./trio/StudioXXVII.html">第二十七轮 · 风车邮路 ↗</a>
+            <a class="pill" href="./trio/StudioXXVI.html">第二十六轮 · 街角手冲 ↗</a>
+            <a class="pill" href="./trio/StudioXXV.html">第二十五轮 · 湖心引航 ↗</a>
+            <a class="pill" href="./trio/StudioXXIV.html">第二十四轮 · 云鳐归队 ↗</a>
+            <a class="pill" href="./trio/StudioXXIII.html">第二十三轮 · 街角早报 ↗</a>
+            <a class="pill" href="./trio/StudioXXII.html">第二十二轮 · 萤火茶会 ↗</a>
+            <a class="pill" href="./trio/StudioXXI.html">第二十一轮 · 金环飞渡 ↗</a>
+            <a class="pill" href="./trio/StudioXX.html">第二十轮 · 晨光手记 ↗</a>
+            <a class="pill" href="./trio/StudioXIX.html">第十九轮 · 栖月屿 ↗</a>
+            <a class="pill" href="./trio/StudioXVIII.html">第十八轮 · 向阳风谷 ↗</a>
+            <a class="pill" href="./trio/StudioXVII.html">第十七轮 · 纸船与月灯 ↗</a>
+            <a class="pill" href="./trio/Chestnut-XVI.html#bell">直接试玩 · 扑羽铃 ↗</a>
+            <a class="pill" href="./trio/StudioXVI.html">第十六轮 · 击掌与流萤 ↗</a>
+            <a class="pill" href="./trio/StudioXV.html">第十五轮 · 枫湖风邮 ↗</a>
+            <a class="pill" href="./trio/StudioXIV.html">第十四轮 · 雨夜取景 ↗</a>
+            <a class="pill" href="./trio/Chestnut-XIII.html#bird">试玩小屋 · 翠鸟衔花 ↗</a>
+            <a class="pill" href="./trio/StudioXIII.html">第十三轮 · 三款实机对照 ↗</a>
+            <a class="pill" href="./trio/StudioXII.html">第十二轮 · 小枫的云上翻飞 ↗</a>
+            <a class="pill" href="./trio/StudioXI.html">第十一轮 · 红伞与小满 ↗</a>
+          <a class="pill" href="./trio/StudioX.html">第十轮 · 雨夜让行、乘风与赏荷 ↗</a>
+          <a class="pill" href="./trio/Chestnut-X.html">小屋 · 莲塘听雨 ↗</a>
+          <a class="pill" href="./trio/StudioIX.html">第九轮 · 可颂、掠水与蓝蝶 ↗</a>
+          <a class="pill" href="./trio/Chestnut-IX.html">小屋 · 引来蓝蝶 ↗</a>
+          <a class="pill" href="./trio/StudioVIII.html">第八轮 · 十七组实机对照 ↗</a>
+          <a class="pill" href="./trio/Chestnut-VIII.html">试玩小屋 · D 看落日 ↗</a>
+        </nav>
+      </section>
+      <section aria-label="第七轮实机对照" style="margin:20px 0">
+        <strong>三日漫游 VII　/　N7 末班车、湖上纸鸢、栗子点灯</strong>
+        <p>在东滨路赶末班车，放飞日轮纸鸢，带栗子跳上池边栈桥。含三款实机画面、操作方法和外部参考。</p>
+        <nav class="filter-pills" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">
+          <a class="pill" href="./trio/StudioVII.html">第七轮 · 十一组实机对照 ↗</a>
+          <a class="pill" href="./trio/Chestnut-VII.html">试玩小屋 · C 带猫出门 ↗</a>
+        </nav>
+      </section>
+      <section aria-label="第六轮实机对照" style="margin:20px 0">
+        <strong>三日漫游 VI　/　白桃与青柠、湖心回旋、月下锦鲤</strong>
+        <p>去冷柜前挑一罐气泡水，沿木桥飞过十六个风环，回到小屋，推开窗去庭院喂鱼。</p>
+        <nav class="filter-pills" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">
+          <a class="pill" href="./trio/StudioVI.html">第六轮 · 九组实机对照 ↗</a>
+          <a class="pill" href="./trio/Chestnut-VI.html">试玩小屋 · G 到庭院 ↗</a>
+        </nav>
+      </section>
+      <section aria-label="第五轮实机对照" style="margin:20px 0">
+        <strong>三日漫游 V　/　金色湖谷、雨夜便利店、栗子的小屋</strong>
+        <p>在湖面上巡游，走进便利店买一罐汽水，回家给打盹的栗子盖毯。</p>
+        <nav class="filter-pills" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">
+          <a class="pill" href="./trio/StudioV.html">第五轮 · 八组画面对照 ↗</a>
+          <a class="pill" href="./trio/Chestnut-V.html">试玩小屋 · 晴雨雪 ↗</a>
+        </nav>
+      </section>
+      <section aria-label="第四轮实机对照" style="margin:20px 0">
+        <strong>近看 · 三日漫游 IV　/　便利店、风之山谷与栗子的小屋</strong>
+        <p>拖动分界线，观察冷柜玻璃、树冠叶片和软装织纹。</p>
+        <nav class="filter-pills" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">
+          <a class="pill" href="./trio/StudioIV.html">第四轮 · 七组实机对照 ↗</a>
+          <a class="pill" href="./trio/Chestnut-IV.html">试玩栗子的小屋 IV ↗</a>
+        </nav>
+      </section>
+      <section aria-label="第三轮原生游戏" style="margin:20px 0">
+        <strong>雨后夜行 · MOON MART　/　第三轮 · Unreal Engine 5.9</strong>
+        <p>穿过雨夜的街道，到冰柜取一罐白桃汽水。走回收银台结账，再回到街上。</p>
+        <nav class="filter-pills" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">
+          <a class="pill" href="./trio/MoonGallery.html">看八个实机镜头，切换上一轮对照 ↗</a>
+        </nav>
+      </section>
+      <section aria-label="第二轮实机体验" style="margin:20px 0">
+        <strong>三日漫游 II · 夜行便利店 / 逐风纸鸢 / 栗子的小屋</strong>
+        <nav class="filter-pills" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">
+          <a class="pill" href="./trio/TrioII.html">第二轮实机展映与前后对照 ↗</a>
+          <a class="pill" href="./trio/Room.html">试玩栗子的小屋 ↗</a>
+        </nav>
+      </section>
+      <section aria-label="本地原创试玩" style="margin:20px 0">
+        <strong>三日漫游 · 原创 3D 试玩</strong>
+        <nav class="filter-pills" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">
+          <a class="pill" href="./trio/TrioLab.html?scene=rain">01 雨夜便利店</a>
+          <a class="pill" href="./trio/TrioLab.html?scene=valley">02 风之山谷</a>
+          <a class="pill" href="./trio/TrioLab.html?scene=room">03 微缩房间</a>
+          <a class="pill" href="./trio/Compare.html">三种引擎实测对比 ↗</a>
+        </nav>
+      </section>
+      <p class="engine-summary" id="engine-summary"></p>
+      <p class="masthead-lead">外部参考单独统计。试玩和下载表示项目提供入口，尚未在本机逐项运行。视频可能经过剪辑，网页版与引擎版的差异见各项目说明。</p>
+    </div>
+  </header>
+  <main class="gallery-main">
+    <div class="engine-filters">
+      <select id="area" aria-label="开发任务"><option value="">全部任务</option></select>
+      <select id="engine" aria-label="游戏引擎"><option value="">全部引擎</option><option>虚幻</option><option>Godot</option><option>待核对</option></select>
+      <select id="access" aria-label="资料类型"><option value="">全部入口</option><option>网页试玩</option><option>下载入口</option><option>演示资料</option><option>含源码</option></select>
+      <input type="search" id="q" aria-label="搜索案例" placeholder="项目、模型、作者或帖子 ID">
+      <button type="button" id="clear">清除筛选</button>
+    </div>
+    <p id="engine-results" role="status"></p>
+    <section id="engine-grid" aria-label="外部项目"></section>
+  </main>
+  <script src="./engine-cases.js"></script>
+  <script>
+    const {projects, areas, select} = engineCases;
+    const byId = id => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    for (const [key, area] of Object.entries(areas)) byId('area').add(new Option(area.name, key));
+    const fields = ['area','engine','access','q'].map(byId);
+    for (const field of fields) {
+      field.value = params.get(field.id) || '';
+      if (field.selectedIndex === -1) field.selectedIndex = 0;
+    }
+    byId('engine-summary').textContent = [
+      projects.length + ' 个项目', ...['虚幻','Godot','待核对'].map(e => e + ' ' + select('', '', e).length),
+      '含源码 ' + select('', '', '', '含源码').length
+    ].join('　·　');
+    function draw() {
+      const [area, engine, access, query] = fields.map(f => f.value);
+      const items = select(query, area, engine, access).sort((a,b) =>
+        Number(b.source) - Number(a.source) || b.date.localeCompare(a.date));
+      byId('engine-results').textContent = items.length
+        ? items.length + ' 个项目　' + (areas[area] ? '建议实测　' + areas[area].check : '按任务筛选可查看建议实测步骤。')
+        : '没有匹配的项目，请清除筛选或更换关键词。';
+      const grid = byId('engine-grid');
+      grid.replaceChildren();
+      for (const item of items) {
+        const card = document.createElement('article');
+        if (item.access !== '演示资料') card.className = 'available';
+        const add = (parent, tag, text) => {
+          const node = document.createElement(tag);
+          node.textContent = text;
+          parent.append(node);
+          return node;
+        };
+        add(card, 'small', [item.stack, areas[item.area].name, item.engine === '待核对' ? '引擎待核对' : item.access].join(' · '));
+        add(card, 'h2', item.title);
+        add(card, 'b', item.model);
+        add(card, 'p', item.note);
+        const footer = add(card, 'footer', '');
+        add(footer, 'small', item.date + '　@' + item.post.split('/')[3]);
+        for (const [label, url] of [[item.video, item.post], ...Object.entries(item.links)]) {
+          const link = add(footer, 'a', label);
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        }
+        grid.append(card);
+      }
+    }
+    function update() {
+      const search = new URLSearchParams();
+      for (const f of fields) if (f.value) search.set(f.id, f.value);
+      draw();
+      if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + (search.size ? '?' + search : ''));
+    }
+    fields.forEach(f => f.oninput = update);
+    byId('clear').onclick = () => { fields.forEach(f => f.value = ''); update(); byId('q').focus(); };
+    draw();
+  </script>
+</body>
+</html>

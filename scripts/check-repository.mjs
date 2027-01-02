@@ -1,0 +1,110 @@
+// Node 22+ · 在根目录运行 node scripts/check-repository.mjs [--full]
+import { strict as assert } from 'node:assert';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, resolve, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { reviews } from '../practice.mjs';
+import { works } from '../catalog.mjs';
+
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+const read = file => readFileSync(file, 'utf8');
+const json = file => JSON.parse(read(file));
+const verify = (file, digest, bytes) => {
+  const data = readFileSync(file);
+  if (bytes != null) assert.equal(data.length, bytes, file);
+  assert.equal(createHash('sha256').update(data).digest('hex'), digest.toLowerCase(), file);
+};
+function run(args, cwd = '.') {
+  try {
+    execFileSync(process.execPath, args, { cwd, windowsHide: true, timeout: 120000, maxBuffer: 8e6 });
+  } catch (e) {
+    console.error(cwd, args, String(e.stdout).slice(-1800));
+    throw e;
+  }
+}
+for (const script of ['build-catalog','build-x-index']) run(['scripts/'+script+'.mjs','--check']);
+const registered = json('docs/works.json');
+const releases = json('releases/manifest.json');
+const pages = registered.filter(x => x.entry.startsWith('releases/'));
+assert.deepEqual(releases.map(x => x.id).sort(), pages.map(x => x.id).sort());
+for (const r of releases) {
+  assert.equal(pages.find(x => x.id === r.id).entry, r.path);
+  assert(read('releases/index.html').includes('href="./'+r.path.slice(9)+'"'), r.path);
+  verify(r.path, r.sha256, r.bytes);
+}
+
+const root = 'native-engine-checkpoints/';
+const old = root+'2026-12-28/';
+const fresh = root+'2027-01-02/';
+const snapshot = json(old+'SOURCE-MANIFEST.json').selected;
+assert.equal(new Set(snapshot.map(x => x.public_path)).size, 694);
+for (const r of snapshot) verify(r.public_path, r.public_sha256 ?? r.source_sha256, r.public_bytes ?? r.bytes);
+const internal = new Map(json(fresh+'cat-r45b/LOCAL-ASSETS.json').map(x => [x.file,x]));
+for (const file of internal.keys()) assert(!existsSync(fresh+'cat-r45b/'+file), '仅供本机使用 '+file);
+for (const line of read(fresh+'cat-r52b/fingerprints.tsv').trim().split(/\r?\n/).slice(1)) {
+  const [version, path, sha, bytes] = line.split('\t');
+  const key = path.replaceAll('\\','/');
+  if (internal.has(key)) assert.equal(internal.get(key).sha256,sha.toLowerCase());
+  else verify(fresh+(version.startsWith('R45b')?'cat-r45b/':'cat-r52b/')+key, sha, +bytes);
+}
+const art = fresh+'cat-unity/Assets/CatNapRigLab/';
+for (const clip of Object.values(json(art+'Art/unity_clip_fbx_receipt.json').clips)) {
+  verify(art+'Art/'+clip.file, clip.sha256);
+  assert(read(art+'Editor/RigLabR13bImport.cs').includes(clip.sha256));
+}
+for (const w of registered.filter(x => x.entry.startsWith(root) && existsSync(x.entry+'/project.godot'))) {
+  const dir = w.entry;
+  const scene = read(dir+'/project.godot').match(/run\/main_scene="res:\/\/([^"]+)"/)?.[1];
+  assert(scene && existsSync(dir+'/'+scene), dir);
+  for (const file of readdirSync(dir, {recursive:true}).filter(f => /\.(gd|tscn)$/.test(f))) {
+    for (const [,dep] of read(dir+'/'+file).matchAll(/res:\/\/([\w./-]+\.(?:gdshader|gd|tscn|glb|png))\b/g)) {
+      if (dir.endsWith('cat-r45b') && internal.has(dep)) continue;
+      assert(existsSync(dir+'/'+dep),file+' → '+dep);
+    }
+  }
+}
+assert(existsSync(fresh+'windvale/valley.json'));
+const tram = 'demos/leafstorm-tram/';
+for (const line of read(tram+'SHA256SUMS.txt').trim().split(/\r?\n/)) {
+  const [sha, name] = line.split('  ');
+  verify(tram+name, sha);
+}
+for (const file of ['docs/WORKS.md','docs/TRIO.md','docs/MAINTENANCE.md','docs/X-PRIORITY.md',
+  'releases/README.md',root+'README.md',fresh+'moonmart/README.md']) {
+  for (const [,url] of read(file).matchAll(/\]\(([^)]+)\)/g)) {
+    if (/^https?:/.test(url)) continue;
+    const [path,anchor] = url.split('#');
+    const target = path ? resolve(dirname(file),path) : resolve(file);
+    assert(!relative('.',target).startsWith('..') && existsSync(target),file+' → '+url);
+    if (anchor && /^(demo-|proto-|native-|lab-|release-|glance-|cat-|[xrp]-\d)/.test(anchor))
+      assert(read(target).includes('id="'+anchor+'"'),url);
+  }
+}
+if (existsSync('.git')) {
+  const list = execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
+  for (const file of list) {
+    assert(!/(^|\/)(\.local-archive|\.godot|node_modules|__pycache__|trio)\/|\.(exe|dll|pyc|zip)$/i.test(file), file);
+    assert(statSync(file).size < 100*1024*1024, file);
+    if (/^(native-engine-checkpoints|releases)\/.*\.(gd|cs|py|ini|md|json|html|js|cjs|mjs)$/i.test(file))
+      assert(!/(?:[a-z]:[\\/]+(?:users|gamedev|github)[\\/]|^\s*SecurityToken=\S)/im.test(read(file)),file);
+  }
+}
+console.log('目录、版本、链接、交付与指纹通过', registered.length, releases.length, snapshot.length);
+if (process.argv.includes('--full')) {
+  for (const slug of Object.keys(works)) {
+    const commands = reviews[slug].checks;
+    assert(commands.length,slug);
+    for (const command of commands) {
+      if (command === 'shasum -a 256 -c SHA256SUMS.txt' && slug === 'leafstorm-tram') continue;
+      assert(/^node (?:(?:--experimental-vm-modules|--check) )?(?:[\w-]+\/)*[\w-]+(?:\.test)?\.m?js$/.test(command),command);
+      run(command.split(' ').slice(1),'demos/'+slug);
+    }
+  }
+  run(['shared/verify-shared.mjs']);
+  run(['--test','experiments/test.mjs']);
+  for (const folder of readdirSync('experiments/nest-wild',{withFileTypes:true}).filter(d=>d.isDirectory()))
+    run(['experiments/nest-wild/'+folder.name+'/verify.mjs']);
+  console.log('Demo、共享、原型与独立实验通过',Object.keys(works).length);
+}

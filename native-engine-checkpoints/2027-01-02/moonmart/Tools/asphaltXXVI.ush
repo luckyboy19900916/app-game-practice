@@ -1,0 +1,102 @@
+    // XXVI. Pale foot traffic on the walk and a slightly darker nose,
+    // following the actual line of the stone kerb, in world cm.
+    float lip26=1.-smoothstep(0.9,4.8,abs(p.x+308.6)+1.65*grit);
+    float foot26=1.-smoothstep(24.,76.,abs(p.x+227.+10.*fold));
+    float queue26=1.-smoothstep(32.,138.,abs(p.y+13.+14.*drift));
+    gain*=1.+.064*foot26+.047*queue26-.164*lip26;
+    rough=clamp(rough+.041*lip26-.045*foot26,.196,.83);
+} else {
+    // XXVI. Broad sun-dried crowns between the channels swept by traffic.
+    // A stretched alluvial mask breaks up the old regular water pattern.
+    // No new texture samples, depth, per-pixel branches or periodic stamps.
+    float2 p26=float2(.0191*p.x+.0031*p.y,.0096*p.y-.0071*p.x);
+    float2 id26=floor(p26);
+    float2 uv26=frac(p26);
+    uv26*=uv26*(3.-2.*uv26);
+    float4 h26=frac(dot(id26,float2(.2437,.3419))+float4(0.,.2437,.3419,.5856));
+    h26=frac((h26+12.74)*h26*26.19);
+    float2 rr26=lerp(h26.xz,h26.yw,uv26.x);
+    float band26=lerp(rr26.x,rr26.y,uv26.y)-.5;
+    float wide26=hollow-.5;
+    float debris26=2.48*grit+1.42*band26+.68*dust;
+    float mouths26=min(abs(p.y+489.4),min(abs(p.y-187.),abs(p.y-431.6)));
+    float drain26=length(max(float2(edge-33.8,mouths26-35.7),0.));
+    float flow26=1.-smoothstep(1.,51.,drain26+debris26);
+    float axle26=abs(p.x+540.+3.8*drift+.021*p.y+.61*grit)-81.2;
+    float tyre26=1.-smoothstep(4.8,20.1,abs(axle26)+2.1*fold+debris26);
+    float traffic26=tyre26*(.73+.33*band26+.15*wide26);
+    float dry26=1.-smoothstep(46.,134.,abs(p.x+736.));
+    float low26=1.17*wide26+.69*band26+.203*field+.151*grit+.142*tyre26-.14*dry26;
+    float pool26=smoothstep(.094,.76,low26+.097*dust);
+    float width26=25.+30.*wide26+17.*band26+5.*drift+8.*grit+10.*flow26;
+    float waterline26=edge-width26;
+    float gutter26=(1.-smoothstep(-9.,18.,waterline26+1.19*dust))*smoothstep(-1.,.51,edge);
+    float stain26=(1.-smoothstep(.3,8.,abs(waterline26-4.+debris26)))*fine;
+    float toe26=1.-smoothstep(2.,15.,edge+debris26);
+    float slick26=max(pool26,gutter26);
+    float damp26=saturate(.132+.105*wide26+.073*traffic26+.81*slick26+.052*flow26);
+    float mirror26=smoothstep(.14,.938,damp26);
+    float2 ripple26=film*(.46+.43*mirror26);
+    // Keep the moving glints inside the narrow gutter. Fade before the
+    // frequency reaches a pixel. The three iron drain mouths pull locally.
+    float curl26=sin(.148*p.y-1.79*Tm+.91*fold+2.1*wide26);
+    float wave26=sin(.228*p.x+.197*p.y-2.66*Tm+curl26+band26);
+    float suck26=sin(drain26*.474+Tm*6.36+1.31*fold);
+    ripple26+=fine*gutter26*(float2(.009*wave26,.006*curl26)+flow26*suck26*float2(.014,.008));
+    slope=ripple26;
+    float zig26=.851*fold+.614*drift+1.22*debris26-.31*dust;
+    float split26=p.y-417.-.24*(p.x+557.)+6.6*sin(.051*p.x)+zig26;
+    float branch26=split26+.612*(p.x+521.)-2.*fold-1.86*grit;
+    float hair26=min(abs(split26),max(abs(branch26),abs(p.x+561.)-42.));
+    float age26=(1.-smoothstep(.21,1.76,hair26))*fine*(1.-smoothstep(138.,262.,abs(p.x+578.)));
+    if(Kind>1.5){
+        // Paint looks chalky when dry. Retain large areas of intact paint,
+        // with occasional broken edges and isolated worn wheel paths.
+        float zebra26=min(15.05-abs(frac((-p.x-377.)/56.2+.5)-.5)*56.2,117.5-abs(p.y-131.));
+        float west26=min(15.15-abs(frac((-p.x-417.6)/56.4+.5)-.5)*56.4,107.75-abs(p.y+686.6));
+        float stop26=min(6.2-abs(p.y+69.3),179.-abs(p.x+541.9));
+        float stripe26=max(4.15-min(abs(p.x+352.),abs(p.x+1154.7)),
+                        min(5.3-abs(p.x+741.6),80.75-abs(frac(p.y/313.5+.5)-.5)*313.5));
+        float border26=max(max(zebra26,west26),max(stop26,stripe26));
+        float abrasion26=1.-smoothstep(.27,2.37,border26+.86*debris26);
+        float wear26=smoothstep(.236,.516,.53*grit+.49*dust+.176*traffic26+.171*abrasion26+.29*band26);
+        float bare26=saturate(fine*(.832*wear26+.33*abrasion26)+.572*age26);
+        gain=(.526+.079*band26+.073*grit-.094*traffic26-.036*damp26)*lerp(1.,.237,bare26);
+        normalAmp=lerp(.321,.097,mirror26)+.126*bare26;
+        rough=lerp(.485+.069*grain,.249+.04*hollow,mirror26)+.06*bare26;
+    }else{
+        // Asymmetric repair: a rectangular utility cut and a small shaved
+        // shoulder, interrupted at different heights by the gutter flow.
+        float2 trench26=p+float2(520.,332.);
+        trench26.y-=.047*trench26.x;
+        float2 patch26=p+float2(676.,-505.);
+        patch26.y+=.111*patch26.x;
+        float d26=max(max(abs(trench26.x)-71.,abs(trench26.y)-138.),.72*trench26.x+.69*trench26.y-128.);
+        float d27=max(abs(patch26.x)-77.,abs(patch26.y)-95.+23.*smoothstep(13.,18.,patch26.x));
+        float old26=min(d26,d27)+.387*zig26;
+        float tar26=1.-smoothstep(-1.05,1.58,old26);
+        float caulk26=(1.-smoothstep(.33,2.04,abs(old26)))*fine;
+        float seam26=abs(p.x+784.+.079*p.y+3.2*drift+.578*zig26);
+        float saw26=(1.-smoothstep(.37,1.84,seam26))*fine*(1.-tar26);
+        float2 centre26=p-float2(-412.3,332.5);
+        float collar26=abs(length(centre26)-39.2+debris26);
+        float ring26=1.-smoothstep(1.36,6.24,collar26);
+        float loose26=1.-smoothstep(7.,37.,min(1.41*collar26,length(patch26-float2(-73.,-78.)))+9.*grit);
+        float ravel26=smoothstep(.153,.624,.32*dust+.713*grit+.24*wide26+.303*band26)*loose26*fine;
+        float seal26=saturate(.391*caulk26+.236*saw26+.406*age26+.269*ravel26+.193*ring26);
+        // Diffuse and Rough are inversely correlated in the aggregate scan.
+        // Gently suppress the brightest repeating pebbles, lift dark binder.
+        float recovery26=clamp((grain-.773)*1.82,-.329,.204);
+        float tone26=1.+recovery26+.125*wide26+.099*band26+.033*grit;
+        gain=lerp(1.205,.824,damp26)*tone26;
+        gain*=1.-.089*traffic26-.119*tar26-.081*toe26-.045*stain26;
+        gain*=1.-seal26*(1.-.407*damp26);
+        normalAmp=lerp(.448+.037*wide26,.059,mirror26)*(1.-.167*tar26-.139*traffic26);
+        rough=lerp(.425+.262*grain,.167+.059*hollow,mirror26);
+        rough-=.049*traffic26*(1.-damp26)+.091*seal26+.037*tar26;
+        slope+=float2(.027*sign(old26)*caulk26,.027*sign(split26)*age26+.013*ravel26);
+    }
+    rough=lerp(rough,.12+.031*grain,gutter26);
+    normalAmp=lerp(normalAmp,.047,gutter26);
+}
+return float4(B.xy*normalAmp+float2(slope.y,-slope.x),clamp(rough,.106,.927),clamp(gain,.068,1.526));

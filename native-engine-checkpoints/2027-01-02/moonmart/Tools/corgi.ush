@@ -1,0 +1,47 @@
+float3 p0=float3(W.y-A.y,W.z-A.z,A.x-W.x)*.01;
+float3 p=p0;
+float k=floor(U.x+.5);
+float dist=(A.y+141.)*.01;
+float walking=smoothstep(.0,.23,abs(dist));
+float greet=clamp(A.z,0.,2.48);
+float elapsed=2.48-greet;
+float first=(elapsed-.375)/.205;
+float second=(elapsed-.81)/.15;
+float jump=saturate(1.-first*first)+.46*saturate(1.-second*second);
+float greeting=smoothstep(0.,.16,elapsed)*smoothstep(0.,.44,greet);
+float trot=dist/.448;
+float beat=sin(6.2831853*trot);
+float bob=.025*walking*beat+.003*sin(Tm*6.8)*(1.-walking);
+float lift=.145*jump;
+float bow=(-.052*walking*beat)+.209*jump;
+if(k>=1. && k<=4.){
+ float ph=frac(trot+((k==1.||k==4.)?0.:.5));
+ float w=saturate((ph-.5)*2.);
+ float stride=ph<.5?.112-.448*ph:lerp(-.112,.112,w*w*(3.-2.*w))-.224*w*(1.-w)*(1.-2.*w);
+ float footUp=(.058*sin(3.14159265*w)*walking+.028*jump);
+ float2 pivot=k<=2.?float2(.126,.179):float2(-.158,.174);
+ float f=saturate(1.-p.y/pivot.y);
+ p.x+=f*(stride*walking+(k<=2.?.031:-.045)*jump);
+ p.y+=lerp(bob,footUp,f);
+} else if (k==5.) {
+ float tail=(.51+.38*greeting)*sin(Tm*(14.)+5.2*greeting);
+ float3 v=p-float3(-.245,.210,0.);
+ p.xz=float2(-.245,0.)+float2(v.x*cos(tail)-v.z*sin(tail),v.x*sin(tail)+v.z*cos(tail));
+ p.y+=bob+.027*sin(Tm*11.)*saturate(-v.x*10.);
+} else if (k>=6.) {
+ if(k==7.){
+    float wriggle=(.017*sin(Tm*12.)+.042*jump)*saturate((p.y-.371)*9.8);
+    p.x-=wriggle;p.z+=.58*sign(p.z)*wriggle;
+ }
+ float3 v=p-float3(.153,.264,0.);
+ float a=.3*(1.-walking)+.185*greeting+.058*sin(Tm*6.5)-.108*jump;
+ float y=.19*(1.-walking)+.122*sin(Tm*4.25)*greeting;
+ v.xy=float2(v.x*cos(a)-v.y*sin(a),v.x*sin(a)+v.y*cos(a));
+ v.xz=float2(v.x*cos(y)-v.z*sin(y),v.x*sin(y)+v.z*cos(y));
+ p=v+float3(.153,.264+bob,0.);
+} else p.y+=bob;
+float2 r=p.xy-float2(-.07,.17);
+p.xy=float2(-.07,.17)+float2(r.x*cos(bow)-r.y*sin(bow),r.x*sin(bow)+r.y*cos(bow));
+p.y+=lift;p.x+=.053*jump;
+float3 delta=p-p0;
+return float3(-delta.z*100.,delta.x*100.,delta.y*100.-A.z);

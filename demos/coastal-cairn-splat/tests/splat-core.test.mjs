@@ -141,6 +141,9 @@ test('actual scene portrait framing includes solid diorama support and keeps con
   }
 });
 test('query validation, default camera and curated viewpoints',()=>{
+  assert.equal(parseQueryParams('').mode,'pixel');
+  assert.equal(parseQueryParams('?mode=smooth').mode,'smooth');
+  assert.equal(parseQueryParams('?mode=').mode,'smooth');
   const defaultCam=createOrbitCamera(); assert.equal(defaultCam.distance,7.4); assert.equal(defaultCam.fovYDeg,40);
   assert.deepEqual(parseQueryParams('?mode=pixel&preset=arch&yaw=-1.2&pitch=99&dist=1&still=1&reducedMotion=1'),
     {mode:'pixel',preset:'arch',yaw:-1.2,pitch:1.38,distance:2.2,still:true,reducedMotion:true});

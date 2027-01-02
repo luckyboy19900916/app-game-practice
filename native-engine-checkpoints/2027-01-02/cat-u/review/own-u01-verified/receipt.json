@@ -1,0 +1,35 @@
+{
+  "scope": "Genuine native normal whole-room input route to two distinct complete physical arrangements. Unmodified full UI, actual time; no fake images, voice-over, interpolation or human-discovery claim. Both complete arrangements are scored before voluntary story cut. Second run uses mouse after true replay.",
+  "videos": [
+    {
+      "name": "PuzzleLeft.mp4",
+      "seconds": 16.833333333333332,
+      "sha256": "f580eaff9418fcc83b3a8177fbfb90c431264389de0329378b4b0c26ddd6f84e",
+      "readback_max_error_ms": 33.847000000001515,
+      "readback_p95_ms": 23.678000000001198
+    },
+    {
+      "name": "PuzzleRight.mp4",
+      "seconds": 11.958333333333334,
+      "sha256": "3db13690bcca087707e120532ca9bfe3eceedead3adb23253ac1249d6b43fd6d",
+      "readback_max_error_ms": 43.99066666666229,
+      "readback_p95_ms": 23.501666666668086
+    }
+  ],
+  "solved_masks": [
+    [
+      4369,
+      2248,
+      26112,
+      38,
+      32768
+    ],
+    [
+      34952,
+      1124,
+      13056,
+      19,
+      16384
+    ]
+  ]
+}

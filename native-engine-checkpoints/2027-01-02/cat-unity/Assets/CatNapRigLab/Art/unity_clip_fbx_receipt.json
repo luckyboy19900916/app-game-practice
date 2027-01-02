@@ -1,0 +1,137 @@
+{
+  "scope": "Same saved immutable R13b armature/body/corrective, independent per-clip native FBX to repair combined FBX morph-track exporter limitation. No bone/shape changes or render. Actual Blender FBX reimport, separate Unity import gate remains.",
+  "source_blend_sha256": "9815c86f82a4951d8294c0968effd6f9c4d942f7e7f4d51e8ee413e9b66a32b4",
+  "all_five_actual_clip_morph_channels_correct": true,
+  "clips": {
+    "RigRest": {
+      "file": "RigRest.fbx",
+      "sha256": "015d0a116f183ed9fbe69af16156ec681049a8caa6e4a58ceccb0d58cd476d05",
+      "actual_source_active_shape_value": 0.0,
+      "source_bone_action": "RigRest",
+      "source_shape_action": "BellyLoad_Action_RigRest",
+      "reimported_real_bone_actions": [
+        "CatNapBlackRig|RigRest"
+      ],
+      "reimported_belly_channels": [
+        {
+          "action": "Key|RigRest",
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sample_at_start": 0.0
+        }
+      ],
+      "max_nonzero_weights": 4,
+      "max_weight_sum_error": 4.540197551250458e-08,
+      "actual_shape_value_at_bind": 0.0,
+      "reimport_pass": true
+    },
+    "RigHeldLeft": {
+      "file": "RigHeldLeft.fbx",
+      "sha256": "3a1923577950f8e5f131a35ebdf23c4cb1ad648f14921403b59421943e725d52",
+      "actual_source_active_shape_value": 0.0,
+      "source_bone_action": "RigHeldLeft",
+      "source_shape_action": "BellyLoad_Action_RigHeldLeft",
+      "reimported_real_bone_actions": [
+        "CatNapBlackRig|RigHeldLeft"
+      ],
+      "reimported_belly_channels": [
+        {
+          "action": "Key|RigHeldLeft",
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sample_at_start": 0.0
+        }
+      ],
+      "max_nonzero_weights": 4,
+      "max_weight_sum_error": 4.540197551250458e-08,
+      "actual_shape_value_at_bind": 0.0,
+      "reimport_pass": true
+    },
+    "RigHeldRight": {
+      "file": "RigHeldRight.fbx",
+      "sha256": "037398a7c27a52d47d4c8901d639610c147527504175f2340178eb4cf2257616",
+      "actual_source_active_shape_value": 0.0,
+      "source_bone_action": "RigHeldRight",
+      "source_shape_action": "BellyLoad_Action_RigHeldRight",
+      "reimported_real_bone_actions": [
+        "CatNapBlackRig|RigHeldRight"
+      ],
+      "reimported_belly_channels": [
+        {
+          "action": "Key|RigHeldRight",
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sample_at_start": 0.0
+        }
+      ],
+      "max_nonzero_weights": 4,
+      "max_weight_sum_error": 4.540197551250458e-08,
+      "actual_shape_value_at_bind": 0.0,
+      "reimport_pass": true
+    },
+    "RigLandRear": {
+      "file": "RigLandRear.fbx",
+      "sha256": "0fde622843f9575d1966cb2aecb97b879c1ff60622f2812ef4e54169a27c0d26",
+      "actual_source_active_shape_value": 1.0,
+      "source_bone_action": "RigLandRear",
+      "source_shape_action": "BellyLoad_Action_RigLandRear",
+      "reimported_real_bone_actions": [
+        "CatNapBlackRig|RigLandRear"
+      ],
+      "reimported_belly_channels": [
+        {
+          "action": "Key|RigLandRear",
+          "values": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "sample_at_start": 1.0
+        }
+      ],
+      "max_nonzero_weights": 4,
+      "max_weight_sum_error": 4.540197551250458e-08,
+      "actual_shape_value_at_bind": 1.0,
+      "reimport_pass": true
+    },
+    "RigRelax": {
+      "file": "RigRelax.fbx",
+      "sha256": "930bd9d3115bb3baf00326578dfd52f12dea9d33ef8b0293c2ac3ced4281c1cb",
+      "actual_source_active_shape_value": 0.25999999046325684,
+      "source_bone_action": "RigRelax",
+      "source_shape_action": "BellyLoad_Action_RigRelax",
+      "reimported_real_bone_actions": [
+        "CatNapBlackRig|RigRelax"
+      ],
+      "reimported_belly_channels": [
+        {
+          "action": "Key|RigRelax",
+          "values": [
+            0.25999999046325684,
+            0.25999999046325684,
+            0.25999999046325684,
+            0.25999999046325684
+          ],
+          "sample_at_start": 0.25999999046325684
+        }
+      ],
+      "max_nonzero_weights": 4,
+      "max_weight_sum_error": 4.540197551250458e-08,
+      "actual_shape_value_at_bind": 0.25999999046325684,
+      "reimport_pass": true
+    }
+  }
+}

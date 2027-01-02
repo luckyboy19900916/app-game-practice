@@ -5,3 +5,25 @@ __pycache__/
 *.log
 node_modules/
 dist/
+
+# Private receipts, historical showcase exports and machine-specific launches
+/.local-archive/
+**/.godot/
+**/.import/
+**/*.gd.uid.tmp
+/native-engine-checkpoints/**/Library/
+/native-engine-checkpoints/**/Temp/
+/native-engine-checkpoints/**/Logs/
+/native-engine-checkpoints/**/UserSettings/
+/native-engine-checkpoints/**/Build/
+/native-engine-checkpoints/**/Binaries/
+/native-engine-checkpoints/**/Intermediate/
+/native-engine-checkpoints/**/Saved/
+/native-engine-checkpoints/**/DerivedDataCache/
+/native-engine-checkpoints/2027-01-02/windvale/*.bin
+/native-engine-checkpoints/2027-01-02/windvale/qa/*.json
+/native-engine-checkpoints/2027-01-02/cat-r45b/assets/player-nest/*.bin
+/native-engine-checkpoints/2027-01-02/cat-r45b/assets/player-nest/*.glb
+/native-engine-checkpoints/2027-01-02/cat-r45b/assets/player-nest/*.json
+/native-engine-checkpoints/2027-01-02/cat-r45b/assets/mikan-eyes/*.bin
+/native-engine-checkpoints/2027-01-02/cat-r45b/assets/mikan-eyes/*.json

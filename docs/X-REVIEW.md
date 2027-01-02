@@ -2,6 +2,8 @@
 
 [全部 575 条](X-INDEX.md) · [优先复刻 30 条](X-PRIORITY.md) · [完整 CSV](X-INDEX.csv) · [原型对照记录](../experiments/README.md) · [站外操作记录](X-AI-CASES.md)
 
+本表冻结原 105 条 L 评估的范围。新增交付、引擎和衍生版本查[作品成熟度](WORKS.md)。下列“未找到”指旧批次。
+
 评估单位是原帖中的目标。64 条只关联 Demo，40 条只关联原型，1 条两者都有。其余 470 条未纳入评级，其中 257 条未找到本仓关联，213 条尚未评估实施情况。
 
 按现有证据能支持的最高等级判断。视觉参考考察具体画法，工具看制作步骤，交互看操作能否走完。视频可以验证动作目标，无法单独证明线上服务或真机表现。复用上游实现会注明范围。
@@ -21,7 +23,7 @@
 依据 [266aa04](https://github.com/luckyboy19900916/app-game-practice/tree/266aa04) 的作品说明、源码、历史复评、原片索引与站外实测记录。仅 15 条也有站外操作记录。未逐条重玩线上原作，未做新一轮同设备盲评。片段分数和自动化测试通过率不直接换算等级。
 
 - `node --test experiments/test.mjs` 通过 292 项。`node demos/folio-observatory/test-logic.mjs` 通过 9 项。这些检查关注控制逻辑。
-- `node --experimental-vm-modules --test demos/coastal-cairn-splat/tests/*.test.mjs` 通过 11/12 项。[非法参数回退测试](../demos/coastal-cairn-splat/tests/splat-core.test.mjs#L147) 期望 smooth，实际为 pixel。涉及点云匣的记录保留差异，未改测试。
+- `node --experimental-vm-modules --test demos/coastal-cairn-splat/tests/*.test.mjs` 现通过 12/12 项。[模式回退测试](../demos/coastal-cairn-splat/tests/splat-core.test.mjs)覆盖缺省像素、显式选择和非法值平滑回退。
 
 | 分类 | 关联 | L0 | L1 | L2 | L3 | L4 | L5 | L6 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -209,7 +211,7 @@
 
 | 原帖与实践证据 | 等级 | 已做到与尚缺 | 下一步验收 |
 |---|---|---|---|
-| <a id="r-2123191800701870122"></a>[2.5D 横向探索场景 · @thomas_guilcher](https://x.com/thomas_guilcher/status/2123191800701870122)<br>[原初点云匣](PRACTICE.md#原初点云匣) · [作品说明](../demos/coastal-cairn-splat/README.md) · [回潮引路](../experiments/README.md#reach) | **L3** | 有取火、跳跃、落水和回档原型，点云查看器另有非法参数回退模式冲突。 | 把跟随相机、前景遮挡和回档位置放在同一路线比较 |
+| <a id="r-2123191800701870122"></a>[2.5D 横向探索场景 · @thomas_guilcher](https://x.com/thomas_guilcher/status/2123191800701870122)<br>[原初点云匣](PRACTICE.md#原初点云匣) · [作品说明](../demos/coastal-cairn-splat/README.md) · [回潮引路](../experiments/README.md#reach) | **L3** | 有取火、跳跃、落水和回档原型，点云查看器已修复非法参数回退。 | 把跟随相机、前景遮挡和回档位置放在同一路线比较 |
 | <a id="r-2127925348516176049"></a>[洛杉矶雨夜原片 · @eddietree](https://x.com/eddietree/status/2127925348516176049)<br>[洛杉矶雨夜](practices/rain-in-la.md) · [作品说明](../demos/rain-in-la/README.md) | **L3** | 三个时刻有同帧复核，模拟视角可复位，但灯雾和路面散射仍有差距。 | 用合法本地素材重新渲染并比较全段漂移 |
 | <a id="r-2127926372995907764"></a>[洛杉矶雨夜转发 · @threejs](https://x.com/threejs/status/2127926372995907764)<br>[洛杉矶雨夜](practices/rain-in-la.md) · [作品说明](../demos/rain-in-la/README.md) | **L2** | 同一场景已有原片三帧分析，转发版本不重复计作一份独立实现。 | 核对剪辑、裁切和时间码，确认与原帖的对应范围 |
 | <a id="r-2132083257214980548"></a>[暮色湿街与飞机 · @threejs](https://x.com/threejs/status/2132083257214980548)<br>[飞机眨眨眼](practices/dusk-plane.md) · [作品说明](../demos/dusk-plane/README.md) | **L3** | 飞机按进度过场，前后景可分别响应，缺镜头速度曲线对照。 | 以飞机经过灯杆为锚点比较视差和倒影 |
@@ -324,14 +326,14 @@
 
 ## 引擎与工程技术
 
-### F1 · 浏览器图形与
+### F1 · 浏览器图形与 WebGL
 
 | 原帖与实践证据 | 等级 | 已做到与尚缺 | 下一步验收 |
 |---|---|---|---|
 | <a id="r-2132203912140562936"></a>[高斯泼溅四组样片 · @pradeepXkapoor](https://x.com/pradeepXkapoor/status/2132203912140562936)<br>[圆盘里的小池塘](practices/deer-pond.md) · [作品说明](../demos/deer-pond/README.md) · [开进花树的电车](practices/blossom-tram.md) · [作品说明](../demos/blossom-tram/README.md) · [驮着家的老乌龟](practices/turtle-house.md) · [作品说明](../demos/turtle-house/README.md) | **L2** | 已按样片拆出林中圆盘、花树电车和龟屋构图，但三件绘本不足以证明泼溅技术复现。 | 用同一几何样本验证深度排序和斜视遮挡 |
-| <a id="r-2124144043366244744"></a>[像素 Splat 与 2.5D · @suemaruuuuuuX](https://x.com/suemaruuuuuuX/status/2124144043366244744)<br>[原初点云匣](PRACTICE.md#原初点云匣) · [作品说明](../demos/coastal-cairn-splat/README.md) | **L3** | 点云解码和排序已有可运行实现，非法参数回退模式测试失败，横向探索未独立验收。 | 先统一 pixel 与 smooth 的默认值预期，再测转动和恢复 |
+| <a id="r-2124144043366244744"></a>[像素 Splat 与 2.5D · @suemaruuuuuuX](https://x.com/suemaruuuuuuX/status/2124144043366244744)<br>[原初点云匣](PRACTICE.md#原初点云匣) · [作品说明](../demos/coastal-cairn-splat/README.md) | **L3** | 点云解码和排序已有可运行实现，模式回退已通过测试，横向探索未独立验收。 | 分别在像素和平滑模式实测转动和恢复 |
 | <a id="r-2123198696867373386"></a>[像素风 3D 点云 · @JungleSilicon](https://x.com/JungleSilicon/status/2123198696867373386)<br>[月亮船](practices/moon-boat.md) · [作品说明](../demos/moon-boat/README.md) | **L3** | 月亮船用网点色块与三层上色近似点云外观，尚无同一路线的点云解码证据。 | 用同一自制场景比较色块与点云的深度遮挡 |
-| <a id="r-2123340518125916209"></a>[像素风 3D Gaussian Splatting · @BeyondTheBoxCN](https://x.com/BeyondTheBoxCN/status/2123340518125916209)<br>[月亮船](practices/moon-boat.md) · [作品说明](../demos/moon-boat/README.md) · [原初点云匣](PRACTICE.md#原初点云匣) · [作品说明](../demos/coastal-cairn-splat/README.md) | **L3** | 关联查看器可处理高斯体，但非法参数回退模式断言失败，月舟的点云路线也待证。 | 统一默认模式后验证斜视遮挡和上下文恢复 |
+| <a id="r-2123340518125916209"></a>[像素风 3D Gaussian Splatting · @BeyondTheBoxCN](https://x.com/BeyondTheBoxCN/status/2123340518125916209)<br>[月亮船](practices/moon-boat.md) · [作品说明](../demos/moon-boat/README.md) · [原初点云匣](PRACTICE.md#原初点云匣) · [作品说明](../demos/coastal-cairn-splat/README.md) | **L3** | 关联查看器可处理高斯体，模式回退已修复，月舟的点云路线仍待证。 | 切换模式后验证斜视遮挡和上下文恢复 |
 
 ### F2 · Three.js
 

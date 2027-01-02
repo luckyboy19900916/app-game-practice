@@ -1,0 +1,378 @@
+<!doctype html>
+<!--
+Fixed source: https://github.com/flohoeller/affectui/blob/c4ca5e1f70da04c2f360736ca4cae92480dca983/components/decision-inbox.tsx
+MIT License
+
+Copyright (c) 2026 Florian Höller (adfects)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>夜航书会</title>
+<style id="host-css">* { box-sizing:border-box; }
+html { background:#fafafa; color:#171717; font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+body { margin:0; }
+.demo { width:calc(100% - 40px); max-width:520px; margin:64px auto; }
+.demo h1 { font-size:20px; font-weight:600; line-height:1.5; margin:0; }
+.demo p.copy { font-size:13px; line-height:1.7; color:#646464; margin:8px 0 0; }
+#inbox { margin-top:20px; }
+@media(max-width:480px){ .demo{margin:32px auto;} }
+</style>
+<style id="affectui-css">
+.ui-di {
+  --ui-di-tray: var(--aui-subtle, #f0f0f0);
+  --ui-di-card: var(--aui-surface, #ffffff);
+  --ui-di-line: var(--aui-border, #f0f0f0);
+  --ui-di-ink: var(--aui-ink, #171717);
+  --ui-di-text: var(--aui-ink, #404040);
+  --ui-di-muted: var(--aui-muted, #8f8f8f);
+  --ui-di-faint: var(--aui-placeholder, #b5b5b5);
+  --ui-di-alert: #e6730e;
+  --ui-di-ok: var(--aui-success, #1e8a4f);
+  --ui-di-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-di-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  /* Like the Chat Composer: a gray tray with the heading, the white card sits on top of it */
+  background: var(--ui-di-tray);
+  /* The gray tray frames the white card on every side */
+  padding: 6px;
+  border-radius: calc(var(--aui-radius-lg, 16px) + 6px);
+  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  color: var(--ui-di-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-di *, .ui-di *::before, .ui-di *::after { box-sizing: border-box; }
+.ui-di button { margin: 0; font: inherit; cursor: pointer; }
+.ui-di button:focus-visible { outline: 2px solid var(--ui-di-focus); outline-offset: 2px; }
+
+.ui-di__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px 10px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ui-di-alert);
+  transition: color 300ms ease;
+}
+.ui-di[data-clear] .ui-di__head { color: var(--ui-di-ok); }
+
+.ui-di__card {
+  overflow: hidden;
+  background: var(--ui-di-card);
+  border: 1px solid var(--aui-border, #e5e5e5);
+  border-radius: var(--aui-radius-lg, 16px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+/* Rows fold away with a height transition once answered */
+.ui-di__row {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 460ms var(--ui-di-ease), opacity 300ms ease;
+}
+.ui-di__row[data-gone] { grid-template-rows: 0fr; opacity: 0; }
+.ui-di__row-inner { min-height: 0; overflow: hidden; }
+.ui-di__row + .ui-di__row .ui-di__item { border-top: 1px solid var(--ui-di-line); }
+.ui-di__row[data-gone] + .ui-di__row .ui-di__item { border-top-color: transparent; }
+
+.ui-di__item { padding: 16px 20px 14px; }
+.ui-di__item:not([data-open]) { padding-bottom: 16px; }
+.ui-di__title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: start;
+  color: var(--ui-di-ink);
+  overflow-wrap: anywhere;
+}
+.ui-di__title--folded {
+  /* Still one line however long the title – it opens in full on click */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ui-di-faint);
+  transition: color 160ms ease;
+}
+.ui-di__title--folded:hover { color: var(--ui-di-muted); }
+
+.ui-di__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 420ms var(--ui-di-ease);
+}
+.ui-di__body[data-open] { grid-template-rows: 1fr; }
+/* Room around the buttons so the clipping for the fold never cuts their ring and shadow */
+.ui-di__body-inner {
+  min-height: 0;
+  overflow: hidden;
+  margin: 0 -4px -4px;
+  padding: 0 4px 4px;
+}
+.ui-di__detail {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ui-di-muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.ui-di__actions {
+  display: flex;
+  align-items: center;
+  /* Long or translated answers go on a second line instead of out of the card */
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 30px;
+  margin-top: 12px;
+}
+
+.ui-di__btn {
+  max-width: 100%;
+  min-height: 30px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: calc(var(--aui-radius, 10px) - 1px);
+  background: var(--aui-surface, #fff);
+  box-shadow: 0 0 0 1px var(--aui-border, #e5e5e5), 0 1px 2px rgba(0, 0, 0, 0.04);
+  font-size: 13px !important;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ui-di-ink);
+  overflow-wrap: anywhere;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+.ui-di__btn:hover { background: #f7f7f7; }
+.ui-di__btn:active { transform: scale(0.98); }
+.ui-di__btn--primary {
+  background: linear-gradient(#323137, #201e25);
+  box-shadow: 0 0 0 1px #0d0d0d, 0 2px 4px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.ui-di__btn--primary:hover { background: linear-gradient(#3b3a41, #26242b); }
+
+.ui-di__done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  max-width: 100%;
+  color: var(--ui-di-ok);
+  overflow-wrap: anywhere;
+  animation: ui-di-in 360ms var(--ui-di-ease);
+}
+.ui-di__done > span { min-width: 0; }
+
+.ui-di__empty {
+  display: none;
+  margin: 0;
+  padding: 18px 20px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ui-di-muted);
+}
+.ui-di[data-clear] .ui-di__empty { display: block; animation: ui-di-in 420ms var(--ui-di-ease) 300ms both; }
+
+@keyframes ui-di-in {
+  from { opacity: 0; transform: translateY(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-di__row, .ui-di__body { transition: none; }
+  .ui-di__done, .ui-di__empty { animation: none !important; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-di {
+  --ui-di-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  --ui-di-tray: var(--aui-subtle, #161618);
+  --ui-di-card: var(--aui-surface, #232326);
+  --ui-di-line: var(--aui-border, rgba(255, 255, 255, 0.08));
+  --ui-di-ink: var(--aui-ink, #ededed);
+  --ui-di-text: var(--aui-ink, #c4c4c4);
+  --ui-di-muted: var(--aui-muted, #8f8f8f);
+  --ui-di-faint: var(--aui-placeholder, #6b6b70);
+  --ui-di-alert: var(--aui-orange, #f28a2e);
+  --ui-di-ok: #41bd74;
+}
+:where(.dark, [data-theme="dark"]) .ui-di__card {
+  border-color: var(--aui-border, rgba(255, 255, 255, 0.08));
+  box-shadow: var(--aui-shadow-card, 0 1px 2px rgba(0, 0, 0, 0.4));
+}
+:where(.dark, [data-theme="dark"]) .ui-di__btn {
+  background: var(--aui-surface, #2a2a2d);
+  box-shadow: 0 0 0 1px var(--aui-border, rgba(255, 255, 255, 0.1)), 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+:where(.dark, [data-theme="dark"]) .ui-di__btn:hover { background: #313135; }
+/* The dark primary button inverts, like on the site */
+:where(.dark, [data-theme="dark"]) .ui-di__btn--primary {
+  background: linear-gradient(#f4f4f5, #e4e4e7);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.3), inset 0 1px 0 #ffffff;
+  color: #121213;
+}
+:where(.dark, [data-theme="dark"]) .ui-di__btn--primary:hover { background: linear-gradient(#ffffff, #ececef); }
+</style>
+<style id="review-css">:root{--ink:#171717;--muted:#737373;--line:#e5e5e5;--surface:#fff;--accent:#f7f7f7;--ok:#1e8a4f}
+.history{width:100%;max-width:440px;margin-top:11px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.history>button{border:0;width:100%;padding:11px 15px;background:var(--surface);color:var(--ink);font:500 13px system-ui,sans-serif;text-align:left;cursor:pointer}
+.history>button:hover{background:var(--accent)}
+.history button:focus-visible{outline:2px solid #4c91f6;outline-offset:-2px}
+#historyBody{border-top:1px solid var(--line)}
+.blank{padding:13px 15px;color:var(--muted);font-size:13px;margin:0}
+.receipt+.receipt{border-top:1px solid var(--line)}
+.receiptHead{display:flex;align-items:center;gap:10px;width:100%;padding:13px 15px;background:var(--surface);border:0;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.receiptHead:hover{background:var(--accent)}
+.receiptMark{flex:none;color:var(--ok);display:flex}
+.receiptName{flex:1;min-width:0;font-size:13px;font-weight:550;overflow-wrap:anywhere}
+.receiptName small{display:block;color:var(--muted);font-weight:400;margin-top:1px;font-size:12px}
+.reviewLink{color:var(--muted);font-size:12px;white-space:nowrap}
+.receiptDetail{padding:2px 15px 15px 41px;font-size:13px;color:var(--ink)}
+.original-label{font-size:11px;color:var(--muted);margin:2px 0 3px}
+.context{white-space:pre-line;color:var(--muted);font-size:13px;margin:0 0 12px;line-height:1.6}
+.current-choice{padding:9px 11px;border:1px solid var(--line);background:var(--accent);border-radius:8px;margin-bottom:10px;color:var(--muted);display:flex;justify-content:space-between;gap:9px}
+.current-choice strong{color:var(--ink);font-weight:600}
+.receiptActions{display:flex;gap:8px;flex-wrap:wrap}
+.receiptActions .ui-di__btn{font-family:system-ui,sans-serif;cursor:pointer}
+.receiptActions .ui-di__btn--primary{color:#fff;background:linear-gradient(#323137,#201e25)}
+.trail-note{font-size:11px;color:var(--muted);line-height:1.5;margin:10px 0 0}
+#note{width:min(440px,100%);font-size:12px;color:var(--muted);min-height:20px;margin:9px 0 0;line-height:1.5}
+.credit{font-size:11px;color:#8a8a8a;margin:14px 0 0;max-width:440px;line-height:1.5}
+[hidden]{display:none!important}
+
+
+.history{--ui-di-ink:#171717;--ui-di-focus:rgba(0,96,226,.7);--aui-font:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.reviewCancel{border:0;background:transparent;font:500 13px system-ui,sans-serif;color:#646464;padding:5px 8px;cursor:pointer}
+.reviewCancel:hover{text-decoration:underline}
+</style></head>
+<body><main class="demo"><h1>夜航书会 · 三件待决事项</h1><p class="copy">离线练习：选择只在本页生效，不会发给任何人。</p><div id="inbox">
+<section class="ui-di" id="decisionTray"><header class="ui-di__head" id="countHead" aria-live="polite"></header><div class="ui-di__card" id="inboxCard"></div></section>
+</div>
+<section class="history" aria-label="已处理的决定"><button id="historyToggle" type="button" aria-controls="historyBody" aria-expanded="false">已处理 0 · 回看与更正 ▾</button><div id="historyBody" hidden></div></section>
+<p id="note" role="status" aria-live="polite"></p>
+<p class="credit">原作：affectUI Decision Inbox (Free) · Florian Höller (adfects), MIT。同源组件之独立 DOM 工作流改作。</p></main>
+<script>
+function createDecisionDesk(defs,now=()=>Date.now()){
+ const ids=new Set(defs.map(d=>d.id));if(ids.size!==defs.length)throw Error("duplicate decision");
+ const state=Object.fromEntries(defs.map(d=>[d.id,{open:!d.collapsed,answer:null,revision:0,gone:false,history:[]}]));
+ let serial=0,lastAction="ready";
+ const get=id=>defs.find(d=>d.id===id);
+ const valid=(id,answer)=>!!get(id)&&(answer==="primary"||answer==="secondary");
+ const count=()=>defs.filter(d=>state[d.id].answer===null).length;
+ const effective=()=>Object.fromEntries(defs.map(d=>{
+  const a=state[d.id].answer,e=a===null?null:d.effects?.[a]??d[a];
+  return [d.id,{answer:a,label:a===null?null:d[a],effect:e}];
+ }));
+ const publicState=()=>defs.map(d=>({id:d.id,open:state[d.id].open,gone:state[d.id].gone,answer:state[d.id].answer,revision:state[d.id].revision,events:state[d.id].history.map(e=>({...e}))}));
+ function open(id){if(!get(id)||state[id].gone||state[id].answer!==null)return false;state[id].open=true;lastAction="open:"+id;return true}
+ function choose(id,answer){
+  if(!valid(id,answer))return null;const s=state[id];if(s.answer!==null)return null;
+  s.answer=answer;s.revision++;s.open=true;s.gone=false;s.history.push({kind:"decide",answer,revision:s.revision,at:now(),seq:++serial});lastAction="decide:"+id+":"+answer;
+  return {id,revision:s.revision,answer};
+ }
+ function fold(id,revision){
+  const s=state[id];if(!s||s.revision!==revision||s.answer===null)return false;
+  s.gone=true;
+  const next=defs.find(d=>d.id!==id&&state[d.id].answer===null&&!state[d.id].open);
+  if(next)state[next.id].open=true;
+  lastAction="fold:"+id;return true;
+ }
+ function correct(id,answer,expectedRevision){
+  if(!valid(id,answer))return false;const s=state[id];if(s.answer===null||s.revision!==expectedRevision||s.answer===answer)return false;
+  const previous=s.answer;s.answer=answer;s.revision++;s.gone=true;s.open=true;s.history.push({kind:"correct",previous,answer,revision:s.revision,at:now(),seq:++serial});lastAction="correct:"+id+":"+answer;return true;
+ }
+ function recall(id,expectedRevision){const s=state[id];if(!s||s.answer===null||s.revision!==expectedRevision)return false;
+  const previous=s.answer;s.answer=null;s.revision++;s.gone=false;s.open=true;s.history.push({kind:"recall",previous,answer:null,revision:s.revision,at:now(),seq:++serial});lastAction="recall:"+id;return true;
+ }
+ function reset(){for(const d of defs)Object.assign(state[d.id],{open:!d.collapsed,answer:null,revision:state[d.id].revision+1,gone:false,history:[]});lastAction="reset"}
+ function receipts(){return defs.filter(d=>state[d.id].answer!==null).sort((a,b)=>state[b.id].history.at(-1).seq-state[a.id].history.at(-1).seq).map(d=>({id:d.id,revision:state[d.id].revision,answer:state[d.id].answer,label:d[state[d.id].answer],history:state[d.id].history.map(e=>({...e}))}))}
+ return {defs,state,count,effective,publicState,open,choose,fold,correct,recall,reset,receipts,get lastAction(){return lastAction}};
+}
+
+
+const DECISIONS=[{"id":"poster","title":"展览入口的海报，用哪一张？","detail":"夜航书会校样：蓝色夜空更安静，暖黄窗灯更醒目。","primary":"用蓝色夜空","secondary":"用暖黄窗灯","collapsed":false,"effectLabel":"入口海报","effects":{"primary":"蓝色夜空","secondary":"暖黄窗灯"}},{"id":"seat","title":"给朗读角留哪一张桌？","detail":"两处同样安静：长桌能摊开画册，圆桌方便面对面。","primary":"靠窗长桌","secondary":"庭院圆桌","collapsed":true,"effectLabel":"朗读角","effects":{"primary":"靠窗长桌","secondary":"庭院圆桌"}},{"id":"print","title":"把活动说明印成哪种？","detail":"都是一张纸：折页可放口袋，单页适合贴在入口。","primary":"A5 折页","secondary":"A4 单页","collapsed":true,"effectLabel":"活动说明","effects":{"primary":"A5 折页","secondary":"A4 单页"}}];
+const model=createDecisionDesk(DECISIONS);
+const $=id=>document.getElementById(id),find=id=>DECISIONS.find(d=>d.id===id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ALERT='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6.7 2.3a1.5 1.5 0 0 1 2.6 0l5.4 9.4A1.5 1.5 0 0 1 13.4 14H2.6a1.5 1.5 0 0 1-1.3-2.3Z" fill="currentColor"/><path d="M8 5.6v3.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".85" fill="#fff"/></svg>';
+const DONE='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="m5 8.2 2 2 4-4.2" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let review=null,historyOpen=false,lastNote="",focusWanted=null,theme="light",noteSeq=0;
+function say(s){lastNote=s;$("note").textContent=s;noteSeq++}
+function button(label,cls,act,id){return '<button type="button" class="'+cls+'" data-'+act+'="'+esc(id)+'">'+esc(label)+'</button>'}
+const rowNodes=new Map();
+function createRows(){
+ const container=$("inboxCard");
+ for(const d of DECISIONS){const row=document.createElement("div");row.className="ui-di__row";row.dataset.decision=d.id;row.innerHTML='<div class="ui-di__row-inner"><div class="ui-di__item"><p class="ui-di__title"></p><div class="ui-di__body"><div class="ui-di__body-inner"><p class="ui-di__detail"></p><div class="ui-di__actions"></div></div></div></div></div>';container.append(row);rowNodes.set(d.id,row)}
+ const empty=document.createElement("p");empty.className="ui-di__empty";empty.textContent="Nothing waiting on you – new decisions show up here.";container.append(empty)
+}
+function updateTray(){
+ const n=model.count();$("decisionTray").toggleAttribute("data-clear",n===0);
+ if($("countHead").dataset.count!==String(n)){$("countHead").dataset.count=String(n);$("countHead").innerHTML=(n?ALERT:DONE)+'<span>'+esc(n?new Intl.NumberFormat("en").format(n)+" "+(n===1?"needs":"need")+" your input":"All caught up")+'</span>'}
+ for(const d of DECISIONS){const s=model.state[d.id],row=rowNodes.get(d.id),item=row.querySelector(".ui-di__item"),body=row.querySelector(".ui-di__body"),actions=row.querySelector(".ui-di__actions");
+ row.toggleAttribute("data-gone",s.gone);row.inert=s.gone;item.toggleAttribute("data-open",s.open);item.toggleAttribute("data-answered",s.answer!==null);body.toggleAttribute("data-open",s.open);body.inert=!s.open||s.gone;
+ let title=item.querySelector(".ui-di__title"),tag=s.open?"P":"BUTTON";
+ if(title.tagName!==tag){const z=document.createElement(tag.toLowerCase());z.className="ui-di__title"+(s.open?"":" ui-di__title--folded");if(!s.open){z.type="button";z.title=d.title;z.onclick=()=>{model.open(d.id);update();row.querySelector("[data-primary]")?.focus();say("已展开原决定。")}}title.replaceWith(z);title=z}
+ title.textContent=d.title;title.dir="auto";
+ const detail=item.querySelector(".ui-di__detail");detail.textContent=d.detail??"";detail.hidden=!d.detail;
+ const k=s.answer??"pending";if(actions.dataset.kind!==k){actions.dataset.kind=k;
+  actions.innerHTML=s.answer===null?button(d.primary,"ui-di__btn ui-di__btn--primary","primary",d.id)+button(d.secondary,"ui-di__btn","secondary",d.id):'<span class="ui-di__done" role="status">'+DONE+'<span dir="auto">'+esc(d[s.answer])+'</span></span>';
+  actions.querySelector("[data-primary]")?.addEventListener("click",(e)=>doAnswer(d.id,"primary",e.currentTarget));
+  actions.querySelector("[data-secondary]")?.addEventListener("click",(e)=>doAnswer(d.id,"secondary",e.currentTarget));
+ }
+ }
+}
+function updateHistory(){
+ const receipts=model.receipts();$("historyToggle").textContent="已处理 "+receipts.length+" · 回看与更正 "+(historyOpen?"▴":"▾");$("historyToggle").setAttribute("aria-expanded",String(historyOpen));$("historyBody").hidden=!historyOpen;
+ const body=$("historyBody");body.replaceChildren();
+ if(!receipts.length){const p=document.createElement("p");p.className="blank";p.textContent="做过的选择会在这里留下，必要时可回看和纠正。";body.append(p);return}
+ for(const r of receipts){const d=find(r.id),card=document.createElement("article");card.className="receipt";card.dataset.receipt=r.id;
+ const active=review===r.id;
+ card.innerHTML='<button type="button" class="receiptHead" aria-expanded="'+active+'" data-review="'+esc(r.id)+'"><span class="receiptMark">'+DONE+'</span><span class="receiptName">'+esc(d.title)+'<small>当前：'+esc(r.label)+'</small></span><span class="reviewLink">'+(active?"收起":"回看")+'</span></button>';
+ if(active){const alternate=r.answer==="primary"?"secondary":"primary";const detail=document.createElement("div");detail.className="receiptDetail";detail.innerHTML='<p class="original-label">原先的决定上下文</p><p class="context">'+esc(d.detail??"")+'</p><div class="current-choice">当前决定 <strong>'+esc(r.label)+'</strong></div><div class="receiptActions">'+button("改为："+d[alternate],"ui-di__btn ui-di__btn--primary","correct",r.id)+button("撤回到待处理","ui-di__btn","recall",r.id)+button("不修改","reviewCancel","cancel",r.id)+'</div><p class="trail-note">'+(r.history.length>1?"本项共记录 "+r.history.length+" 次操作（含首次选择） · 其他决定未受影响":"可以更正或重新回到待处理，不会触发任何真实外部操作。")+'</p>';card.append(detail);
+  detail.querySelector("[data-correct]").onclick=()=>{const ok=model.correct(r.id,alternate,r.revision);if(ok){update();say("已更正「"+d.title+"」："+d[alternate]+"。其他决定不变。");$("historyBody").querySelector('[data-review="'+r.id+'"]')?.focus()}else say("这项已变化，请重新查看记录。")};
+  detail.querySelector("[data-cancel]").onclick=()=>{review=null;updateHistory();$("historyBody").querySelector('[data-review="'+r.id+'"]')?.focus();say("未修改，原决定完整保留。")};
+  detail.querySelector("[data-recall]").onclick=()=>{if(model.recall(r.id,r.revision)){review=null;update();rowNodes.get(r.id).querySelector("[data-primary]")?.focus();say("已撤回到待处理，原上下文仍在。")}else say("这项已变化，请重新查看记录。")};
+ }
+ card.querySelector("[data-review]").onclick=()=>{review=active?null:r.id;updateHistory();$("historyBody").querySelector('[data-review="'+r.id+'"]')?.focus()};
+ body.append(card);
+ }
+}
+function update(){updateTray();updateHistory()}
+function doAnswer(id,answer,source){
+ const active=document.activeElement===source;const ack=model.choose(id,answer);if(!ack)return;
+ if(active)focusWanted=id;
+ update();say("已记录："+find(id)[answer]+"。");
+ window.setTimeout(()=>{if(!model.fold(ack.id,ack.revision))return;update();if(focusWanted===id){focusWanted=null;const a=document.activeElement;if(a===document.body||!a||rowNodes.get(id).contains(a)){const next=DECISIONS.find(x=>model.state[x.id].answer===null&&model.state[x.id].open);if(next)rowNodes.get(next.id).querySelector("[data-primary]")?.focus();else $("historyToggle").focus()}}},1100);
+}
+$("historyToggle").onclick=()=>{historyOpen=!historyOpen;if(!historyOpen)review=null;updateHistory();$("historyToggle").focus()};
+window.addEventListener("keydown",e=>{if(e.key==="Escape"&&review){const id=review;review=null;updateHistory();$("historyBody").querySelector('[data-review="'+id+'"]')?.focus();say("未修改，原决定完整保留。");e.preventDefault()}});
+Object.defineProperty(window,"decisionDeskEvidence",{value:()=>({pending:model.count(),receipts:model.receipts().length,state:model.publicState(),effective:model.effective(),lastAction:model.lastAction,historyOpen,review,theme,noteSeq,lastNote})});
+createRows();update();say("");
+</script></body></html>

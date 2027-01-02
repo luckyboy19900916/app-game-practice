@@ -96,7 +96,7 @@ async function setup(search, width = 390, height = 844, typedOM = false) {
     createWindForestSoundscape: () => soundscape,
     createCornerControls: () => ({ buttons: { mute: element(), reducedMotion: element(), reset: element() }, element: element(), sync() {}, destroy() {} }),
   });
-  vm.runInContext(appSource.replace(/^import[\s\S]*?from '[^']+';\n/gm, ''), context);
+  vm.runInContext(appSource.replace(/^import[\s\S]*?from '[^']+';\r?\n/gm, ''), context);
   await new Promise(resolve => setImmediate(resolve));
   const step = (count = 1) => { for (let i = 0; i < count; i++) { now += 1000 / 60; callback(now); } };
   const key = key => window.emit('keydown', { key, preventDefault() {} });

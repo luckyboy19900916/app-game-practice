@@ -54,6 +54,7 @@ element('lookup').hidden = false;
 for (const [track, label] of Object.entries(tracks)) {
   filters.insertAdjacentHTML('beforeend', `<a class="pill" href="#${track}">${label}</a>`);
 }
+filters.insertAdjacentHTML('beforeend', '<a class="pill" href="./engines.html">游戏引擎实践</a>');
 function renderDirectory(query) {
   const matchesText = topicMatcher(query);
   if (find.value !== query) find.value = query;
@@ -87,6 +88,7 @@ function renderDirectory(query) {
         }).join('')}
       </section>`);
   }
+  found += engineCases.appendDirectory(directory, query);
   element('matches').hidden = !query;
   element('matches').textContent = found ? '匹配 ' + found + ' 个方向。复评包含下架和仅源码的研究记录。站外状态按整个方向标注。' : '未找到匹配项，请调整关键词。';
 }

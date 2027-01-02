@@ -1,0 +1,162 @@
+// MoonAfterRain | wet ground in centimetres. Pixel-only Custom expression.
+// B: sampled tangent normal, R: linear roughness, W: world position, Tm: seconds.
+// Kind: 0 pavement, 1 asphalt, 2 crossing. RG slope, B roughness, A diffuse gain.
+// The common film is evaluated in world XY so it also runs across raised paint.
+float2 p = W.xy;
+float paved = 1.0-step(0.5,Kind);
+float paint = step(1.5,Kind);
+float grain = R.r;
+float pixelCm = 1.0;
+#if PIXELSHADER
+    float2 footprint = fwidth(p);
+    pixelCm = max(footprint.x,footprint.y);
+#endif
+
+// Soft non-periodic depressions. Four corners evaluated together, no textures.
+float2 basin = float2(.0141*p.x+.0042*p.y,.0107*p.y-.0033*p.x);
+float2 grid = floor(basin);
+float2 blend = frac(basin);
+blend *= blend*(3.0-2.0*blend);
+float4 sx = grid.x+float4(0.,1.,0.,1.);
+float4 sy = grid.y+float4(0.,0.,1.,1.);
+float4 h = frac(.1031*sx+.0973*sy);
+h *= h+33.33;
+h *= h+h;
+h = frac(h);
+float2 row = lerp(h.xz,h.yw,blend.x);
+float hollow = lerp(row.x,row.y,blend.y);
+float drift = sin(p.y*.021+3.31*hollow);
+float fold = cos(p.x*.056+p.y*.032+2.71*hollow);
+float depth = .81*sin(p.x*.035+1.83*drift)+.47*cos(p.y*.037+fold)
+            + .17*sin(p.y*.089+p.x*.047)+1.36*(hollow-.5);
+float wet = smoothstep(-.94,1.05,depth+3.4*(grain-.5)+.17*fold-.119);
+
+// Gutter water, continuing under the worn yellow line and out to the
+// shallows by the crossing. A fine dry margin follows the runoff.
+float edge = -p.x-309.35;
+float runnel = 1.-smoothstep(55.,83.,edge+4.45*fold+7.5*drift+12.*(grain-.5));
+runnel *= smoothstep(-1.,.7,edge)*(1.-paved);
+wet=lerp(wet,.995,runnel);
+// Morning after rainfall. Damp shoulders, shallow pools in tyre ruts.
+float residual=smoothstep(.54,.92,wet+.119*fold-.083*drift);
+wet=max(.23*wet+residual*.69,runnel);
+float rim = 1.-smoothstep(1.4,8.3,abs(edge-1.0));
+
+// Taxi travels along world Y. The two contact patches wander together rather
+// than stamping a uniformly dark track on every strip of the crossing.
+float axisX = p.x+540.+2.8*sin(p.y*.015)+.84*drift;
+float shoulder = abs(abs(axisX)-81.2);
+float tread = (1.-paved)*(1.-smoothstep(7.,21.,shoulder+2.8*fold));
+float scuff = tread*(.69+.24*hollow+.07*drift);
+wet = saturate(wet+.034*scuff*(1.-wet));
+
+// A shallow runnel parallel to the kerb. Slow displacement, with a taper at
+// the water's edge. Its wave length is deliberately longer than the drops'.
+float stream = smoothstep(.32,.83,hollow+.13*fold+.12*drift);
+float flow = Tm*1.66;
+float curl = sin(p.y*.109-flow+.82*fold+drift);
+float rip = sin(p.x*.31+.11*p.y-flow*1.13+curl*.77+3.1*hollow);
+float fineFade = 1.-smoothstep(.9,4.8,pixelCm);
+float2 film = float2(.0017*fold,.0012*drift)
+            + fineFade*stream*float2(.0031*rip+.0017*curl,.0029*curl+.0011*rip);
+
+// Two independent tilted grids. The complete annulus, including its secondary
+// trough, fits inside one cell. The seed changes while the amplitude is zero.
+// No neighbouring-cell searches or extra texture samples.
+float2 splash = float2(0.,0.);
+[unroll]
+for(int layer=0;layer<2;++layer){
+    float small = float(layer);
+    float cell = lerp(48.,30.,small);
+    float2 dir = layer==0 ? float2(.96,.28) : float2(.60,-.80);
+    float2 transverse = float2(-dir.y,dir.x);
+    float2 st = float2(dot(p,dir),dot(p,transverse))/cell+float2(.317,.173);
+    float2 tile = floor(st);
+    float3 key = frac(float3(tile.x,tile.y,tile.x+tile.y)*float3(.1031,.1117,.0973));
+    key += dot(key,key.yzx+33.33);
+    float seed = frac((key.x+key.y)*key.z);
+    float timer = Tm*(.83+.44*seed+.32*small)+seed*17.97;
+    float age = frac(timer);
+    float3 rnd = frac(key.zxy+floor(timer)*float3(.13787,.11741,.15739));
+    rnd += dot(rnd,rnd.yzx+23.17);
+    rnd = frac((rnd.xxy+rnd.yzz)*rnd.zyx);
+    float radius = (.116+.176*rnd.z)*cell;
+    float2 center = .5+(rnd.xy-.5)*(.72-2.*radius/cell);
+    float2 local = (frac(st)-center)*cell;
+    float2 delta = dir*local.x+transverse*local.y;
+    float d = sqrt(dot(delta,delta)+.018);
+    float width = (.030+.013*age)*cell;
+    float u = (d-radius*age*(1.29-.29*age))/width;
+    float pulse = saturate(1.-u*u);
+    float inner = saturate(1.-(u+1.64)*(u+1.64));
+    float wave = 3.48*u*pulse*pulse+.97*(u+1.64)*inner*inner;
+    float envelope = smoothstep(.015,.15,age)*(1.-smoothstep(.38,.985,age));
+    float resolve = 1.-smoothstep(.31,1.56,pixelCm/width);
+    splash += (delta/d)*(wave*envelope*resolve*(.015+.010*seed));
+}
+// Water eddies at three drain mouths. The slow, stretched breakup keeps
+// large shop reflections legible in the low-angle, moving camera.
+float mouths=min(abs(p.y+489.4),min(abs(p.y-187.),abs(p.y-431.6)));
+float2 lip=float2(max(0.,edge-32.5),max(0.,mouths-35.7));
+float drain=saturate(1.-length(lip)/35.)*runnel;
+float slide = sin(p.y*.265-Tm*5.+fold*1.7+.23*sin(p.x*.37));
+film+=fineFade*runnel*float2(.011*slide+.006*rip,.006*curl+.003*fold);
+film+=fineFade*drain*float2(.031,.021)*sin(length(lip)*.74+Tm*10.1+fold);
+float2 slope = (film+.08*splash)*wet*(1.-.36*paved-.21*paint);
+// Geometry UV convention from city.mjs: U along +Y and V along -X.
+float baseGain = lerp(.81,.044,wet);
+float rough = lerp(.32+.42*grain,.105,wet);
+float gain = lerp(.86,.46,wet);
+if(paved>.5){
+    rough = lerp(.41+.37*grain,.24,wet);
+    gain = lerp(.90,.66,wet);
+}
+if(paint>.5){
+    // Chalk islands and worn edges survive even under the thin water film.
+    float chalk = .31*cos(p.x*.28)+.36*sin(p.y*.42+fold)+1.84*(grain-.54);
+    float wipe = .23+.58*smoothstep(-.83,.69,chalk+.34*(hollow-.5));
+    float streak = smoothstep(-.45,.71,sin(p.x*1.37+drift)+.43*fold);
+    float wear = scuff*(.77+.23*lerp(.5,streak,fineFade));
+    gain = wipe*(.77-.31*wear);
+    rough = lerp(.189+.197*grain,.205,wet)+.029*wear;
+    baseGain = lerp(.69,.18,wet);
+}
+rough += .022*scuff+.014*stream*wet*(.65+.35*curl);
+// Utility cuts and seams at different ages. The tar ridges are rough,
+ // have a raised shoulder and are interrupted by the concrete kerb.
+float2 work=float2(p.x+795.,p.y-276.);
+work.y+=.17*work.x;
+float2 bound=abs(work)-float2(111.,86.);
+float crackle=1.14*fold+ .61*drift+.28*sin(p.y*1.23+p.x*.46)+2.12*(grain-.54);
+float repair=max(bound.x,bound.y)+crackle;
+float tie=(1.-smoothstep(0.4,2.8,abs(repair)));
+float tar=(1.-smoothstep(-1.5,1.5,repair));
+float lateral=p.y-.32*(p.x+566.)+8.7*sin(.049*p.x)+4.8*fold+crackle;
+float break1=abs(lateral+95.+33.*drift);
+float break2=abs(lateral+95.+33.*drift-.91*(p.x+625.)-3.7*fold);
+float split=min(break1,max(break2,max(p.x+624.,-778.-p.x)));
+float fissure=(1.-smoothstep(.19,1.22,split))*(1.-smoothstep(141.,238.,abs(p.x+602.)));
+float bitumen = (1.-paved)*(1.-paint)*(1.-runnel);
+float close = 1.-smoothstep(.4,2.6,pixelCm);
+float grooves = bitumen*(tie+.85*fissure)*close;
+gain*=1.-.29*tar*bitumen-.65*grooves-.32*rim;
+rough=lerp(rough,.255+.223*grain,.32*bitumen*tar);
+rough=lerp(rough,.13,grooves);
+slope.x+=.073*grooves*sign(repair);
+slope.y+=.033*grooves*fold;
+rough=lerp(rough,.072+.021*grain,runnel);
+gain*=1.-(.13+.35*paint)*runnel;
+baseGain=lerp(baseGain,.022,runnel);
+float2 nearWake = float2(.006*rip+.002*fold,.003*slide+.004*curl);
+slope += runnel*(nearWake + .07*splash);
+// A cold seam between two asphalt batches. Aggregate shows at the joint.
+float patched=p.y+.212*p.x-57.+3.9*sin(p.x*.051)+1.75*drift+13.*(grain-.58);
+float fill=smoothstep(-2.,1.,patched)*(1.-smoothstep(129.,133.,patched+7.*fold));
+float scar=(1.-smoothstep(.3,1.7,min(abs(patched),abs(patched-131.+7.*fold))))*close;
+float chip=smoothstep(.36,.67,grain+.095*fold+.08*hollow);
+gain*=1.+bitumen*(.106*fill-.58*scar+.133*chip-.22*scuff);
+rough=lerp(rough,.252+.214*grain,bitumen*scar);
+float dust=abs(p.x+312.)+.68*fold+5.*drift;
+gain*=.78+.22*smoothstep(1.,32.,dust);
+gain*=1.-paved*.20*(1.-smoothstep(-56.,.0,p.x));
+return float4(B.xy*baseGain+float2(slope.y,-slope.x),saturate(rough),gain);

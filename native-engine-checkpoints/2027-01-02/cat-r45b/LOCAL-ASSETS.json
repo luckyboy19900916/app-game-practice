@@ -1,0 +1,82 @@
+[
+  {
+    "file": "assets/mikan-eyes/metadata.json",
+    "bytes": 1198,
+    "sha256": "5ab1ba4f8953e18e05cba728ac167c2898d7ca437962f97d1f56283987b82c00"
+  },
+  {
+    "file": "assets/mikan-eyes/mikan-eye-patch.bin",
+    "bytes": 6836520,
+    "sha256": "9c708b244747beff5316deccdf348f091b661dbacef94f63abbed23ed1adfe7f"
+  },
+  {
+    "file": "assets/player-nest/asset-interface.json",
+    "bytes": 6631,
+    "sha256": "1f4099d0d3a49ff27cb71439fced04d4eb9c188995d138be8a158bb07eaacaa3"
+  },
+  {
+    "file": "assets/player-nest/field-contact.json",
+    "bytes": 16083,
+    "sha256": "dd172b9489f0676b37d5225180d2c06cf6b06e6c4b57f82e49db16a5e880a751"
+  },
+  {
+    "file": "assets/player-nest/field-precise.json",
+    "bytes": 16030,
+    "sha256": "35f608783af9cb7182de2bca5d9678fb3ac164ef2d9ff4d89fedc544e974f878"
+  },
+  {
+    "file": "assets/player-nest/field.json",
+    "bytes": 15737,
+    "sha256": "7008ba40ef600a56ae2e7c6d793e5d960e84467c04569d18dcf835f7e497d8be"
+  },
+  {
+    "file": "assets/player-nest/left-contact.bin",
+    "bytes": 3433120,
+    "sha256": "2f8b8d0e64a3c2c8e35ff26f43045d38d7c9c332e91b3902559a5b88ec52ac4b"
+  },
+  {
+    "file": "assets/player-nest/left-precise.bin",
+    "bytes": 1932420,
+    "sha256": "83cf152ac440ab61da0ccde12eb5de756614a945c0b606e808339dab69697a42"
+  },
+  {
+    "file": "assets/player-nest/left.bin",
+    "bytes": 1932420,
+    "sha256": "0eea543836562e6991a00f9b42ac93739add738232e6e35592b728b90c60ad33"
+  },
+  {
+    "file": "assets/player-nest/Mikan_SideRest.glb",
+    "bytes": 6845644,
+    "sha256": "ccc0240a7c015c5b9cac4c1f6f88157a108d846ae1befea85770550900fc80c4"
+  },
+  {
+    "file": "assets/player-nest/pick.bin",
+    "bytes": 5268612,
+    "sha256": "e2ae20bf52c1d91c6e2d31800fe42db702cb2e11d27cc7392ce30678e4d121fe"
+  },
+  {
+    "file": "assets/player-nest/right-contact.bin",
+    "bytes": 3554292,
+    "sha256": "fecbb0a388c9a6396a798a303ba8058760aba2a5e71885bc794c902d802f33bd"
+  },
+  {
+    "file": "assets/player-nest/right-precise.bin",
+    "bytes": 2000704,
+    "sha256": "b671b792aa1ba613418df11f3cecece5ae0ad54aa08e9bb5e64c18b65e824439"
+  },
+  {
+    "file": "assets/player-nest/right.bin",
+    "bytes": 2000704,
+    "sha256": "1b7b86ce9bb00aa885366dee6af573f2031ee97fa0bb3510559e363a5e8b0714"
+  },
+  {
+    "file": "assets/player-nest/skin-proof.bin",
+    "bytes": 2020114,
+    "sha256": "4acaf1310adde28a0a2cbc62d775270e6d503716428d89de62d8414e16fe745a"
+  },
+  {
+    "file": "assets/player-nest/skin-proof.json",
+    "bytes": 1299,
+    "sha256": "a953dc94f7e8a107c0e4fa46113babc83b846f5909447d2aef4ccb36f00d3884"
+  }
+]

@@ -1,0 +1,1347 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一瞥词笺 · 隔页再会</title><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- 本机原MIT与完整字节在下方保留。 -->
+<style>*{box-sizing:border-box}
+:root{color-scheme:light;--night:#292432;--night2:#403448;--cream:#f3e8d4;--paper:#fff8e9;--ink:#2b2928;--muted:#655d58;--wine:#8f594d;--moss:#456957;--line:#dfd0b7}
+body{margin:0;background:#eae0d3;color:var(--ink);font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+header{max-width:950px;margin:0 auto;padding:17px 22px 12px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;gap:10px;align-items:center}.mark{width:32px;height:36px;position:relative;background:#f8ecce;border:1px solid #bca586;border-radius:3px 3px 7px 3px;transform:rotate(-5deg);box-shadow:2px 3px 0 #b9a98e}
+.mark:after{content:"";position:absolute;width:13px;height:1px;background:#a16c53;left:8px;top:15px;box-shadow:0 5px 0 #be9874,0 10px 0 #be9874}
+h1,h2,h3,p{margin:0}h1{font:650 23px/1.25 Georgia,"Songti SC",serif}.sub{font-size:12px;color:#675d55}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+button,input{font:inherit}button{border:1px solid #d0ba9e;background:#f9efe0;color:#554638;border-radius:9px;padding:9px 14px;cursor:pointer;font-weight:600}
+button[aria-pressed=true]{background:#394a44;color:#fff7df;border-color:#394a44}
+button:disabled{opacity:.46;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #a97144;outline-offset:3px}
+.primary{background:#465f52;border-color:#465f52;color:#fff5dc;font-weight:650}
+.quiet{background:transparent;border-color:#d9c8ae}
+main{max-width:800px;margin:0 auto;padding:0 18px 22px}
+.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 9px;color:#5f5550;font-size:13px}
+.legend button{font-size:12px;padding:6px 10px}
+.desk{background:linear-gradient(165deg,var(--night2),var(--night));border-radius:16px;padding:23px 22px 25px;box-shadow:0 9px 23px #54433236;min-height:460px;position:relative}
+.desk:before{content:"";position:absolute;inset:13px;border:1px dashed #efd6ab26;border-radius:12px;pointer-events:none}
+.progress{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;position:relative}
+.progress .tab{height:8px;width:26px;border-radius:3px;background:#c8ab8255;border:1px solid #d4b58a72}
+.progress .tab[data-done=true]{background:#b8c7a2;border-color:#d7d8ae}
+.progress .tab[data-active=true]{outline:2px solid #f3d29b;outline-offset:2px}
+.card{position:relative;max-width:525px;margin:auto;background:var(--paper);color:var(--ink);border:1px solid #d8c8a7;border-radius:5px 5px 14px 5px;padding:29px 31px 25px;box-shadow:3px 5px 0 #bfa57e65,0 9px 28px #17111b45}
+.card:after{content:"";position:absolute;right:12px;top:13px;width:16px;height:11px;border-top:1px solid #b98d5d;border-bottom:1px solid #d0ad83;opacity:.65}
+.tag{font-size:12px;color:#8b6952;letter-spacing:.1em;text-align:center;font-weight:650}
+.hanzi{font:650 clamp(46px,8vw,68px)/1.22 "KaiTi","STKaiti","Songti SC","Microsoft YaHei",serif;text-align:center;margin:17px 0 17px;letter-spacing:.12em;text-indent:.12em}
+.prompt{text-align:center;color:#554d43;font-size:16px;margin-bottom:20px}
+.answer-label{display:block;font-size:12px;color:#745d46;margin:0 0 6px;font-weight:650}
+.answer{width:100%;font-size:18px;line-height:1.4;padding:11px 13px;background:#fbf1dc;color:#2f3028;border:1px solid #c8b18f;border-radius:8px}
+.answer::placeholder{color:#9c8b73}
+.actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.note{font-size:12px;color:#806b58;min-height:18px;margin-top:8px}
+.feedback-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.feedback-word{font:650 36px/1.2 "KaiTi","STKaiti","Microsoft YaHei",serif;letter-spacing:.08em}
+.feedback-tone{font-size:14px;color:var(--wine);font-weight:650}.feedback-tone.ok{color:var(--moss)}
+.feedback-answer{margin:16px 0 12px;border-left:3px solid #ad9a75;padding:0 0 0 12px}
+.feedback-answer .pinyin{font-size:15px;color:#6b5a45}.feedback-answer .english{font:650 24px/1.3 Georgia,serif;color:#3e4c3d;margin:2px 0}
+.example{padding:10px 12px;background:#eee3c9;border-radius:9px;color:#50473a;margin:13px 0}
+.example strong{font-size:17px}.example p{font-size:13px;color:#6d6251;margin-top:3px}
+.own{font-size:13px;color:#735f4c;overflow-wrap:anywhere}.feedback-next{font-size:14px;color:#625748;margin-top:8px}
+.summary h2{font:650 24px/1.4 Georgia,"Songti SC",serif;text-align:center;margin-bottom:6px}
+.summary-copy{text-align:center;color:#6b5c4a;font-size:14px;margin:2px 0 12px}
+.summary-lines{display:grid;gap:5px;padding:10px 13px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:10px 0 12px}
+.summary-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:13px}
+.summary-line strong{font-size:15px;color:#465f52}
+.slips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.slip{background:#f7ecd2;border:1px solid #ddcba9;padding:7px;border-radius:4px;min-width:0}
+.slip b{display:block;font-size:17px;font-family:"KaiTi","STKaiti","Microsoft YaHei",serif}.slip span{display:block;color:#685f4f;font-size:11px;margin-top:3px;overflow-wrap:anywhere}
+.slip[data-state=ok]{border-color:#9bad8f}.slip[data-state=pending]{border-color:#c6a77f}
+.footer{color:#6d5f52;text-align:center;font-size:12px;margin:10px 0 0}
+.legacy-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.legacy-play{width:100%;margin:auto;max-width:min(100%,calc((100dvh - 111px)*var(--ratio,.56)));border-radius:14px;overflow:hidden;background:#f2ede6;border:1px solid #b9aa96;box-shadow:0 7px 24px #493e3726}
+.legacy-play:focus-within{box-shadow:0 0 0 3px #ba8554}
+canvas{display:block;width:100%;user-select:none;touch-action:none;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+#live,.sr{position:absolute;width:1px;height:1px;clip-path:inset(100%);overflow:hidden}
+[hidden]{display:none!important}
+@media(max-width:540px){header{padding:12px 12px 8px;gap:9px}h1{font-size:20px}.brand .mark{width:25px;height:30px}.tabs button{font-size:12px;padding:7px 9px}main{padding:0 9px 14px}.desk{padding:17px 12px 20px;min-height:390px}.card{padding:25px 20px 21px}.hanzi{margin:11px 0 14px}.actions{gap:7px}.feedback-word{font-size:30px}.slips{gap:5px}.slip{padding:6px}.legend{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.mark{transform:none}}.bookmark-line{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.bookmark-line button{font-size:12px;padding:5px 9px;background:transparent;color:#6a5846;border-color:#cab99f}
+.bookmark-note{font-size:12px;color:#675847;text-align:center;margin-top:5px;line-height:1.45}
+.paper-turn{color:#72563f;background:transparent;border-color:transparent;padding-inline:6px;text-decoration:underline;text-underline-offset:4px}.paper-turn:hover{background:#f3e9d1}
+.peek .hanzi{margin-bottom:12px}.peek-answer{text-align:center;border-top:1px solid #e2d1ae;border-bottom:1px solid #e2d1ae;padding:12px 0 14px}
+.peek-answer .pinyin{font-size:15px;color:#8a693d}.peek-answer .english{font:650 25px/1.35 Georgia,serif;color:#465f52;margin-top:3px}
+.paper-nav{display:flex;justify-content:space-between;gap:8px;margin:17px 0 6px}.paper-nav button{font-size:13px}.peek .actions{margin-top:9px}
+</style><!--MIT License
+
+Copyright (c) 2026 Interesting Demos Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+Third-party vendored notices:
+- demos/saltmarsh-papercraft/vendor/three.module.js: Three.js r160 (MIT License),
+  full license preserved in demos/saltmarsh-papercraft/vendor/LICENSE.
+- All other source code, raster artwork, synthetic .splat geometry, and procedural
+  Web Audio soundscapes in this repository are 100% original MIT-licensed works.
+--></head>
+<body class="solo">
+<header><div class="brand"><div class="mark" aria-hidden="true"></div><div><h1>一瞥词笺 · 隔页再会</h1><p class="sub">一张词笺两面。想回忆时遮住，不想写时就翻看。</p></div></div>
+<nav class="tabs" aria-label="选择练习方式"><button id="recallTab" type="button" aria-pressed="true">词笺 · 回想与翻看</button><button id="legacyTab" type="button" aria-pressed="false">原快看 · 翻卡自评</button></nav></header>
+<main>
+<section id="recallView" aria-label="主动回想">
+<div class="legend"><span id="roundText">首轮已尝试 0 / 6</span><button type="button" id="summaryButton" class="quiet">看本轮记录</button></div>
+<div class="desk"><div id="progress" class="progress" aria-hidden="true"></div><div id="card" class="card"></div></div>
+<p class="footer">只记录本应用本轮的释义呈现和作答，不判定长期掌握。</p><div class="bookmark-line"><button type="button" id="saveBookmark">夹书签</button><button type="button" id="loadBookmark">继续上次</button></div><p class="bookmark-note" id="bookmarkNote" aria-live="polite">书签主动保存同地址六词进度与查阅顺序，不存输入原文；旧版书签不混用。</p>
+</section>
+<section id="legacyView" hidden aria-label="本机原快看">
+<div class="legacy-bar"><p class="sub" id="legacyStatus">原快看 · 同址独立记录（浏览器允许），模拟锁屏</p><div class="tabs"><button type="button" id="legacyReplay">看原演示</button><button type="button" id="legacyReset">原快看重来</button></div></div>
+<div class="legacy-play"><canvas id="legacyCanvas" tabindex="0" role="application" aria-describedby="legacyKeys"></canvas><span id="live" role="status"></span></div>
+<p id="legacyKeys" class="footer">左右换词 · Enter/空格翻卡 · B收藏 · 1/2/3自评 · Z撤销</p>
+</section>
+</main>
+<span id="sr" class="sr" role="status" aria-live="polite"></span>
+<script>// Canvas coordinates are logical pixels. The same draw functions run in the browser and the local renderer.
+const clamp = (n, a, b) => Math.max(a, Math.min(n, b));
+const mix = (a, b, t) => a + (b - a) * t;
+const tau = 2 * Math.PI;
+const uiFont = '"Avenir Next", "PingFang SC", "Heiti SC", "Microsoft YaHei", sans-serif';
+const printFont = 'Georgia, "Songti SC", "STSong", serif';
+function box(c, x, y, w, h, r, fill, edge, line = 1) {
+  c.beginPath();
+  c.roundRect(x, y, w, h, r);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (edge) { c.strokeStyle = edge; c.lineWidth = line; c.stroke(); }
+}
+function oval(c, x, y, rx, ry, fill, edge, line = 1) {
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, 0, 0, tau);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (edge) { c.strokeStyle = edge; c.lineWidth = line; c.stroke(); }
+}
+function path(c, points, stroke, width = 1, fill) {
+  c.beginPath();
+  c.moveTo(points[0], points[1]);
+  for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i+1]);
+  if (fill) { c.closePath(); c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = width; c.stroke(); }
+}
+function label(c, value, x, y, size, color, weight = 500, align = 'left', family = uiFont) {
+  c.fillStyle = color;
+  c.font = weight + ' ' + size + 'px ' + family;
+  c.textAlign = align;
+  c.textBaseline = 'middle';
+  c.fillText(value, x, y);
+}
+function ramp(c, y, h, stops) {
+  const g = c.createLinearGradient(0, y, 0, y + h);
+  stops.forEach((col, i) => g.addColorStop(i / (stops.length - 1), col));
+  return g;
+}
+function sceneWidth(wrap){
+  if(!document.body.matches('.solo,.dedicated')){
+    // A height-limited canvas on a desktop still uses landscape controls.
+    return window.innerWidth>965&&wrap.closest('.adaptive')?Math.max(660,wrap.clientWidth):wrap.clientWidth;
+  }
+  // A wide canvas still fits a short phone in landscape.
+  return window.innerWidth>window.innerHeight&&window.innerHeight<500?Math.max(660,window.innerWidth):window.innerWidth;
+}
+function mount(canvas, scene) {
+  const c = canvas.getContext('2d');
+  const live = document.getElementById('live');
+  let frame, prev, message = '', moved = false;
+  function paint() {
+    moved = false;
+    c.setTransform(canvas.width / scene.w, 0, 0, canvas.height / scene.h, 0, 0);
+    c.lineJoin = c.lineCap = 'round';
+    scene.draw(c);
+    const next = scene.describe();
+    if (next !== message) { live.textContent = message = next; }
+  }
+  const detach=scene.attach?.(canvas,paint);
+  function resize() {
+    const wrap = canvas.parentElement;
+    scene.resize?.(sceneWidth(wrap));
+    wrap.style.setProperty('--ratio',scene.w / scene.h);
+    const width=wrap.clientWidth;
+    if(!width)return;
+    canvas.style.aspectRatio = scene.w + ' / ' + scene.h;
+    const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(width * dpr * scene.h / scene.w);
+    paint();
+  }
+  const watcher = new ResizeObserver(resize);
+  watcher.observe(canvas.parentElement);
+  resize();
+  const point = e => {
+    const r = canvas.getBoundingClientRect();
+    return {id:e.pointerId, shift:e.shiftKey, x:(e.clientX - r.left) * scene.w / r.width, y:(e.clientY - r.top) * scene.h / r.height};
+  };
+  const events = new AbortController();
+  const listen = (el, type, fn) => el.addEventListener(type, fn, {signal:events.signal});
+  listen(canvas, 'pointerdown', e => {
+    canvas.focus({preventScroll:true});
+    canvas.setPointerCapture(e.pointerId);
+    scene.down(point(e));
+    paint();
+  });
+  // Touch can synthesize a mousedown after pointerup has focused a text field.
+  // Keep the focus chosen by the scene so the first character reaches that field.
+  listen(canvas, 'mousedown', e => {
+    if (document.activeElement?.tagName === 'INPUT') e.preventDefault();
+  });
+  // Deliver every sample, but draw the latest pose once per display frame.
+  listen(canvas, 'pointermove', e => {
+    if (canvas.hasPointerCapture(e.pointerId)) { scene.move(point(e)); moved = true; }
+    else if (scene.hover && e.pointerType==='mouse') {scene.hover(point(e));moved=true;}
+  });
+  if (scene.hover) listen(canvas,'pointerleave',()=>{scene.hover(null);paint();});
+  for (const type of ['pointerup', 'pointercancel']) listen(canvas, type, e => {
+    scene.up(point(e), type === 'pointercancel');
+    paint();
+  });
+  listen(canvas, 'keydown', e => {
+    if (scene.key(e.key, e.repeat, e)) { e.preventDefault(); paint(); }
+  });
+  listen(canvas, 'keyup', e => scene.release?.(e.key));
+  const freeze = () => { prev = undefined; scene.blur(); paint(); };
+  listen(window, 'resize', resize);
+  listen(window, 'blur', freeze);
+  listen(document, 'visibilitychange', () => { if (document.hidden) freeze(); });
+  function loop(t) {
+    const dt = prev === undefined ? 0 : Math.min(.08, (t - prev) / 1000);
+    prev = t;
+    if (!document.hidden && (scene.tick(dt) || moved)) paint();
+    frame = requestAnimationFrame(loop);
+  }
+  frame = requestAnimationFrame(loop);
+  return () => { detach?.(); events.abort(); watcher.disconnect(); cancelAnimationFrame(frame); };
+}
+</script><script>// A simulated lock screen and a real, local review queue. The two lock-screen
+// renderings, the flip card and the undo history all point at the same word ID.
+function glance(store,reduced=false){
+  const words=[
+    ['晨光','chénguāng','morning light','晨光照进来。','Chénguāng zhào jìnlái.','Morning light shines in.'],
+    ['月亮','yuèliang','moon','月亮出来了。','Yuèliang chūlái le.','The moon is out.'],
+    ['散步','sànbù','to take a walk','我们去散步吧。','Wǒmen qù sànbù ba.','Let’s take a walk.'],
+    ['晚风','wǎnfēng','evening breeze','晚风很轻。','Wǎnfēng hěn qīng.','The evening breeze is soft.'],
+    ['书店','shūdiàn','bookstore','我在书店。','Wǒ zài shūdiàn.','I’m at the bookstore.'],
+    ['小雨','xiǎoyǔ','light rain','外面下着小雨。','Wàimiàn xiàzhe xiǎoyǔ.','It’s drizzling outside.']
+  ];
+  const all=words.map((_,i)=>i),storage='studies:glance:v1';
+  // 0, 1 and 3 are the stored faces. The gloss and example now share
+  // one tap, including when restoring an older gloss-only (2) session.
+  const levels={0:'点一下看拼音',1:'再点一下看释义',3:'按熟悉程度分拣'};
+  const grades=['再练','有印象','记住了'];
+  const s={page:'lock',id:0,queue:[...all],steps:all.map(()=>0),stars:[],history:[],
+    get step(){return s.steps[s.id]||0;},get word(){return words[s.id]?.[0]||'';},
+    note:'',time:'9:41',date:'12 月 19 日  星期六',local:false};
+  let w,h,small,x,top,pw,ph,cw,ch,cardY,plateW,plateY,miniY,rateY,bottom,foot;
+  let press,animation,ring,age=reduced?1:0,notice=0,blocked=-1,starNote=false,slide=0,clock=0,live=false,gradeGuard=0;
+  const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u);};
+  const out=u=>1-(1-clamp(u,0,1))**3;
+  const current=()=>({page:s.page,id:s.id,step:s.step,star:s.stars.includes(s.id),left:s.queue.length});
+  const position=()=>s.queue.indexOf(s.id);
+  const neighbor=direction=>s.queue[(position()+direction+s.queue.length)%s.queue.length];
+
+  function resize(width){
+    const narrow=width<660;
+    if(small===narrow)return;
+    small=narrow;press=null;slide=0;ring=null;
+    w=small?390:480;h=small?764:852;x=w/2;
+    top=small?114:209;pw=small?276:260;ph=small?578:550;
+    bottom=top+ph;foot=bottom+(small?40:44);
+    cw=pw-36;cardY=top+46;ch=ph-(small?138:131);
+    plateW=small?358:418;plateY=top+ph*.645;miniY=top+ph*.316;
+    rateY=bottom-(small?58:56);
+  }
+  function notify(message,button=-1){
+    s.note=message;notice=message?2.1:0;blocked=button;starNote=false;
+  }
+  function persist(){
+    if(!s.local)return;
+    const {page,id,queue,steps,stars,history}=s;
+    try{store.setItem(storage,JSON.stringify({page,id,queue,steps,stars,history}));}
+    catch{s.local=false;notify('保存失败，进度暂留本页');}
+  }
+  // Reject inconsistent records once, at the storage boundary. Never overwrite
+  // an unreadable saved session with the empty practice deck.
+  if(store){
+    try{
+      const data=store.getItem(storage);
+      if(data!=null){
+        const saved=JSON.parse(data);
+        const ids=list=>Array.isArray(list)&&list.every(n=>all.includes(n))&&new Set(list).size===list.length;
+        const {page,id,queue,steps,stars,history}=saved;
+        if(!ids(queue)||!ids(stars)||!Array.isArray(steps)||steps.length!==all.length||
+          !steps.every(i=>[0,1,2,3].includes(i))||
+          !(page==='done'?id===-1&&!queue.length:['lock','study'].includes(page)&&queue.includes(id))||
+          !Array.isArray(history)||history.length>24||!history.every(entry=>ids(entry.queue)&&
+            entry.queue.includes(entry.id)&&[0,1,2].includes(entry.grade)))throw Error();
+        Object.assign(s,{page,id,queue,steps:steps.map(i=>i===2?3:i),stars,history});
+        age=1;
+      }
+      s.local=true;
+    }catch{notify('未能读取进度，本次暂存');}
+  }
+  function updateClock(){
+    const d=new Date(),date=(d.getMonth()+1)+' 月 '+d.getDate()+' 日  星期'+'日一二三四五六'[d.getDay()];
+    const time=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+    if(date===s.date&&time===s.time)return false;
+    s.date=date;s.time=time;
+    return s.page==='lock';
+  }
+  function attach(canvas,paint){
+    if(store===null)return;
+    live=true;updateClock();
+    const doc=canvas.ownerDocument;
+    // A real visibility change refreshes only the clock. Reading progress
+    // stays where the learner left it, even on an already-open card.
+    const resume=()=>{if(!doc.hidden&&updateClock())paint();};
+    doc.addEventListener('visibilitychange',resume);
+    return ()=>{live=false;doc.removeEventListener('visibilitychange',resume);};
+  }
+  function animate(kind,duration,dir=1){
+    animation=reduced?null:{kind,from:current(),duration,dir,t:0,start:slide};
+  }
+  function command(name){
+    const hadHint=blocked>=0;
+    notify('');
+    const lock=s.page==='lock',study=s.page==='study';
+    if(name==='prev'||name==='next'){
+      if(!lock)return false;
+      if(s.queue.length===1){notify('本轮只剩这一个词');return true;}
+      const dir=name==='prev'?-1:1;
+      animate('cycle',slide ? .18 : .23,dir);
+      s.id=neighbor(dir);
+    }else if(name==='open'&&lock){
+      animate('open',.60);
+      s.page='study';age=1;
+    }else if(name==='back'&&study){
+      animate('back',.32);
+      s.page='lock';age=1;if(live)updateClock();
+    }else if((name==='reveal'||name==='hide')&&study){
+      if(name==='hide'&&!s.step)return command('back');
+      if(name==='reveal'&&s.step===3){notify('请选择下方的熟悉程度');return true;}
+      animate('reveal',.23);
+      if(animation)animation.suppress=hadHint;
+      s.steps[s.id]=name==='reveal'?(s.step?3:1):(s.step===3?1:0);
+    }else if(name==='star'&&study){
+      const index=s.stars.indexOf(s.id);
+      if(index===-1)s.stars.push(s.id);
+      else s.stars.splice(index,1);
+      notify(index===-1?'已收藏「'+s.word+'」':'已取消收藏');
+      starNote=true;
+    }else if(name.startsWith('grade')&&study){
+      const grade=Number(name.slice(-1));
+      if(s.step!==3){ring=null;notify(s.step?'请先查看释义':'请先查看拼音',grade);return true;}
+      // Returning to a previously revealed word must not let a second tap
+      // on the same rating button mark it as learned by accident.
+      if(gradeGuard>0){notify('已切换到「'+s.word+'」');return true;}
+      animate('rate',.3);
+      s.history.push({queue:[...s.queue],id:s.id,grade});
+      if(s.history.length>24)s.history.shift();
+      s.queue.splice(position(),1);
+      if(grade<2)s.queue.splice(grade===0?1:3,0,s.id);
+      s.steps[s.id]=0;
+      s.id=s.queue[0]??-1;
+      if(s.id===-1)s.page='done';
+      gradeGuard=s.step===3 ? .32 : 0;
+    }else if(name==='undo'){
+      const prior=s.history.pop();
+      if(!prior){notify('还没有可以撤销的评价');return true;}
+      animate(lock?'open':'rate',lock ? .38 : .3,-1);
+      gradeGuard=0;
+      s.queue=prior.queue;s.id=prior.id;s.page='study';s.steps[s.id]=3;
+      notify('已恢复「'+s.word+'」');
+    }else if(name==='restart'&&s.page==='done'){
+      animate('back',.32);
+      s.queue=[...all];s.steps.fill(0);s.id=0;s.history=[];s.page='lock';age=1;
+      if(live)updateClock();
+    }else return false;
+    persist();
+    return true;
+  }
+  function hit({x:px,y:py}){
+    const dx=px-x,a=Math.abs(dx);
+    if(s.page!=='lock'&&s.history.length&&Math.abs(py-foot)<26&&dx>=0&&dx<=96)return 'undo';
+    if(s.page==='lock'){
+      if(a<=plateW/2&&Math.abs(py-plateY)<=66)return 'open';
+      if(a>pw/2||py<top||py>bottom)return '';
+      if(Math.abs(py-(bottom-54))<29&&a>pw/2-70)return dx<0?'prev':'next';
+      return Math.abs(py-miniY)<53?'open':'swipe';
+    }
+    if(a>pw/2-4)return '';
+    if(s.page==='done')return Math.abs(py-(cardY+ch-40))<32?'restart':'';
+    if(Math.abs(py-rateY)<=27)return 'grade'+clamp(Math.floor(dx/(cw/3)+1.5),0,2);
+    if(py<cardY-6||py>cardY+ch+2)return '';
+    if(py<cardY+54&&a>cw/2-68)return dx<0?'star':'back';
+    return 'reveal';
+  }
+  function down(p){
+    if(press)return false;
+    const name=hit(p);
+    if(!name)return false;
+    press={...p,name,dx:0,dy:0};
+    return true;
+  }
+  function move(p){
+    if(!press||p.id!==press.id)return false;
+    press.dx=p.x-press.x;press.dy=p.y-press.y;
+    if(s.page==='lock'&&['open','swipe'].includes(press.name)&&Math.abs(press.dx)>Math.abs(press.dy)){
+      slide=clamp(press.dx/(plateW*.55),-.95,.95);
+    }else slide=0;
+    return true;
+  }
+  function up(p,cancelled=false){
+    if(!press||p.id!==press.id)return false;
+    if(p.x!=null)move(p);
+    const {name,dx,dy}=press;
+    press=null;
+    if(slide&&(cancelled||Math.abs(slide)<=.24)&&Math.abs(dx)>=15&&s.queue.length>1){
+      animate('settle',.17);
+    }else if(!cancelled&&p.x!=null){
+      if(Math.abs(slide)>.24)command(slide>0?'prev':'next');
+      else if(Math.hypot(dx,dy)<15&&hit(p)===name&&name!=='swipe'){
+        if(!reduced){
+          const open=name==='open';
+          ring={x:open?x-24:p.x,y:open?miniY:p.y,t:0};
+        }
+        command(name);
+      }
+    }
+    slide=0;
+    return true;
+  }
+  function blur(){
+    press=animation=ring=null;slide=0;age=1;
+  }
+  function key(k,repeat=false,e){
+    if(e?.metaKey||e?.ctrlKey||e?.altKey)return false;
+    const lock=s.page==='lock',study=s.page==='study';
+    let name;
+    if(k===' '||k==='Enter')name=lock?'open':study?'reveal':'restart';
+    else if(k==='ArrowRight')name=lock?'next':'reveal';
+    else if(k==='ArrowLeft'||k==='Backspace')name=lock?'prev':'hide';
+    else if(k==='Escape')name='back';
+    else if(k.toLowerCase()==='z')name='undo';
+    else if(k.toLowerCase()==='b')name='star';
+    else if(['1','2','3'].includes(k))name='grade'+(Number(k)-1);
+    else return false;
+    if(repeat)return true;
+    press=null;slide=0;ring=null;
+    return command(name);
+  }
+  function tick(dt){
+    gradeGuard=Math.max(0,gradeGuard-dt);
+    let paint=false;
+    if(live&&(clock+=dt)>1){clock=0;paint=updateClock();}
+    if(age<1){age=Math.min(age+dt,1);paint=true;}
+    if(animation){animation.t+=dt;if(animation.t>=animation.duration)animation=null;paint=true;}
+    if(ring){ring.t+=dt;if(ring.t>.39)ring=null;paint=true;}
+    if(notice>0){notice-=dt;if(notice<=0)notify('');paint=true;}
+    return paint;
+  }
+  function describe(){
+    const hint=s.page==='lock'?'浏览器锁屏预览，不改变系统锁屏。'+s.time+'。'+words[s.id].slice(0,3).join('，')+'。左右换词，点开练习':
+      s.page==='done'?'本轮已完成，收藏 '+s.stars.length+' 词。可再练一轮':
+      words[s.id].slice(0,Math.min(3,s.step+1)).join('，')+'。'+(s.step===3?words[s.id].slice(3).join(' ')+' ':'')+levels[s.step]+(s.stars.includes(s.id)?'。已收藏':'');
+    return [hint,'本轮剩 '+s.queue.length+' 词',s.history.length?'Z 撤销上次评价':'',s.note].filter(Boolean).join('。');
+  }
+  const ink='#201a18',muted='#625957',gold='#856011',accent='#ffd544';
+  const face='"Avenir Next","PingFang SC","Microsoft YaHei",sans-serif';
+  const heading='"PingFang SC","Heiti SC","Microsoft YaHei",sans-serif';
+  const heavy='"Arial Rounded MT Bold","Avenir Next","PingFang SC","Microsoft YaHei",sans-serif';
+  function type(c,value,cx,cy,size,color,weight=500,align='center',family=face,thicken=0){
+    c.fillStyle=color;c.font=weight+' '+size+'px '+family;
+    c.textAlign=align;c.textBaseline='middle';
+    // Centre actual ink, including the CJK fallback used for the big word.
+    if(size>=20){
+      const metric=c.measureText(value);
+      cy+=(metric.actualBoundingBoxAscent-metric.actualBoundingBoxDescent)*.5;
+    }
+    c.fillText(value,cx,cy);
+    if(thicken){c.lineWidth=thicken;c.strokeStyle=color;c.strokeText(value,cx,cy);}
+  }
+  function shade(c,amount,dy,color){
+    // Canvas shadows use device pixels even after scaling the enclosing stage.
+    const scale=c.getTransform().a;
+    c.shadowColor=color;c.shadowBlur=amount*scale;c.shadowOffsetY=dy*scale;
+  }
+  function symbol(c,kind,cx,cy,color,scale=1,fill=''){
+    c.save();c.translate(cx,cy);c.scale(scale,scale);
+    c.strokeStyle=color;c.lineWidth=1.65;
+    if(kind==='star'){
+      path(c,[-6,-8,6,-8,6,9,0,5,-6,9,-6,-8],color,1.65,fill);
+    }else if(kind==='undo'){
+      path(c,[-3,-7,-8,-2,-3,3],color,1.8);
+      c.beginPath();c.moveTo(-8,-2);c.lineTo(2,-2);c.bezierCurveTo(10,-2,10,8,2,8);c.lineTo(-2,8);c.stroke();
+    }else{
+      const d=kind==='prev'?-1:1;
+      path(c,[-d*2.7,-6,d*3.3,0,-d*2.7,6],color,2);
+    }
+    c.restore();
+  }
+  function background(c){
+    c.fillStyle='#fffbf2';c.fillRect(0,0,w,h);
+    for(const [cx,cy,r,start,mid] of [[w*.14,h*.08,w*.78,'#ffe491','#fff0c4'],[w*.91,h*.91,w*.85,'#ffeaa7','#fff2c9']]){
+      const g=c.createRadialGradient(cx,cy,1,cx,cy,r);
+      g.addColorStop(0,start);g.addColorStop(.51,mid);g.addColorStop(1,'#fffaef00');
+      c.fillStyle=g;c.fillRect(0,0,w,h);
+    }
+  }
+  function headline(v){
+    if(v.page==='lock')return v.step?['上次读到这里','点开接着练','接着练']:
+      ['点开锁屏上的生词','试着读一读','锁屏上的生词'];
+    if(v.page==='done')return ['这一轮的词','全记住了','全记住了'];
+    if(!v.step)return ['这个词','你会读吗？','会读'];
+    if(v.step===1)return ['读出声调','想想它的意思','意思'];
+    return ['记住了吗？','选一项，继续','选一项'];
+  }
+  function title(c,v,alpha,offset){
+    if(alpha<=0)return;
+    const [a,b,mark]=headline(v),size=small?29:35;
+    c.save();c.globalAlpha*=alpha;c.font='600 '+size+'px '+heading;
+    for(const [i,text] of [a,b].entries()){
+      const y=(small?34:108)+i*(small?40:46)+offset,j=text.indexOf(mark);
+      const cx=x+(text.endsWith('？')?size*.16:0);
+      if(j>=0){
+        const left=cx-c.measureText(text).width/2+c.measureText(text.slice(0,j)).width-3;
+        const right=left+c.measureText(mark).width+6,base=y+size*.12;
+        path(c,[left,base+1,right-1,base-1,right,base+size*.44,left+1,base+size*.48],null,0,accent);
+      }
+      type(c,text,cx,y,size,ink,600,'center',heading,1.1);
+    }
+    c.restore();
+  }
+  // Keep the whole word under the finger. Only a committed swipe swaps
+  // the text, bookmark and position dot, together at the dimmest frame.
+  function preview(v){
+    const a=animation;
+    if(reduced||s.queue.length===1)return v;
+    if(slide)return {...v,shift:slide};
+    if(a?.kind==='settle')return {...v,shift:a.start*(1-out(a.t/a.duration))};
+    if(a?.kind!=='cycle')return v;
+    const t=a.t/a.duration,leaving=t<.44;
+    const fade=leaving?smooth(t/.44):1-smooth((t-.44)/.56);
+    const shift=a.start?(leaving?mix(a.start,-a.dir,fade):a.dir*.65*fade):0;
+    return {...(leaving?a.from:v),alpha:1-fade*(a.start ? .9 : .76),shift};
+  }
+  function widget(c,v,cy,large){
+    const [term,pinyin,meaning]=words[v.id];
+    const fs=large?(small?56:49):(small?27:23),space=large?13:6;
+    const py=large?18:(small?11:9),en=large?16:(small?10:8);
+    c.save();c.globalAlpha*=v.alpha??1;
+    c.font='600 '+py+'px '+face;
+    const ruby=c.measureText(pinyin).width;
+    c.font='400 '+en+'px '+face;
+    const width=fs*2+space+Math.max(c.measureText(meaning).width,ruby);
+    const left=x-width/2+(v.shift||0)*(large?36:14),tx=left+fs*2+space;
+    type(c,term,left,cy+1,fs,'#fffdff',700,'left',face,large ? .5 : .2);
+    type(c,pinyin,tx,cy-py*.59+(large?3:1),py,'#fffcff',600,'left');
+    type(c,meaning,tx,cy+en*.73+(large?2:1),en,'#e6ddeb',400,'left');
+    c.restore();
+  }
+  function lockScreen(c,v,miniAlpha){
+    const sky=c.createLinearGradient(0,top,0,bottom);
+    for(const [stop,color] of [[0,'#1f233c'],[.38,'#49395e'],[.57,'#82546c'],[.74,'#b66d6e'],[1,'#f4ab6c']])sky.addColorStop(stop,color);
+    c.fillStyle=sky;c.fillRect(x-pw/2,top,pw,ph);
+    type(c,s.date,x,miniY-(small?106:102),small?15:13,'#fffaff',600);
+    type(c,s.time,x,miniY-64,small?66:62,'#fffaff',700,'center',heavy);
+    if(miniAlpha>0){
+      c.save();c.globalAlpha*=miniAlpha;
+      widget(c,v,miniY,false);
+      if(v.star)symbol(c,'star',x+pw/2-25,miniY,accent,.75,accent);
+      c.restore();
+    }
+    for(const d of [-1,1]){
+      const name=d<0?'prev':'next',cx=x+d*(pw/2-41),cy=bottom-54;
+      const active=press?.name===name;
+      oval(c,cx,cy,active?18:20,active?18:20,active?'#ffffffab':'#ffffff41','#fff6e55c',1);
+      symbol(c,name,cx,cy,'#5d352f',active ? .9 : 1);
+    }
+    const n=s.queue.length;
+    for(let i=0;i<n;i++){
+      const on=s.queue[i]===v.id;
+      oval(c,x+(i-(n-1)/2)*13,bottom-54,on?3.5:2.4,on?3.5:2.4,on?'#56312b':'#6a362d55');
+    }
+  }
+  function plate(c,v,alpha){
+    if(alpha<=0)return;
+    const hei=small?124:132,left=x-plateW/2,y=plateY-hei/2;
+    const lift=age<1?Math.max(0,1-Math.abs(age-.71)/.2):0;
+    const scale=1-.12*(1-alpha)+.023*smooth(lift)-(press?.name==='open'&&!slide ? .018 : 0);
+    c.save();c.globalAlpha*=alpha;c.translate(x,plateY);c.scale(scale,scale);c.translate(-x,-plateY);
+    c.save();shade(c,24,13,'#311e2952');
+    box(c,left+2,y+2,plateW-4,hei-4,22,'#433357');c.restore();
+    const seam=c.createLinearGradient(left,y,left+plateW,y+hei);
+    seam.addColorStop(0,'#ffdf55');seam.addColorStop(.43,'#ffd12c');seam.addColorStop(1,'#ffda57');
+    box(c,left+2,y+2,plateW-4,hei-4,22,ramp(c,y,hei,['#3d3155','#49385d','#583f64']),seam,4);
+    box(c,left+4.5,y+4.5,plateW-9,hei-9,20,null,'#ffffff27',1);
+    widget(c,v,plateY,true);
+    c.restore();
+  }
+  function gradeHint(i,n){
+    if(i===2)return '本轮移出';
+    const wait=Math.min(n-1,i?3:1);
+    return wait?'隔 '+wait+' 张':'再来一遍';
+  }
+  function reviewCard(c,v,level,offset){
+    const y=cardY,left=x-cw/2;
+    c.save();c.translate(offset,0);
+    c.save();shade(c,13,5,'#50331a18');
+    box(c,left+8,y+5,cw-16,ch,17,'#efebe4');c.restore();
+    box(c,left+4,y+2.6,cw-8,ch,17,'#faf9f7','#e7e1d9',.6);
+    box(c,left,y,cw,ch,18,'#fff','#f8f6f1',.8);
+    if(v.page==='done'){
+      type(c,'本轮完成',x,y+53,25,ink,800);
+      for(const [i,[term,pinyin]] of words.entries()){
+        const cy=y+102+i*40;
+        type(c,term,left+20,cy,19,ink,650,'left');
+        type(c,pinyin,left+74,cy+1,15,gold,500,'left');
+        if(s.stars.includes(i))symbol(c,'star',x+cw/2-21,cy,'#996715',.78,accent);
+        path(c,[left+20,cy+20,x+cw/2-20,cy+20],'#f4efe6');
+      }
+      box(c,left+13,y+ch-65,cw-26,48,24,press?.name==='restart'?'#f0bc39':accent);
+      type(c,'再练一轮',x,y+ch-40,16,ink,700);
+      c.restore();return;
+    }
+    const [word,pinyin,meaning,example,reading,english]=words[v.id];
+    const py=clamp(level,0,1),gloss=clamp((level-1)/1.45,0,1),sentence=clamp((level-1.44)/1.56,0,1);
+    const cy=y+ch*.486-py*12-43*smooth((level-1)/1.25);
+    const touch=press?.name==='reveal'&&!offset;
+    type(c,word,x,cy,touch?68:71,ink,700,'center',face,.8);
+    // During both advance and rewind a hint vacates its line before an
+    // answer enters. Word movement is continuous across the handover.
+    if(py>.26){
+      c.save();c.globalAlpha*=smooth((py-.26)/.74);
+      type(c,pinyin,x,cy+55+(1-py)*7,small?21:18,gold,500);
+      c.restore();
+    }
+    if(gloss>.26){
+      c.save();c.globalAlpha*=smooth((gloss-.26)/.74);
+      type(c,meaning,x,cy+83+(1-gloss)*6,small?18:16,ink,400);
+      c.restore();
+    }
+    if(sentence<1&&blocked<0){
+      for(let i=0;i<2;i++){
+        if(animation?.suppress&&i===animation.from.step)continue;
+        const amount=1-smooth(Math.abs(level-i)/.24);
+        if(amount<=0)continue;
+        c.save();c.globalAlpha*=amount;
+        type(c,levels[i],x,cy+(i?86:60),small?15:13,muted,500);
+        c.restore();
+      }
+    }
+    if(sentence>.26){
+      c.save();c.globalAlpha*=smooth((sentence-.26)/.74);
+      const ex=left+14,eh=small?109:100,ey=y+ch-eh-19+9*(1-sentence);
+      box(c,ex,ey,cw-28,eh,11,ramp(c,ey,eh,['#fff4cc','#fff7e2']));
+      type(c,'例句',ex+12,ey+15,10.5,gold,650,'left');
+      const fs=small?18:16;
+      const high=ex+12+example.indexOf(word)*fs;
+      box(c,high,ey+(small?43:40),fs*2,6,1,'#ffde66');
+      type(c,example,ex+12,ey+(small?40:37),fs,ink,500,'left');
+      type(c,reading,ex+12,ey+eh-37,small?14:12.5,'#6a5031',400,'left');
+      type(c,english,ex+12,ey+eh-16,small?14:13,ink,400,'left');
+      c.restore();
+    }
+    c.restore();
+  }
+  function studyScreen(c,v,anim,t){
+    c.fillStyle='#fffbf3';c.fillRect(x-pw/2,top,pw,ph);
+    const shifting=anim?.kind==='rate';
+    const slideBy=shifting?(pw+15)*anim.dir:0;
+    const shift=out(t);
+    const level=anim?.kind==='reveal'?mix(anim.from.step,v.step,smooth(t)):v.step;
+    if(shifting)reviewCard(c,anim.from,anim.from.step,-slideBy*shift);
+    reviewCard(c,v,level,slideBy*(1-shift));
+    if(v.page==='done')return;
+    const left=x-cw/2,iy=cardY+24;
+    c.save();
+    if(anim?.kind==='open'||anim?.kind==='back')c.globalAlpha*=smooth((c.globalAlpha-.66)/.34);
+    // Keep navigation and the bookmark in fixed, separate touch targets.
+    if(v.star||press?.name==='star')oval(c,left+23,iy,15,15,'#fff4c4');
+    symbol(c,'star',left+23,iy,v.star?'#885812':muted,.86,v.star?accent:null);
+    if(starNote)type(c,v.star?'已收藏':'已取消',left+42,iy+1,small?12:11,gold,600,'left');
+    type(c,'余 '+v.left+' 词',x,iy+1,small?14:12,'#786d64',500);
+    const right=x+cw/2;
+    if(press?.name==='back')box(c,right-63,iy-16,56,32,16,'#f8f3e8');
+    symbol(c,'prev',right-49,iy,muted,.8);
+    type(c,'锁屏',right-26,iy+1,small?14:13,ink,550);
+    c.restore();
+    const width=(cw+5)/3,ready=smooth((level-1.6)/1.15);
+    c.save();
+    if(anim?.kind==='open'||anim?.kind==='back')c.globalAlpha*=smooth((c.globalAlpha-.67)/.33);
+    c.globalAlpha*=.52+ready*.48;
+    for(let i=0;i<3;i++){
+      const cx=x+(i-1)*width,active=press?.name==='grade'+i;
+      box(c,cx-width/2+2,rateY-22,width-4,44,21,'#eeeae3');
+      if(ready){
+        c.save();c.globalAlpha*=ready;
+        const fill=active?'#ffcd49':i===2?ramp(c,rateY-23,46,['#ffeb96','#ffdb62']):'#fff6de';
+        box(c,cx-width/2+2,rateY-22,width-4,44,21,fill);
+        c.restore();
+      }
+      type(c,grades[i],cx,rateY-7,small?15:13,ink,700);
+      type(c,gradeHint(i,v.left),cx,rateY+10,small?11:10,'#69502b',400);
+    }
+    c.restore();
+    if(blocked>=0){
+      const bx=x+(blocked-1)*width,bw=small?158:138;
+      const cx=clamp(bx,x-(cw-bw)/2+12,x+(cw-bw)/2-12);
+      const a=reduced?1:(.40+.60*out((2.1-notice)/.15))*smooth(notice/.14);
+      const cy=cardY+ch-33+4*(1-a);
+      c.save();c.globalAlpha*=a;
+      const plum='#453358';
+      box(c,cx-bw/2,cy-18,bw,36,13,plum);
+      path(c,[bx-7,cy+17,bx,cy+24,bx+7,cy+17],null,0,plum);
+      type(c,s.note,cx,cy,small?16:14,'#fffdf9',600);
+      c.restore();
+    }
+  }
+  function footer(c,v){
+    const color='#715c43',size=small?14:15;
+    const message=blocked>=0||starNote?'':s.note;
+    if(message&&(v.page==='lock'||!s.history.length)){
+      type(c,message,x,foot,size,'#654516',650);return;
+    }
+    if(v.page==='lock'){
+      const location=s.local?'本机保存':store===null?'临时练习':'本页暂存';
+      const swipe=small&&v.left>1?'左右滑动换词 · ':'';
+      type(c,'锁屏预览 · '+swipe+location,x,foot,size,color,550);
+    }else if(s.history.length){
+      const last=s.history.at(-1),term=words[last.id][0];
+      const result=last.id===v.id?'上次选择'+grades[last.grade]:
+        last.grade===2?'已记住「'+term+'」':'「'+term+'」'+(last.queue.length>1?gradeHint(last.grade,last.queue.length)+'再练':'再来一遍');
+      type(c,message||result,x-1,foot,size,color,550,'right');
+      symbol(c,'undo',x+27,foot-1,ink,.94);
+      type(c,'撤销',x+44,foot,size,ink,650,'left');
+    }
+  }
+  function draw(c){
+    c.save();c.lineJoin=c.lineCap='round';
+    background(c);
+    const anim=animation,v=current(),t=anim?anim.t/anim.duration:1;
+    const opening=anim?.kind==='open',closing=anim?.kind==='back';
+    // On return the white card clears first, then the small word and
+    // finally its magnification appear. The phone itself stays in place.
+    const white=opening?smooth((t-.47)/.53):closing?1-smooth(t/.5):Number(v.page!=='lock');
+    const lock=opening?anim.from:v.page==='lock'?preview(v):v,study=closing?anim.from:v;
+    if(anim&&anim.kind!=='cycle'&&anim.kind!=='settle'){
+      const f=smooth(t*(opening?3.5:anim.kind==='rate'?2.4:1.8));
+      title(c,anim.from,Math.max(0,1-f*2),-9*f);
+      title(c,v,Math.max(0,2*f-1),9*(1-f));
+    }else title(c,v.page==='lock'?lock:v,1,0);
+    const left=x-pw/2,r=small?47:44;
+    c.save();c.translate(0,38*(1-smooth(age/.56)));
+    c.save();shade(c,30,18,'#3b2b233d');
+    box(c,left,top,pw,ph,r,'#181619');c.restore();
+    const rim=c.createLinearGradient(left,top,left+pw,bottom);
+    for(const [stop,color] of [[0,'#2d292a'],[.11,'#101014'],[.54,'#221f24'],[1,'#171419']])rim.addColorStop(stop,color);
+    box(c,left,top,pw,ph,r,rim,'#0b090b',.9);
+    box(c,left+1.6,top+1.6,pw-3.2,ph-3.2,r-1.6,null,'#ffffff14',.75);
+    c.save();
+    box(c,left+5.5,top+5.5,pw-11,ph-11,r-5.5);c.clip();
+    if(white<1){
+      const miniAlpha=closing?smooth((t-.5)/.23):opening&&study.step>=2?1-smooth((t-.35)/.12):1;
+      lockScreen(c,lock,miniAlpha);
+    }
+    if(white>0){
+      c.save();c.globalAlpha*=white;
+      studyScreen(c,study,anim,t);
+      c.restore();
+    }
+    if(age<.55){
+      c.save();c.globalAlpha*=.70*(1-smooth((age-.12)/.43));
+      c.fillStyle='#100e19';c.fillRect(left,top,pw,ph);c.restore();
+    }
+    box(c,x-40,top+13,80,23,11.5,'#010103');
+    oval(c,x+28,top+24.5,4,4,'#0f1018');
+    oval(c,x+27.3,top+23.8,1.3,1.3,'#222332');
+    box(c,x-42,bottom-13,84,3.2,1.6,white>.55?'#211a18':'#fffdf9');
+    c.restore();
+    if(white<1){
+      const alpha=opening?1-smooth(t/.29):closing?smooth((t-.57)/.43):smooth((age-.39)/.33);
+      plate(c,lock,alpha);
+    }
+    c.restore();
+    if(ring&&ring.t<.39){
+      const u=ring.t/.39,radius=10+16*out(u);
+      c.save();c.globalAlpha*=1-smooth(u);
+      oval(c,ring.x,ring.y,radius,radius,'#fff0ab3a','#ffda50',1.8);
+      c.restore();
+    }
+    c.globalAlpha*=smooth((age-.32)/.26);
+    footer(c,v);c.restore();
+  }
+
+  function replay(frame){
+    // Use real taps, including the magnified and mini versions of a widget.
+    const action={
+      178:[x+pw/2-41,bottom-54],211:[x+pw/2-41,bottom-54],
+      244:[x+pw/2-41,bottom-54],273:[x+pw/2-41,bottom-54],
+      333:[x-24,miniY],408:[x,cardY+ch*.49],461:[x,cardY+ch*.46],
+      560:[x+(cw+5)/3,rateY],
+      660:[x+44,foot],716:[x-cw/2+23,cardY+24],770:[x+cw/2-24,cardY+24],
+      829:[x,plateY],890:[x-(cw+5)/3,rateY]
+    }[frame];
+    if(action){const p={x:action[0],y:action[1],id:1};down(p);up(p);}
+    return frame>=936;
+  }
+  resize(1280);
+  return {get w(){return w;},get h(){return h;},state:s,resize,draw,describe,attach,down,move,up,blur,key,tick,replay};
+}
+</script><script>(() => {
+"use strict";
+const words=[{"id":0,"han":"晨光","pinyin":"chénguāng","english":"morning light","zh":"晨光照进来。","examplePinyin":"Chénguāng zhào jìnlái.","en":"Morning light shines in.","aliases":["morning light","light of dawn","dawn light","early morning light","morning sunlight","morning sunshine","first light at dawn"]},{"id":1,"han":"月亮","pinyin":"yuèliang","english":"moon","zh":"月亮出来了。","examplePinyin":"Yuèliang chūlái le.","en":"The moon is out.","aliases":["moon","the moon"]},{"id":2,"han":"散步","pinyin":"sànbù","english":"to take a walk","zh":"我们去散步吧。","examplePinyin":"Wǒmen qù sànbù ba.","en":"Let’s take a walk.","aliases":["to take a walk","take a walk","go for a walk","stroll","to stroll","have a walk","go walking","walking","going for a walk","a stroll","walk","a walk","take a stroll","to take a stroll","go for a stroll","going for a stroll","going on a walk","to go for a stroll","take a leisurely walk"]},{"id":3,"han":"晚风","pinyin":"wǎnfēng","english":"evening breeze","zh":"晚风很轻。","examplePinyin":"Wǎnfēng hěn qīng.","en":"The evening breeze is soft.","aliases":["evening breeze","evening wind","breeze in the evening","wind in the evening","night breeze","nighttime breeze"]},{"id":4,"han":"书店","pinyin":"shūdiàn","english":"bookstore","zh":"我在书店。","examplePinyin":"Wǒ zài shūdiàn.","en":"I’m at the bookstore.","aliases":["bookstore","book store","bookshop","book shop"]},{"id":5,"han":"小雨","pinyin":"xiǎoyǔ","english":"light rain","zh":"外面下着小雨。","examplePinyin":"Wàimiàn xiàzhe xiǎoyǔ.","en":"It’s drizzling outside.","aliases":["light rain","drizzle","drizzling","light rainfall","slight rain","gentle rain","a light shower","light shower"]}];
+const $=id=>document.getElementById(id);
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ownPrefix="glance-recall.0101.r2:"+encodeURIComponent(location.pathname);
+const originalKey=ownPrefix+":legacy",recallKey=ownPrefix+":bookmark";
+const internalLegacyKey="studies:glance:v1";
+const ids=words.map(w=>w.id);
+const ownFields=(v,fields)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===fields.length&&fields.every(k=>Object.hasOwn(v,k));
+const uniqueIDs=a=>Array.isArray(a)&&a.length<=words.length&&a.every(v=>ids.includes(v))&&new Set(a).size===a.length;
+function validLegacy(raw){
+ if(typeof raw!=="string"||raw.length>18000)return false;
+ let d;try{d=JSON.parse(raw);}catch{return false;}
+ if(!ownFields(d,["page","id","queue","steps","stars","history"])||!uniqueIDs(d.queue)||!uniqueIDs(d.stars)||
+ !Array.isArray(d.steps)||d.steps.length!==words.length||!d.steps.every(x=>[0,1,2,3].includes(x))||
+ !(d.page==="done"?d.id===-1&&!d.queue.length:["lock","study"].includes(d.page)&&d.queue.includes(d.id))||
+ !Array.isArray(d.history)||d.history.length>24)return false;
+ return d.history.every(e=>ownFields(e,["queue","id","grade"])&&uniqueIDs(e.queue)&&e.queue.includes(e.id)&&[0,1,2].includes(e.grade));
+}
+function legacyStore(){
+ try{
+   const storage=window.localStorage;
+   // The old key is ONLY the original function's API token, never the actual storage key.
+   return {getItem(k){
+     if(k!==internalLegacyKey)throw new Error("Unexpected original storage request");
+     const v=storage.getItem(originalKey);
+     if(v!==null&&!validLegacy(v))throw new Error("Invalid isolated legacy record");
+     return v;
+   },setItem(k,v){
+     if(k!==internalLegacyKey||!validLegacy(v))throw new Error("Invalid isolated legacy record");
+     storage.setItem(originalKey,v);
+     if(storage.getItem(originalKey)!==v)throw new Error("Isolated original save could not be confirmed");
+   }};
+ }catch{return null;}
+}
+function clearLegacy(){
+ try{window.localStorage.removeItem(originalKey);return window.localStorage.getItem(originalKey)===null;}catch{return false;}
+}
+const add=(parent,tag,cls,text)=>{
+  const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;parent.append(n);return n;
+};
+const button=(parent,label,fn,cls)=>{
+  const b=add(parent,"button",cls,label);b.type="button";b.onclick=fn;return b;
+};
+const clean=value=>String(value).normalize("NFKC").toLowerCase().trim()
+  .replace(/^(?:it means |means |it is |it's )/,"").replace(/^(?:to |the |an? )/,"")
+  .replace(/[-‐‑–]/g," ").replace(/[.!?,;:]+$/g,"").replace(/\s+/g," ").trim();
+const accepted=words.map(w=>new Set(w.aliases.map(clean)));
+function gradeWord(id,response,forgot,consulted,unverified){
+  if(consulted)return "consulted";
+  if(unverified)return "unverified";
+  if(forgot)return "forgot";
+  const normalized=clean(response);
+  if(accepted[id].has(normalized))return "correct";
+  // Only unambiguous known competing vocabulary earns a definite wrong verdict.
+  // Unlisted phrasing remains uncertain, not rejected as a translation or counted as correct.
+  if(accepted.some((set,other)=>other!==id&&set.has(normalized)))return "wrong";
+  return "uncertain";
+}
+function newState(){
+ return {round:Date.now().toString(36)+"-"+(Math.random().toString(36).slice(2,14)||"0"),first:Array(words.length).fill(null),retry:Array(words.length).fill(null),events:[],
+   exposures:[],lastSeen:Array(words.length).fill(-1),unknownAt:null,current:null,phase:"question",feedback:null,resumePhase:null,bridgeCount:0,naturalEnd:false,endReason:"",bookmarkRestored:0};
+}
+let s=newState(),mode="recall",paperPeek=null;
+const exposureSources=["paper","legacy","feedback","carry"];
+function recordSeen(state,id,source){
+ if(!ids.includes(id)||!exposureSources.includes(source))return false;
+ const after=state.events.length;
+ if(state.lastSeen[id]===after)return false;
+ state.lastSeen[id]=after;state.exposures.push({id,after,source});return true;
+}
+function seen(id,source){if(!document.hidden)recordSeen(s,id,source);}
+function uncertainObservation(){
+ if(s.unknownAt===null)s.unknownAt=s.events.length;
+ const status=$("legacyStatus");
+ if(status)status.textContent="原快看仍可练习；当前无法完整辨别释义出现，之后独立成绩将保守地记为未判定。";
+}
+function firstCount(){return s.first.filter(Boolean).length;}
+function unresolved(state=s){return words.filter(w=>state.first[w.id]&&state.first[w.id].verdict!=="correct"&&!state.retry[w.id]).sort((a,b)=>state.first[a.id].seq-state.first[b.id].seq);}
+function distinctAfter(id,after,state,qualify){
+ return new Set(state.events.filter(e=>e.seq>after&&e.id!==id&&qualify(e)).map(e=>e.id));
+}
+function gapIds(id,state=s){
+ const first=state.first[id];if(!first)return new Set();
+ // Actual committed, nonempty answers without disclosure during that particular attempt.
+ // Both the initial correction and any later visible gloss reset the relevant boundary.
+ const anchor=Math.max(first.seq,state.lastSeen[id]);
+ return distinctAfter(id,anchor,state,e=>e.typed&&!e.consulted&&!e.unverified);
+}
+function lookupFor(id,kind,state=s){
+ const last=state.lastSeen[id];
+ let consulted=kind==="first"&&last>=0;
+ if(kind==="bridge"&&last>=0){
+   // A bridge is review of an already attempted word, not a fresh first recall.
+   // Require two other real typed words since its own last visible answer as well.
+   consulted=distinctAfter(id,last,state,e=>e.typed).size<2;
+ }
+ if(kind==="retry"&&gapIds(id,state).size<2)consulted=true;
+ return {consulted,unverified:!consulted&&state.unknownAt!==null};
+}
+function setPrompt(id,kind){
+ s.current={id,kind,draft:""};
+ s.feedback=null;s.phase="question";s.naturalEnd=false;s.resumePhase=null;
+}
+function planNext(state){
+ const pending=unresolved(state),eligible=pending.find(w=>gapIds(w.id,state).size>=2);
+ if(eligible)return {id:eligible.id,kind:"retry"};
+ const fresh=words.find(w=>!state.first[w.id]);
+ if(fresh)return {id:fresh.id,kind:"first"};
+ if(pending.length&&state.bridgeCount<6){
+   const target=pending[0].id,gapped=gapIds(target,state),last=state.events.at(-1)?.id;
+   const options=words.filter(w=>w.id!==target&&!gapped.has(w.id)&&w.id!==last);
+   const available=options.filter(w=>{const status=lookupFor(w.id,"bridge",state);return !status.consulted&&!status.unverified;});
+   const bridge=available.find(w=>state.first[w.id]?.verdict==="correct")||available[0]||options[0]||words.find(w=>w.id!==target&&!gapped.has(w.id));
+   if(bridge)return {id:bridge.id,kind:"bridge"};
+ }
+ return null;
+}
+function samePrompt(p,plan){return !!(p&&plan&&p.id===plan.id&&p.kind===plan.kind);}
+function chooseNext(){
+ const next=planNext(s);
+ if(next){setPrompt(next.id,next.kind);return;}
+ s.phase="summary";s.current=null;s.feedback=null;s.naturalEnd=true;s.resumePhase=null;
+ s.endReason=unresolved(s).length?"还有词从最近一次见到释义后，缺少两次不同词的无提示填写，本轮没有独立复答。":"这轮已经收好。下次仍值得再回想一次。";
+}
+function commit(response,forgot=false){
+ if(mode!=="recall"||paperPeek!==null||s.phase!=="question"||!s.current)return;
+ const p=s.current,answer=String(response??"").trim();
+ if(!samePrompt(p,planNext(s))){render(true);return;}
+ if(!forgot&&!answer){const note=$("answerNote");if(note)note.textContent="先写下想起的英文意思，或者坦诚选择想不起来。";return;}
+ const {consulted,unverified}=lookupFor(p.id,p.kind);
+ const gap=p.kind==="retry"?gapIds(p.id).size:0;
+ if(p.kind==="retry"&&gap<2){render(true);return;}
+ const verdict=gradeWord(p.id,answer,forgot,consulted,unverified);
+ const event={seq:s.events.length+1,id:p.id,kind:p.kind,response:forgot?"":answer,typed:!forgot&&answer.length>0,consulted,unverified,forgot,verdict,gap};
+ // No repeated click can generate a second result. The answer appears only after commit.
+ s.phase="feedback";s.events.push(event);s.feedback=event;
+ if(p.kind==="first")s.first[p.id]=event;
+ else if(p.kind==="retry")s.retry[p.id]=event;
+ else s.bridgeCount++;
+ render(true);
+}
+function announce(message){$("sr").textContent=message;}
+function renderProgress(){
+ const p=$("progress");p.textContent="";
+ for(const w of words){
+  const n=add(p,"span","tab");n.dataset.done=String(!!s.first[w.id]);n.dataset.active=String(paperPeek!==null?paperPeek===w.id:s.current?.id===w.id&&s.phase!=="summary");
+ }
+ $("roundText").textContent="首轮已尝试 "+firstCount()+" / "+words.length+(s.current?.kind==="retry"&&s.phase!=="summary"?" · 隔页复答":"");
+ $("summaryButton").hidden=s.phase==="summary"||paperPeek!==null;
+}
+function renderQuestion(card,focus){
+ const p=s.current,w=words[p.id];
+ const gap=gapIds(p.id).size;
+ const planned=planNext(s);
+ if(!samePrompt(p,planned)){
+   add(card,"p","tag","先让另一页经过");
+   const h=add(card,"h2","hanzi",w.han);h.tabIndex=-1;
+   add(card,"p","prompt","刚才的翻看改变了真实间隔。先把这张夹回去，再答别的词。");
+   const actions=add(card,"div","actions");button(actions,"继续隔页",()=>{chooseNext();render(true);},"primary");
+   if(focus)h.focus({preventScroll:true});return;
+ }
+ let tag=p.kind==="retry"?"隔页再会 · 已隔开 "+gap+" 个不同词":p.kind==="bridge"?"隔页练习 · 先回想另一词":"先想再看 · "+(firstCount()+1)+" / "+words.length;
+ add(card,"p","tag",tag);
+ add(card,"h2","hanzi",w.han);
+ add(card,"p","prompt","凭记忆，它的英文意思是什么？");
+ const form=add(card,"form","answer-form");
+ const label=add(form,"label","answer-label","写下英文意思（短语也可以）");label.htmlFor="answer";
+ const input=add(form,"input","answer");input.id="answer";input.type="text";input.maxLength=80;input.value=p.draft;
+ input.lang="en";input.autocomplete="off";input.spellcheck=false;
+ input.setAttribute("autocapitalize","none");input.setAttribute("autocorrect","off");input.setAttribute("aria-describedby","answerNote");
+ input.placeholder="先在心里想，然后写下";
+ input.addEventListener("input",()=>{if(s.phase==="question"&&s.current===p)p.draft=input.value;});
+ const lookup=lookupFor(p.id,p.kind);
+ const note=add(form,"p","note",lookup.consulted?(p.kind==="first"?"本轮已经见过这个词的释义。这次填写仍可练习，不计无查阅首答。":"这张离上次释义还近，练习不计无提示间隔。"):lookup.unverified?"本轮部分释义出现无法确认，之后的独立成绩保守记作未判定。":"可用自己的英文措辞；不确定的译法不会武断算错或算对。");
+ note.id="answerNote";
+ const actions=add(form,"div","actions");
+ button(actions,"想不起来",()=>commit("",true),"quiet");
+ button(actions,"翻面看词",()=>openPaper(p.id),"paper-turn");
+ const go=add(actions,"button","primary","提交回想");go.type="submit";
+ form.addEventListener("submit",e=>{e.preventDefault();commit(input.value,false);});
+ if(focus){input.focus({preventScroll:true});}
+}
+function renderFeedback(card,focus){
+ const e=s.feedback,w=words[e.id];
+ const head=add(card,"div","feedback-head");
+ const h=add(head,"h2","feedback-word",w.han);h.tabIndex=-1;
+ const labels={correct:"这一次想对了",wrong:"这次意思还没对上",forgot:"这次没想起来，也可以",uncertain:"这一种写法未能判定",consulted:"这次看过释义，不计无提示答回",unverified:"本次查阅情况未能确认"};
+ add(head,"span","feedback-tone"+(e.verdict==="correct"?" ok":""),labels[e.verdict]);
+ const actual=e.forgot?"你选择了「想不起来」":e.restored?"已恢复本次作答类别（不保存英文原文）":"你写下："+e.response;
+ add(card,"p","own",actual);
+ const answer=add(card,"div","feedback-answer");add(answer,"p","pinyin",w.pinyin);add(answer,"p","english",w.english).dataset.exposure=String(w.id);
+ const example=add(card,"div","example");add(example,"strong",null,w.zh);add(example,"p",null,w.examplePinyin);add(example,"p",null,w.en).dataset.exposure=String(w.id);
+ let message="";
+ if(e.kind==="bridge")message=e.typed&&!e.consulted&&!e.unverified?"本次是已练词的遮答填写，可作另一词的间隔，不增加六词首答/复答成绩。":"这次桥接练习不计独立作答间隔。";
+ else if(e.verdict==="uncertain")message="可以自己核对这句原义；本次记作未判定，不等于记住。";
+ else if(e.verdict==="consulted")message="查阅过的这次仍是练习，不把它计为无提示正确。";
+ else if(e.verdict==="unverified")message="这次仍是练习，不把无法确认的查阅情况当作独立正确。";
+ else if(e.kind==="retry")message=e.verdict==="correct"?"间隔后又一次独立答回，这只是本次练习的收获。":"这张留到下次再练，不急着算作会了。";
+ else if(e.verdict==="correct")message="继续下一张，看看另外的词。";
+ else message="从这次见到释义起，先独立填写至少两个不同的词，才会安排这张遮答复练。";
+ add(card,"p","feedback-next",message);
+ const actions=add(card,"div","actions");
+ button(actions,"只翻词",()=>openPaper(w.id),"paper-turn");
+ button(actions,"翻到下一张",()=>{if(s.phase!=="feedback")return;chooseNext();render(true);},"primary");
+ announce(labels[e.verdict]+"。"+w.han+"，"+w.pinyin+"，"+w.english);
+ if(focus)h.focus({preventScroll:true});
+}
+function summaryRows(card){
+ const first=s.first.filter(Boolean),retry=s.retry.filter(Boolean);
+ const attempted=first.length,correct=first.filter(e=>e.verdict==="correct").length,earned=retry.filter(e=>e.verdict==="correct").length;
+ const typed=first.filter(e=>e.typed&&!e.consulted&&!e.unverified).length,unknown=first.concat(retry).filter(e=>["uncertain","unverified"].includes(e.verdict)).length;
+ const consulted=first.filter(e=>e.consulted).length,looked=s.lastSeen.filter(n=>n>=0).length;
+ const list=add(card,"div","summary-lines");
+ for(const [a,b] of [["首轮实际尝试",attempted+" / "+words.length],["首轮无查阅填写",String(typed)],["首答核对正确",String(correct)],["首答前见过释义",String(consulted)],["隔页复答 / 独立答回",retry.length+" / "+earned],["未尝试 / 未判定",(words.length-attempted)+" / "+unknown]]){
+   const row=add(list,"div","summary-line");add(row,"span",null,a);add(row,"strong",null,b);
+ }
+ const slips=add(card,"div","slips");
+ for(const w of words){
+  const f=s.first[w.id],r=s.retry[w.id],n=add(slips,"div","slip");let status;
+  if(!f){status=s.lastSeen[w.id]>=0?"看过 · 尚未尝试":"尚未尝试";n.dataset.state="unseen";}
+  else if(f.verdict==="correct"){status="首答核对正确";n.dataset.state="ok";}
+  else if(r?.verdict==="correct"){status="隔页复答正确";n.dataset.state="ok";}
+  else if(r){status=["uncertain","unverified"].includes(r.verdict)?"复答未判定":"复答后待再练";n.dataset.state="pending";}
+  else {status=f.verdict==="consulted"?"释义看过 · 待独立复答":f.verdict==="uncertain"||f.verdict==="unverified"?"未判定 · 待复答":"还需隔页复答";n.dataset.state="pending";}
+  add(n,"b",null,w.han);add(n,"span",null,status);
+ }
+ add(card,"p","note","本轮呈现释义 "+looked+" / "+words.length+" 个词（含答后核对、翻看及原快看）。看过不等于尝试。");
+}
+function renderSummary(card,focus){
+ card.classList.add("summary");
+ const h=add(card,"h2",null,"这一轮的词笺");h.tabIndex=-1;
+ add(card,"p","summary-copy",s.naturalEnd?s.endReason:"这是目前为止的记录；没做的词不会算进已掌握。");
+ summaryRows(card);
+ if(s.bookmarkRestored)add(card,"p","note","从本机书签恢复 "+s.bookmarkRestored+" 条作答记录（不保存输入原文，未尝试/未复答仍分开）。");
+ add(card,"p","note","独立答回是本应用本轮可核对的表现，不等于长期记住；自评不计入。仅记录页内呈现，不能判断外查、重开或实际有没有读到。");
+ const actions=add(card,"div","actions");
+ button(actions,"翻看词笺",()=>openPaper(s.current?.id??0),"paper-turn");
+ if(!s.naturalEnd&&s.resumePhase){
+  button(actions,"继续这张",()=>{const to=s.resumePhase;s.resumePhase=null;s.phase=to;render(true);},"primary");
+ }
+ button(actions,"再开一轮",()=>{
+  if(!s.naturalEnd&&(s.events.length||s.exposures.length||s.current?.draft)&&!window.confirm("重来将结束这页当前小轮次并另开新轮；此轮查阅不算到新轮。继续吗？"))return;
+  s=newState();paperPeek=null;chooseNext();render(true);
+ },s.naturalEnd?"primary":"quiet");
+ if(focus)h.focus({preventScroll:true});
+}
+function openPaper(id){
+ if(mode!=="recall"||!ids.includes(id))return;
+ paperPeek=id;render(true);
+}
+function closePaper(){
+ if(paperPeek===null)return;
+ paperPeek=null;render(true);
+}
+function renderPaper(card,focus){
+ const w=words[paperPeek];
+ add(card,"p","tag","词笺背面 · 随手翻 "+(w.id+1)+" / "+words.length);
+ const h=add(card,"h2","hanzi",w.han);h.tabIndex=-1;
+ const answer=add(card,"div","peek-answer");
+ add(answer,"p","pinyin",w.pinyin);
+ add(answer,"p","english",w.english).dataset.exposure=String(w.id);
+ const ex=add(card,"div","example");
+ add(ex,"strong",null,w.zh);add(ex,"p",null,w.examplePinyin);add(ex,"p",null,w.en).dataset.exposure=String(w.id);
+ const turn=add(card,"div","paper-nav");
+ button(turn,"‹ 上一词",()=>openPaper((w.id+words.length-1)%words.length),"quiet");
+ button(turn,"下一词 ›",()=>openPaper((w.id+1)%words.length),"quiet");
+ const actions=add(card,"div","actions");
+ button(actions,"合上 · 回到回想",closePaper,"primary");
+ add(card,"p","note","只翻看，不必填写。这里真正呈现的英文记为看过，不算尝试；回想时仍可再练。");
+ if(focus)h.focus({preventScroll:true});
+}
+function visibleRect(r){
+ if(document.hidden||r.width<=0||r.height<=0)return false;
+ const x=Math.min(window.innerWidth,r.right)-Math.max(0,r.left);
+ const y=Math.min(window.innerHeight,r.bottom)-Math.max(0,r.top);
+ return x>0&&y>0&&x/r.width>=.5&&y/r.height>=.5;
+}
+function scanPaper(){
+ if(mode!=="recall"||document.hidden)return;
+ const source=paperPeek!==null?"paper":s.phase==="feedback"?"feedback":null;
+ if(!source)return;
+ for(const n of $("card").querySelectorAll("[data-exposure]")){
+   if(visibleRect(n.getBoundingClientRect()))seen(Number(n.dataset.exposure),source);
+ }
+}
+function render(focus=false){
+ if(mode!=="recall")return;
+ renderProgress();
+ const card=$("card");card.textContent="";card.classList.remove("summary","peek");
+ if(paperPeek!==null){card.classList.add("peek");renderPaper(card,focus);}
+ else if(s.phase==="question")renderQuestion(card,focus);
+ else if(s.phase==="feedback")renderFeedback(card,focus);
+ else renderSummary(card,focus);
+ scanPaper();
+}
+const BOOK_SCHEMA="glance-recall-bookmark-r2-1";
+const BOOK_SOURCE="05A53EE928ACC1ACA656FD61B1E331BC84653101B73625F832BA52E7C7E27ED6";
+function compactEvent(e){
+ let match=null;
+ if(e.typed&&!e.consulted&&!e.unverified&&!e.forgot){
+   if(e.restored)match=e.match;
+   else {const n=accepted.findIndex(set=>set.has(clean(e.response)));if(n>=0)match=n;}
+ }
+ return {id:e.id,kind:e.kind,typed:e.typed,consulted:e.consulted,unverified:e.unverified,forgot:e.forgot,verdict:e.verdict,match};
+}
+function bookmarkData(){
+ const planned=planNext(s);
+ return {schema:BOOK_SCHEMA,source:BOOK_SOURCE,round:s.round,events:s.events.map(compactEvent),exposures:s.exposures.map(e=>({...e})),unknownAt:s.unknownAt,next:planned?{id:planned.id,kind:planned.kind}:null};
+}
+function validShape(e){
+ if(!ownFields(e,["id","kind","typed","consulted","unverified","forgot","verdict","match"])||!ids.includes(e.id)||
+ !["first","retry","bridge"].includes(e.kind)||typeof e.typed!=="boolean"||typeof e.consulted!=="boolean"||typeof e.unverified!=="boolean"||typeof e.forgot!=="boolean"||e.typed===e.forgot||(e.consulted&&e.unverified))return false;
+ if(e.consulted)return e.verdict==="consulted"&&e.match===null;
+ if(e.unverified)return e.verdict==="unverified"&&e.match===null;
+ if(e.forgot)return e.verdict==="forgot"&&e.match===null;
+ if(e.verdict==="correct")return e.match===e.id;
+ if(e.verdict==="wrong")return ids.includes(e.match)&&e.match!==e.id;
+ return e.verdict==="uncertain"&&e.match===null;
+}
+function decodeBookmark(raw){
+ if(typeof raw!=="string"||raw.length>17000)return null;
+ let data;try{data=JSON.parse(raw);}catch{return null;}
+ if(!ownFields(data,["schema","source","round","events","exposures","unknownAt","next"])||data.schema!==BOOK_SCHEMA||data.source!==BOOK_SOURCE||
+ typeof data.round!=="string"||!/^[a-z0-9]{1,16}-[a-z0-9]{1,14}$/.test(data.round)||
+ !Array.isArray(data.events)||data.events.length>18||!Array.isArray(data.exposures)||data.exposures.length>114||
+ !(data.unknownAt===null||Number.isInteger(data.unknownAt)&&data.unknownAt>=0&&data.unknownAt<=data.events.length))return null;
+ const state=newState();state.round=data.round;
+ let j=0;
+ // Reconstruct all disclosures in actual order between committed entries.
+ // Neither stored counters nor an arbitrary next prompt can claim a recall.
+ for(let k=0;k<=data.events.length;k++){
+   if(data.unknownAt===k)state.unknownAt=k;
+   while(j<data.exposures.length){
+     const exp=data.exposures[j];
+     if(!ownFields(exp,["id","after","source"])||!ids.includes(exp.id)||!exposureSources.includes(exp.source)||
+        !Number.isInteger(exp.after)||exp.after<k||exp.after>data.events.length)return null;
+     if(exp.after>k)break;
+     if(exp.source==="feedback"&&(!k||state.events[k-1]?.id!==exp.id))return null;
+     if(!recordSeen(state,exp.id,exp.source))return null;
+     j++;
+   }
+   if(k===data.events.length)break;
+   const entry=data.events[k],plan=planNext(state);
+   if(!plan||!validShape(entry)||entry.id!==plan.id||entry.kind!==plan.kind)return null;
+   const lookup=lookupFor(entry.id,entry.kind,state);
+   if(lookup.consulted!==entry.consulted||lookup.unverified!==entry.unverified)return null;
+   const gap=entry.kind==="retry"?gapIds(entry.id,state).size:0;
+   if(entry.kind==="retry"&&gap<2)return null;
+   const event={...entry,seq:state.events.length+1,gap,response:"",restored:true};
+   state.events.push(event);
+   if(entry.kind==="first")state.first[entry.id]=event;
+   else if(entry.kind==="retry")state.retry[entry.id]=event;
+   else state.bridgeCount++;
+ }
+ if(j!==data.exposures.length)return null;
+ const planned=planNext(state);
+ if(planned){
+   const next=data.next;
+   if(!ownFields(next,["id","kind"])||next.id!==planned.id||next.kind!==planned.kind)return null;
+   state.current={id:planned.id,kind:planned.kind,draft:""};state.phase="question";
+ }else{
+   if(data.next!==null)return null;
+   state.phase="summary";state.naturalEnd=true;
+   state.endReason=unresolved(state).length?"还有词缺少最近一次释义后的真实间隔作答，这轮未完成独立复答。":"这轮已经收好。下次仍值得再回想一次。";
+ }
+ state.bookmarkRestored=state.events.length;
+ return state;
+}
+function bookmarkNote(text){$("bookmarkNote").textContent=text;}
+function saveBookmark(){
+ try{
+   scanPaper();
+   const encoded=JSON.stringify(bookmarkData());
+   if(!decodeBookmark(encoded))throw new Error("Bookmark validation failed");
+   localStorage.setItem(recallKey,encoded);
+   if(localStorage.getItem(recallKey)!==encoded)throw new Error("Bookmark readback mismatch");
+   bookmarkNote("已夹书签并核对本轮呈现与答题顺序。下次同地址继续，不保存已填或未提交的英文原文。");
+ }catch{bookmarkNote("无法确认书签保存。本页小轮仍在，请勿把关闭页面当作保存。");}
+}
+function loadBookmark(){
+ let decoded;
+ try{
+   const data=localStorage.getItem(recallKey);
+   if(data===null){bookmarkNote("这里没有这一版的本机书签；旧版缺少逐词呈现顺序，不能恢复为本轮独立记录。");return;}
+   decoded=decodeBookmark(data);
+ }catch{bookmarkNote("本机书签暂不可读，本页小轮未改变。");return;}
+ if(!decoded){bookmarkNote("书签版本、来源或呈现/作答顺序不符，本页小轮未改变。");return;}
+ scanPaper();
+ const same=s.round===decoded.round;
+ if(same){
+   // Never use an older saved snapshot to erase known evidence from the same round.
+   if(s.events.length>decoded.events.length||s.events.some((e,i)=>JSON.stringify(compactEvent(e))!==JSON.stringify(compactEvent(decoded.events[i])))||
+      s.exposures.some(e=>e.after<decoded.events.length&&!decoded.exposures.some(d=>d.id===e.id&&d.after===e.after))||
+      s.unknownAt!==null&&s.unknownAt<decoded.events.length&&(decoded.unknownAt===null||decoded.unknownAt>s.unknownAt)){
+     bookmarkNote("同一轮另有更新或不同记录；旧书签不会回滚已知作答与查阅。请保存当前小轮。");return;
+   }
+ }
+ if((s.events.length||s.exposures.length||s.current?.draft||s.unknownAt!==null)&&!window.confirm("继续书签会替换当前练习。已看到的词义仍作为今后的查阅，未提交的英文不会保留。继续吗？"))return;
+ // Preserve knowledge of actual visible words in this page, even when resuming a
+ // distinct saved round. Historical confirmed results stay historical. Future
+ // retry interval begins again for disclosures seen after the bookmark.
+ for(const id of ids){
+   const current=s.lastSeen[id];
+   if(current<0)continue;
+   if(!same||current===s.events.length&& !decoded.exposures.some(e=>e.id===id&&e.after===current))recordSeen(decoded,id,"carry");
+ }
+ if(s.unknownAt!==null&&decoded.unknownAt===null)decoded.unknownAt=decoded.events.length;
+ s=decoded;paperPeek=null;chooseNext();render(true);
+ bookmarkNote("已继续这一版的本机书签（保留已知查阅，不恢复任何英文输入原文）。");
+}
+$("saveBookmark").onclick=saveBookmark;
+$("loadBookmark").onclick=loadBookmark;
+$("summaryButton").onclick=()=>{
+ if(s.phase==="summary"||paperPeek!==null)return;
+ s.resumePhase=s.phase;s.phase="summary";s.naturalEnd=false;render(true);
+};
+
+// Original source remains byte-for-byte intact. Observe only this canvas's own
+// six literal English gloss/example paint operations, not a guessed scene state.
+// No pixel reads, global prototype patches, new animation loop or hidden replay.
+let originalScene=null,legacyMode="manual",legacyUnmount=null,activeLegacyScene=null,legacyFrame=[];
+const englishToID=new Map(words.flatMap(w=>[[w.english,w.id],[w.en,w.id]]));
+function bounds(matrix,x1,y1,x2,y2){
+ const points=[[x1,y1],[x1,y2],[x2,y1],[x2,y2]].map(([x,y])=>[matrix.a*x+matrix.c*y+matrix.e,matrix.b*x+matrix.d*y+matrix.f]);
+ return {left:Math.min(...points.map(p=>p[0])),right:Math.max(...points.map(p=>p[0])),top:Math.min(...points.map(p=>p[1])),bottom:Math.max(...points.map(p=>p[1]))};
+}
+function intersect(a,b){
+ const left=Math.max(a.left,b.left),right=Math.min(a.right,b.right),top=Math.max(a.top,b.top),bottom=Math.min(a.bottom,b.bottom);
+ return {left,right,top,bottom,width:right-left,height:bottom-top};
+}
+function scanLegacy(){
+ if(mode!=="legacy"||!activeLegacyScene||document.hidden)return;
+ const cv=$("legacyCanvas"),r=cv.getBoundingClientRect();
+ if(!cv.width||!cv.height||r.width<=0||r.height<=0)return;
+ const sx=r.width/cv.width,sy=r.height/cv.height;
+ for(const {id,box} of legacyFrame){
+   const screen={left:r.left+box.left*sx,right:r.left+box.right*sx,top:r.top+box.top*sy,bottom:r.top+box.bottom*sy,width:box.width*sx,height:box.height*sy};
+   if(visibleRect(screen))seen(id,"legacy");
+ }
+}
+function drawLegacy(view,c){
+ legacyFrame=[];
+ const frame=[],stack=[];
+ let clipBox=null;
+ // Only four methods on the instance for this one real draw, restored afterward.
+ // The original glance has exactly one phone clip; the two original fixed logical
+ // sizes determine that clip. Its outside large widget is correctly left unclipped.
+ const keys=["save","restore","clip","fillText"],native={},descriptors={};
+ for(const key of keys){native[key]=c[key];descriptors[key]=Object.getOwnPropertyDescriptor(c,key);}
+ function revert(){
+   for(const key of keys){
+     try{if(descriptors[key])Object.defineProperty(c,key,descriptors[key]);else delete c[key];}catch{uncertainObservation();}
+   }
+ }
+ try{
+   c.save=function(){stack.push(clipBox);return native.save.call(c);};
+   c.restore=function(){const result=native.restore.call(c);clipBox=stack.length?stack.pop():null;return result;};
+   c.clip=function(...args){
+     const result=native.clip.apply(c,args);
+     const small=view.w===390,x=view.w/2,top=small?114:209,pw=small?276:260,ph=small?578:550;
+     clipBox=bounds(c.getTransform(),x-pw/2+5.5,top+5.5,x+pw/2-5.5,top+ph-5.5);
+     return result;
+   };
+   c.fillText=function(value,x,y,...args){
+     const result=native.fillText.call(c,value,x,y,...args);
+     const id=englishToID.get(value);
+     if(id===undefined||c.globalAlpha<.10||document.hidden)return result;
+     try{
+       const m=c.measureText(value);
+       const left=x-m.actualBoundingBoxLeft,right=x+m.actualBoundingBoxRight,top=y-m.actualBoundingBoxAscent,bottom=y+m.actualBoundingBoxDescent;
+       if(![left,right,top,bottom].every(Number.isFinite)){uncertainObservation();return result;}
+       const box=bounds(c.getTransform(),left,top,right,bottom);
+       if(box.right<=box.left||box.bottom<=box.top)return result;
+       let visible=intersect(box,{left:0,top:0,right:c.canvas.width,bottom:c.canvas.height});
+       if(clipBox)visible=intersect(visible,clipBox);
+       if(visible.width>0&&visible.height>0&&visible.width/(box.right-box.left)>=.5&&visible.height/(box.bottom-box.top)>=.5)frame.push({id,box:visible});
+     }catch{uncertainObservation();}
+     return result;
+   };
+ }catch{
+   revert();uncertainObservation();view.draw(c);return;
+ }
+ try{view.draw(c);}
+ finally{revert();}
+ legacyFrame=frame;scanLegacy();
+}
+function stopLegacy(){
+ if(activeLegacyScene?.blur)activeLegacyScene.blur();
+ legacyUnmount?.();legacyUnmount=null;activeLegacyScene=null;legacyFrame=[];
+}
+function runLegacy(replay=false,resetManual=false,temporary=false){
+ stopLegacy();
+ legacyMode=replay?"replay":"manual";
+ if(resetManual||!originalScene)originalScene=glance(temporary?null:legacyStore(),reduce);
+ $("legacyStatus").textContent=originalScene.state.local?"原快看 · 同地址本机保存（浏览器允许时），模拟锁屏":"原快看 · 本页临时练习（记录或浏览器存储不可用），模拟锁屏";
+ if(s.unknownAt!==null)uncertainObservation();
+ $("legacyReplay").textContent=replay?"自己试原快看":"看原演示";
+ if(replay){
+   const view=glance(null,reduce);let step=0,acc=0,done=false;
+   activeLegacyScene=view;
+   legacyUnmount=mount($("legacyCanvas"),{
+     get w(){return view.w;},get h(){return view.h;},resize:view.resize,draw:c=>drawLegacy(view,c),describe:view.describe,attach:view.attach,
+     down(){runLegacy(false);},move(){},up(){},blur(){view.blur();},key(k){if(k==="Escape")runLegacy(false);return true;},
+     tick(dt){if(done)return false;acc+=dt;while(acc>=1/60&&!done){done=view.replay(step++);view.tick(1/60);acc-=1/60;}return true;}
+   });
+ }else{
+   activeLegacyScene=originalScene;
+   const observed=Object.create(originalScene);observed.draw=c=>drawLegacy(originalScene,c);
+   legacyUnmount=mount($("legacyCanvas"),observed);
+ }
+ $("legacyCanvas").focus({preventScroll:true});
+}
+function switchMode(next){
+ if(next===mode)return;
+ if(next==="legacy"){
+   scanPaper();
+   mode=next;
+   $("recallView").hidden=true;$("legacyView").hidden=false;
+   runLegacy(false);
+ }else{
+   scanLegacy();stopLegacy();mode=next;$("legacyView").hidden=true;$("recallView").hidden=false;render(true);
+ }
+ $("recallTab").setAttribute("aria-pressed",String(mode==="recall"));
+ $("legacyTab").setAttribute("aria-pressed",String(mode==="legacy"));
+}
+$("recallTab").onclick=()=>switchMode("recall");
+$("legacyTab").onclick=()=>switchMode("legacy");
+$("legacyReplay").onclick=()=>runLegacy(legacyMode!=="replay");
+$("legacyReset").onclick=()=>{
+ if(!window.confirm("重开原快看，只清空这份词笺同地址的自评与收藏记录。继续吗？"))return;
+ const cleared=clearLegacy();runLegacy(false,true,!cleared);
+ if(!cleared)$("legacyStatus").textContent="未能清除旧本机留存；本次以临时模式重开，未改旧记录。";
+};
+function scanVisible(){if(mode==="legacy")scanLegacy();else scanPaper();}
+window.addEventListener("scroll",scanVisible,{passive:true});
+window.addEventListener("resize",scanVisible,{passive:true});
+document.addEventListener("visibilitychange",scanVisible);
+window.addEventListener("pagehide",event=>{if(!event.persisted)stopLegacy();});
+chooseNext();render(false);
+})();</script></body></html>

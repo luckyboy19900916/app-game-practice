@@ -2,13 +2,15 @@
 
 [575 条 X 参考 · 6 大类与 46 个方向](docs/X-INDEX.md) · [105 条逐项复评](docs/X-REVIEW.md) · [优先复刻 30 条](docs/X-PRIORITY.md) · [CSV](docs/X-INDEX.csv)
 
+[作品成熟度与版本](docs/WORKS.md) · [新版与候选](releases/) · [原生工程](native-engine-checkpoints/) · [仓库治理与复查](docs/MAINTENANCE.md)
+
 [早期作品机制速览](OVERVIEW.md) · [共享接口](shared/API.md)
 
 [app-game-practice](https://github.com/luckyboy19900916/app-game-practice) 收录 App 和游戏开发中的具体做法。选一个开发任务，运行 Demo，按记录做一次操作，再对照源码、验证结果和改进方向，判断哪些做法值得复用。
 
 **[按开发方向找作品](#按开发方向找作品)** · **[快速启动](#快速启动本地展厅)** · **[本仓实践与评估](docs/PRACTICE.md)** · [逐项实践](docs/PRACTICE.md#逐项实践) · [下架作品技术复评](docs/PRACTICE.md#下架作品复评) · [X 站外验证与待补](docs/GAPS.md)
 
-54 件作品都有操作与评估记录。43 件可从展厅启动，9 件已下架，2 件仅保留源码或研究入口。模拟输入、逻辑检查和画面对照分别标明范围。相邻行误触、未走完的章节和画面差距也会保留。X 原帖提供参考，站外验证独立统计。展厅和源码可离线查看，访问 X 和 agent-skills 需要联网。
+全仓按实现路线核对了 113 项，其中 5 项达到 M4。下列展厅统计只覆盖原有 54 件 Demo。43 件可从展厅启动，9 件已下架，2 件仅保留源码或研究入口。模拟输入、逻辑检查和画面对照分别标明范围。相邻行误触、未走完的章节和画面差距也会保留。X 原帖提供参考，站外验证独立统计。展厅和源码可离线查看，访问 X 和 agent-skills 需要联网。
 
 ## 快速启动本地展厅
 
@@ -27,6 +29,7 @@
 | --- | --- | --- |
 | [App 开发](docs/X-BY-USE.md#app-开发) | 从[唱片小镇](docs/practices/record-town.md)看创作结果写入网址，从[星期六去野餐](docs/practices/picnic-list.md)看清单与反馈 | 9 个方向 · 19 件上架作品 · 130 条 X 参考 · 95 段原片 |
 | [游戏开发](docs/X-BY-USE.md#游戏开发) | 从[星光游戏厅](docs/practices/neon-arcade.md)看抓取与重试，从[冰上的灯](docs/practices/ice-lantern.md)看滑行，从[小狗陪我回家](docs/practices/walk-home.md)看互动叙事 | 11 个方向 · 43 件上架作品 · 214 条 X 参考 · 123 段原片 |
+| [游戏引擎实践](engines.html) | [按任务浏览案例](docs/ENGINE-CASES.md)，可按虚幻、Godot、网页试玩、下载入口和源码筛选 | 6 个方向 · 28 个外部项目 · 16 个虚幻 · 10 个 Godot · 2 个待核对 |
 
 上架数按方向统计，一件作品可同时出现在 App 和游戏中。复评只计实际验证过该方向的作品，含已下架作品。站外验收单独看 X 案例。
 
@@ -208,6 +211,8 @@
 ## 维护分类
 
 X 案例库按原帖 ID 去重。编辑 [X-INDEX.csv](docs/X-INDEX.csv) 后运行 `node scripts/build-x-index.mjs`，再用 `node scripts/build-x-index.mjs --check` 核对分类、证据与排名。建议使用 Node.js 22 或更高版本。展厅保留原有 20 个开发方向供作品与视频检索。
+
+「游戏引擎实践」在 [engine-cases.js](engine-cases.js) 维护。每个外部项目归入一个主要任务，记录引擎、模型、X 来源和试玩或下载入口。引擎归属不清的项目先标为「待核对」。运行 `node scripts/build-catalog.mjs` 更新[案例表](docs/ENGINE-CASES.md)和首页统计。外部项目单独计数，不计入本仓上架、复评或原片数量。
 
 [本仓评估](practice.mjs)收录四个手写样板和下架复评，并合并[逐项实践数据](practice-cases.mjs)。每件作品要有实现方法、操作、观察、改进方向、源码文件及定位、检查命令和对应的 [agent-skills](https://github.com/luckyboy19900916/agent-skills/tree/main/skills)。只把实际测到的方向放进 `areas`。关联技能供复用时参考。
 

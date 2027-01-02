@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -28,7 +29,7 @@ function throws(callback, error) {
 }
 
 for (const name of ['app.js', 'friends.js', 'webgl-renderer.js', 'puddle-geometry.js', 'verify-d01.mjs']) {
-  const result = spawnSync(process.execPath, ['--check', new URL(name, import.meta.url).pathname], {
+  const result = spawnSync(process.execPath, ['--check', fileURLToPath(new URL(name, import.meta.url))], {
     encoding: 'utf8',
   });
   equal(result.status, 0, `${name} syntax: ${result.stderr}`);

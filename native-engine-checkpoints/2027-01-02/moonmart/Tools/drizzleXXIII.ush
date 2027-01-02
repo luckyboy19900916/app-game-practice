@@ -1,0 +1,192 @@
+// Eastbank, the morning after rain. World coordinates in cm.
+// B is the decoded PBR normal; R is a linear roughness sample.
+// Return tangent slope XY, roughness and linear albedo multiplier.
+// Kind is a material constant. No additional texture lookups or scene depth.
+if (Kind>2.5) {
+    // Long rain trails under lintels, shorter marks below the sill ends.
+    // Both wall orientations share the same continuous runoff coordinate.
+    float u=W.x+W.y;
+    float v=W.z;
+    float clay=1.-step(3.5,Kind);
+    float grit=clamp((R.r-lerp(.81,.768,clay+step(4.5,Kind)))*6.+.41*B.y,-.44,.44);
+    float warp=sin(.033*v+.097*u)+.53*cos(.044*u-.058*v);
+    float2 pos=float2(.064*u+.073*warp,.012*v+.022*u);
+    float2 ix=floor(pos), t=frac(pos);
+    t=t*t*(3.-2.*t);
+    float4 h=frac(dot(ix,float2(.1173,.1031))+float4(0.,.1173,.1031,.2204));
+    h=frac((h+13.73)*h*41.19);
+    float2 lo=lerp(h.xz,h.yw,t.x);
+    float cloud=lerp(lo.x,lo.y,t.y);
+    float a=abs(W.y);
+    float ends=min(abs(a-57.5),min(abs(abs(a-236.)-71.5),abs(abs(a-461.)-71.5)));
+    float drop=min(abs(v-499.),abs(v-787.));
+    float lip=(1.-smoothstep(18.,56.,drop+12.*warp))*(1.-smoothstep(.8,10.,abs(ends+.65*warp)));
+    lip*=clay*(1.-smoothstep(11.,27.,abs(W.x+46.)));
+    float damp=saturate(1.-.0106*max(0.,v-5.)+.41*(cloud-.5)+grit*.27);
+    float dust=smoothstep(.38,.92,cloud+.28*grit+.057*warp);
+    float thin=.5+.5*sin(.719*u+.048*warp+3.6*cloud);
+    float runoff=(.084+.091*thin*thin)*dust*(.46+.54*clay);
+    float salt=(1.-smoothstep(.06,.26,abs(damp-.412+.35*grit)))*dust;
+    float wash=.086*(cloud-.5)+.073*grit+.103*salt;
+    float stain=runoff+.206*lip*(.69+.31*thin)+.193*damp;
+    float rough=lerp(R.r,.405+.439*R.r,clay);
+    rough+=.032*(cloud-.5)-.105*damp-.081*lip+.034*salt;
+    return float4(B.xy*(.827+.107*cloud),clamp(rough,.45,.93),clamp(1.+wash-stain,.687,1.117));
+}
+float2 p=W.xy;
+float grain=saturate(R.r);
+float pixelCm=1.;
+#if PIXELSHADER
+    float2 footprint=fwidth(p);
+    pixelCm=max(footprint.x,footprint.y);
+#endif
+float fine=1.-smoothstep(.74,3.37,pixelCm);
+float road=step(.5,Kind);
+float ink=step(1.5,Kind);
+// Independent broad hollows and small wind-ruffled shoulders. Interpolate
+// hashes on rotated grids so the water does not follow the paving UVs.
+float2 basin=float2(.0108*p.x+.0039*p.y,.0115*p.y-.0043*p.x);
+float2 cell=floor(basin);
+float2 f=frac(basin); f=f*f*(3.-2.*f);
+float4 h=frac(dot(cell,float2(.1031,.0973))+float4(0.,.1031,.0973,.2004));
+h=(h+33.33)*h;
+h=frac(2.*h*h);
+float2 row=lerp(h.xz,h.yw,f.x);
+float hollow=lerp(row.x,row.y,f.y);
+float2 rubble=float2(p.x*.112+p.y*.061,p.y*.097-p.x*.054);
+float2 j=floor(rubble);
+float2 r=frac(rubble);r*=r*(3.-2.*r);
+float4 b=frac(dot(j,float2(.1639,.2167))+float4(0.,.1639,.2167,.3806));
+b=frac(b*(b+19.73)*47.1);
+float2 pair=lerp(b.xz,b.yw,r.x);
+float grit=lerp(pair.x,pair.y,r.y)-.5;
+float dust=clamp((grain-lerp(.862,.770,road))*3.26+.131*B.x,-.72,.68);
+float drift=sin(p.y*.021+3.31*hollow);
+float fold=cos(p.x*.056+p.y*.032+2.71*hollow);
+float field=.772*sin(p.x*.035+1.83*drift)+.48*cos(p.y*.037+fold)+1.41*(hollow-.5);
+float water=smoothstep(-.16,1.086,field+.136*grit-.22*dust);
+float wet=.12+.79*water;
+float edge=-p.x-309.35;
+float runnel=road*smoothstep(-1.,.7,edge)*(1.-smoothstep(52.,84.,edge+5.*fold+8.*drift+7.*grit+2.*dust));
+wet=lerp(wet,.989,runnel);
+float rainEdge=water*(1.-water);
+float2 film=float2(.0014*fold,.0015*drift);
+float2 slope=0.;
+float gain=1.;
+float rough=.59;
+float normalAmp=.72;
+if (Kind<.5) {
+    // The original tiles are 97.3 by 97.8 cm, on two slightly different
+    // pitches. Hold moisture and small grains in their recessed edges.
+    float2 tile=(p+float2(49.7,0.))/float2(98.9,98.7);
+    float2 q=frac(tile+.5)-.5;
+    float2 seam=(.5-abs(q))*float2(98.9,98.7);
+    float d=min(seam.x,seam.y);
+    float gap=(1.-smoothstep(.63,3.58,d+.71*grit+.46*dust))*fine;
+    float rim=(1.-smoothstep(1.,12.,d+2.48*grit))*(.43+.57*hollow);
+    float worn=(1.-smoothstep(.19,.43,abs(grit-.34)))*smoothstep(.17,.39,hollow);
+    float batch=frac(dot(floor(tile+.5),float2(.417,.691)));
+    float closeWall=1.-smoothstep(54.,115.,-p.x+3.9*fold);
+    wet=saturate(wet+.16*rim-.143*worn);
+    gain=lerp(.957,.719,wet)*(.945+.108*batch-.13*rim-.147*gap-.149*closeWall);
+    rough=lerp(.435+.272*grain,.235+.053*hollow,wet);
+    normalAmp=lerp(.738,.194,wet);
+    slope=film*wet+.024*sign(q)*gap*step(seam.xy,seam.yx);
+} else {
+    float shoulder=abs(abs(p.x+540.+2.78*sin(p.y*.015)+.84*drift)-81.2);
+    float tread=1.-smoothstep(6.1,21.,shoulder+2.6*fold+1.17*grit);
+    float scuff=tread*(.694+.238*hollow+.068*drift);
+    wet=saturate(wet+.093*scuff*(1.-wet));
+    float apron=1.-smoothstep(1.2,21.,abs(edge)+1.15*fold+2.5*grit);
+    float stream=smoothstep(.32,.83,hollow+.13*fold+.12*drift);
+    float curl=sin(p.y*.109-Tm*1.66+.82*fold+drift);
+    float rip=sin(p.x*.31+.11*p.y-Tm*1.88+curl*.77+3.1*hollow);
+    film+=fine*stream*float2(.0031*rip+.0017*curl,.0029*curl+.0011*rip);
+    // Only the gutter still carries moving water. Eddies occur at the
+    // actual three inlets. The centre of the lane stays calm in sunlight.
+    float mouths=min(abs(p.y+489.4),min(abs(p.y-187.),abs(p.y-431.6)));
+    float2 lip=max(float2(edge-32.5,mouths-35.7),0.);
+    float mouthDist=length(lip);
+    float drain=saturate(1.-mouthDist/35.)*runnel;
+    float slide=sin(p.y*.265-Tm*4.49+fold*1.7+.21*curl);
+    film+=fine*runnel*float2(.014*slide+.009*rip,.008*curl+.003*fold);
+    film+=fine*drain*float2(.027,.017)*sin(mouthDist*.74+Tm*9.4+fold);
+    slope=film*wet;
+    normalAmp=lerp(.55,.053,wet);
+    rough=lerp(.406+.284*grain,.117+.047*hollow,wet);
+    gain=lerp(.894,.552,wet);
+    // Hairline cracks precede the line painting. Displaced shoulders
+    // interrupt two short branches at different lateral positions.
+    float rubbleEdge=.96*fold+.81*drift+3.85*grit+.76*dust;
+    float fracture=p.y-416.-.239*(p.x+558.)+6.6*sin(.051*p.x)+rubbleEdge;
+    float sprig=fracture+.618*(p.x+524.)-2.*fold-2.2*grit;
+    float fissure=min(abs(fracture),max(abs(sprig),abs(p.x+561.)-46.));
+    float lineFade=1.-smoothstep(154.,265.,abs(p.x+586.));
+    float hair=(1.-smoothstep(.17,1.14,fissure))*lineFade*fine;
+    if (Kind>1.5) {
+        // Match the physical crossing intervals. Break the paint back
+        // from its edges, especially where wheels shear the stop line.
+        float zebra=min(15.05-abs(frac((-p.x-377.)/56.2+.5)-.5)*56.2,117.5-abs(p.y-131.));
+        float west=min(15.15-abs(frac((-p.x-417.6)/56.4+.5)-.5)*56.4,107.75-abs(p.y+686.6));
+        float stop=min(6.2-abs(p.y+69.3),179.-abs(p.x+541.9));
+        float stripe=max(4.15-min(abs(p.x+352.),abs(p.x+1154.7)),
+                        min(5.3-abs(p.x+741.6),80.75-abs(frac(p.y/313.5+.5)-.5)*313.5));
+        float border=max(max(zebra,west),max(stop,stripe));
+        float rub=1.-smoothstep(.31,2.78,border+1.76*grit+.64*dust);
+        float chip=smoothstep(.166,.49,.77*grit+.66*dust+.255*scuff+.244*rub);
+        float erase=saturate((.71*chip+.415*rub)*fine+hair*.64);
+        gain=(.509+.108*grit+.059*fold-.147*scuff)*lerp(1.,.212,erase);
+        rough=lerp(.422+.081*grain,.21+.043*hollow,wet)+.057*erase;
+        normalAmp=lerp(.382,.129,wet)+.16*erase;
+    } else {
+        // Two reinstated utility trenches seen from opposite ends of the
+        // street. The deep repair has a sawn corner; the younger cut steps
+        // back at one end where it runs into an old longitudinal seam.
+        float2 a=float2(p.x+517.,p.y+332.);
+        a.y-=.047*a.x;
+        float2 b2=float2(p.x+657.,p.y-485.);
+        b2.y+=.084*b2.x;
+        float d0=max(max(abs(a.x)-72.,abs(a.y)-136.),.72*a.x+.69*a.y-133.);
+        float d1=max(abs(b2.x)-94.,abs(b2.y)-98.+17.*smoothstep(25.,28.,b2.x));
+        float old=min(d0,d1)+rubbleEdge*.51;
+        float tar=1.-smoothstep(-.93,1.23,old);
+        float dark=(1.-smoothstep(.31,2.21,abs(old)))*fine;
+        float rim=(1.-smoothstep(1.,9.7,abs(old+1.74)+1.6*grit))*fine;
+        float joint=abs(p.x+786.+.079*p.y+3.37*drift+.551*rubbleEdge);
+        float saw=(1.-smoothstep(.4,2.,joint))*fine*(1.-tar);
+        // Local aggregate failure next to the cast-iron cover and at the
+        // outer corner of the repair. Irregular broken cells fade out at
+        // a grazing angle instead of aliasing across the whole roadway.
+        float2 centre=p-float2(-412.3,332.5);
+        float collar=abs(length(centre)-39.2+1.85*grit+.812*dust);
+        float ring=1.-smoothstep(1.5,6.3,collar);
+        float spall=1.-smoothstep(10.,47.,min(1.33*collar,length(b2-float2(-85.,-69.)))+9.*grit);
+        float2 st=p/11.57+float2(.191*grit+.047*dust,.141*fold+.046*dust);
+        float2 ij=floor(st);
+        float4 x=frac(dot(ij,float2(.127,.339))+float4(0.,.127,.339,.466));
+        float4 y=frac(x*(x+26.34)*4.159);
+        x=frac((x+.13)*(x+15.96)*5.141);
+        float4 dx=frac(st.x)-float4(0.,1.,0.,1.)-.508*(x-.5);
+        float4 dy=frac(st.y)-float4(0.,0.,1.,1.)-.508*(y-.5);
+        float4 dd=dx*dx+dy*dy;
+        float2 small=min(dd.xy,dd.zw);
+        float next=min(max(small.x,small.y),min(max(dd.x,dd.z),max(dd.y,dd.w)));
+        float gaps=1.-smoothstep(.013,.116,next-min(small.x,small.y));
+        float crack=spall*gaps*fine*smoothstep(-.329,.34,grit+.19*dust);
+        float seal=saturate(.51*dark+.324*saw+.522*hair+.373*crack+.25*ring);
+        float weather=.056*grit+.061*(hollow-.5)+.035*dust;
+        gain*=1.+weather-.119*scuff-.058*rainEdge;
+        gain*=1.-.193*tar-.091*rim+.066*ring;
+        gain*=1.-seal*(1.-.42*wet);
+        rough=lerp(rough,.361+.187*grain,tar*(1.-.88*wet));
+        rough=lerp(rough,.27+.146*grain,.82*seal);
+        normalAmp*=1.-.21*tar+.126*ring;
+        slope+=float2(.029*sign(old)*dark,.034*sign(fracture)*hair+.032*crack*grit)*fine;
+    }
+    rough+=.016*stream*wet+.013*scuff;
+    rough=lerp(rough,.083+.021*grain,runnel);
+    gain*=(1.-.21*apron)*(1.-(.136+.295*ink)*runnel);
+    normalAmp=lerp(normalAmp,.024,runnel);
+}
+return float4(B.xy*normalAmp+float2(slope.y,-slope.x),clamp(rough,.079,.927),clamp(gain,.056,1.09));
+
