@@ -100,7 +100,7 @@ const groupsM = Map.groupBy(register,w => w.group);
 const main = register.filter(w => !['其他版本','研究与共享'].includes(w.group));
 const summary = (label,list) => '| '+label+' | '+list.length+' | '+bands.map((_,i) => list.filter(w => w.m===i).length).join(' | ')+' |';
 const ledger = ['# 作品盘点 · M0–M6','',
-  '[第三批三件验收](M5-BATCH-3.md) · [第二批四件验收](M5-BATCH-2.md) · [首批三件验收](M5-BATCH-1.md) · [上轮五件验收](M5-REVIEW.md) · [77 选 10](M3-NEXT.md) · [交付入口](../releases/) · [原生工程](../native-engine-checkpoints/) · [TOP 30](X-PRIORITY.md) · [数据源](works.json) · [治理记录](MAINTENANCE.md)','',
+  '[第二批 67 选 10](M3-ROUND-2.md) · [15 件 M5 横评与 M6 候选](M5-QUALITY.md) · [第三批三件验收](M5-BATCH-3.md) · [第二批四件验收](M5-BATCH-2.md) · [首批三件验收](M5-BATCH-1.md) · [上轮五件验收](M5-REVIEW.md) · [首轮 77 选 10](M3-NEXT.md) · [交付入口](../releases/) · [原生工程](../native-engine-checkpoints/) · [TOP 30](X-PRIORITY.md) · [数据源](works.json) · [治理记录](MAINTENANCE.md)','',
   '按可独立检查的实现计数。同题的 Web、原生和独立改版可以各占一行。**'+main.length+' 个主要实现**不等于同样多的原创题材。研究、共享组件和同一路线的其他版本另列，[44 份历史页面](TRIO.md)与猫咪早期试验不重复累计。','',
   '从[第三批三件](M5-BATCH-3.md)、[第二批四件](M5-BATCH-2.md)、[首批三件](M5-BATCH-1.md)或[上轮五件与两项候选](#release-pond)开始。M 只描述本版本在约定任务内做到哪一步。[L](X-REVIEW.md)衡量原帖目标的复现程度。原型即使通关，改过规则仍须单独核对。作品是否在展厅上架也独立于评级。','',
   '| 口径 | 条目 | M0 | M1 | M2 | M3 | M4 | M5 | M6 |','|---|---:|---:|---:|---:|---:|---:|---:|---:|',

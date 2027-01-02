@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const http=require('node:http');
 const root=path.resolve(__dirname,'..');
-const {chromium}=require('playwright');
+const {chromium,firefox}=require('playwright');
 const title=['relay','terra','leap','tide'];
 const files=new Set();
 for(const folder of title){
@@ -185,7 +185,9 @@ async function tide(browser){
   console.log('PASS tide · 20 replays, pause, failed rounds, cleared rounds, UI download');
 }
 async function run(){
-  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--enable-unsafe-swiftshader']});
+  const browser=process.env.REVIEW_BROWSER==='firefox'
+    ? await firefox.launch({headless:true})
+    : await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--enable-unsafe-swiftshader']});
   try{
     console.log('Browser',browser.version());
     for(const test of [relay,terra,leap,tide]){

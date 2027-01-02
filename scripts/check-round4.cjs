@@ -1,5 +1,5 @@
 // Node 24 + Playwright. No existing browser profile or external web server.
-const {chromium}=require('playwright')
+const {chromium,firefox}=require('playwright')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'), path=require('node:path'), {pathToFileURL}=require('node:url')
 const pageURL=folder=>pathToFileURL(path.resolve(__dirname,'..','releases',folder,'index.html')).href
@@ -153,7 +153,9 @@ async function island(browser,tier){
   await p.context().close()
 }
 ;(async()=>{
-  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH})
+  const browser=process.env.REVIEW_BROWSER==='firefox'
+    ? await firefox.launch({headless:true})
+    : await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH})
   try{
     const tests=process.argv.slice(2).filter(s=>s!=='--profile')
     assert(tests.every(s=>['darkroom','low','high'].includes(s)),'Expected darkroom, low or high')

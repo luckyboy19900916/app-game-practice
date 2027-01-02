@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const { chromium } = require('playwright');
+const {chromium,firefox}=require('playwright');
 const root = path.resolve(__dirname,'..');
 const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.png':'image/png','.woff2':'font/woff2'};
 const server=http.createServer((req,res)=>{
@@ -210,7 +210,9 @@ async function timing(browser,reduced){
   await p.close();
 }
 async function run(){
-  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--enable-unsafe-swiftshader']});
+  const browser=process.env.REVIEW_BROWSER==='firefox'
+    ? await firefox.launch({headless:true})
+    : await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--enable-unsafe-swiftshader']});
   try{
     console.log('Browser',browser.version());
     if(!process.argv.includes('--timing-only')){

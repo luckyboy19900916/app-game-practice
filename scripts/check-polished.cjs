@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const { chromium } = require('playwright');
+const {chromium,firefox}=require('playwright');
 const pages = ['pond-r3','looseleaf-r3','affect-r2','ticket-r4','coil-r3'];
 const root = path.join(__dirname,'../releases');
 const server = http.createServer((req,res)=>{
@@ -127,7 +127,9 @@ const tests = {
   }
 };
 async function run() {
-  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined});
+  const browser=process.env.REVIEW_BROWSER==='firefox'
+    ? await firefox.launch({headless:true})
+    : await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined});
   try {
     for (const name of pages) {
       const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});

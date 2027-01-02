@@ -103,6 +103,54 @@ const ids = table.map((row,i)=>{
 });
 assert.equal(new Set(ids).size,77);
 assert.deepEqual(ids.slice(0,10),selected);
+// The second plan is a historical cohort. Keep the two tables auditable
+// when later releases replace entries or raise a maturity level.
+{
+  const next = read('docs/M3-ROUND-2.md');
+  const quality = read('docs/M5-QUALITY.md');
+  const rows = (doc,pattern)=>doc.split(/\r?\n/).filter(line=>pattern.test(line))
+    .map(line=>line.slice(2,-2).split(' | '));
+  function work(cell) {
+    const id = cell.match(/\(WORKS\.md#([\w-]+)\)/)?.[1];
+    assert(registered.some(w=>w.id===id),cell);
+    return id;
+  }
+  function score(row,start,max) {
+    const marks = row.slice(start,start+4).map(Number);
+    assert(marks.every(n=>Number.isInteger(n)&&n>=(max===5?1:0)&&n<=max),row.join(' '));
+    assert.equal(marks.reduce((a,b)=>a+b),Number(row[start+4]),row[0]);
+  }
+  const reranked = rows(next,/^\| \d+ \|/);
+  const remaining = reranked.map((r,i)=>{
+    assert.equal(r.length,10);
+    assert.equal(+r[0],i+1);
+    const id = work(r[1]);
+    assert.equal(+r[2],ids.indexOf(id)+1,id);
+    assert.equal(+r[3],+table[r[2]-1][6],id);
+    score(r,4,5);
+    return id;
+  });
+  assert.deepEqual([...remaining].sort(),ids.slice(10).sort());
+  assert.deepEqual(reranked,[...reranked].sort((a,b)=>b[8]-a[8]||b[4]-a[4]||b[6]-a[6]||b[7]-a[7]||a[2]-b[2]));
+  const cards = [...next.matchAll(/^#### (\d+)\. (\[.+?\]\(WORKS\.md#[\w-]+\)) · (\d+) 日/gm)];
+  assert.deepEqual(cards.map(([,n,link],i)=>{assert.equal(+n,i+1);return work(link)}),remaining.slice(0,10));
+  assert(next.includes('**'+cards.reduce((sum,m)=>sum+Number(m[3]),0)+' 个开发日**'));
+  const cohort = [...selected,'release-pond','release-looseleaf','release-affect','release-ticket','release-coil'];
+  const matrix = rows(quality,/^\| \[/);
+  const readiness = rows(quality,/^\| \d+ \|/);
+  const order = readiness.map((r,i)=>{
+    assert.equal(r.length,9);
+    assert.equal(+r[0],i+1);
+    score(r,2,3);
+    if(i)assert(+readiness[i-1][6]>=+r[6]);
+    return work(r[1]);
+  });
+  assert.deepEqual([...order].sort(),cohort.sort());
+  assert.deepEqual(matrix.map(r=>{assert.equal(r.length,6);return work(r[0])}),order);
+  assert.equal(order[0],'release-looseleaf');
+  assert(+readiness[0][6]>+readiness[1][6]);
+}
+
 const tides = json('docs/tide-r2.json');
 assert.equal(tides.stepHz,180);
 assert.equal(tides.rows.length,20);
@@ -170,7 +218,7 @@ for (const line of read(tram+'SHA256SUMS.txt').trim().split(/\r?\n/)) {
   const [sha, name] = line.split('  ');
   verify(tram+name, sha);
 }
-for (const file of ['docs/WORKS.md','docs/M5-REVIEW.md',...reviewed.keys(),'docs/M3-NEXT.md','docs/TRIO.md','docs/MAINTENANCE.md','docs/X-PRIORITY.md',
+for (const file of ['docs/WORKS.md','docs/M5-REVIEW.md',...reviewed.keys(),'docs/M3-NEXT.md','docs/M3-ROUND-2.md','docs/M5-QUALITY.md','docs/TRIO.md','docs/MAINTENANCE.md','docs/X-PRIORITY.md',
   'releases/README.md',root+'README.md',fresh+'moonmart/README.md']) {
   for (const [,url] of read(file).matchAll(/\]\(([^)]+)\)/g)) {
     if (/^https?:/.test(url)) continue;
