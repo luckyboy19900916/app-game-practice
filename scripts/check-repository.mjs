@@ -39,6 +39,30 @@ for (const r of releases) {
 // even after a later iteration becomes the recommended entry.
 const report = read('docs/M5-REVIEW.md');
 const gallery = read('releases/index.html');
+// Multi-file releases also depend on shared assets checked out with
+// platform-specific EOLs. Preserve exact release bytes and binary hashes.
+const batch = read('docs/M5-BATCH-1.md');
+const digest12 = data => createHash('sha256').update(data).digest('hex').slice(0,12);
+for (const name of ['vector','rain','forest']) {
+  const dir = 'releases/'+name+'-r2/';
+  const release = releases.find(r=>r.path===dir+'index.html');
+  const deps = release.dependencies;
+  assert.deepEqual(Object.keys(deps),Object.keys(deps).sort());
+  const stamp = '`'+release.sha256.slice(0,12)+'` / `'+digest12(JSON.stringify(deps))+'`';
+  assert(batch.includes(stamp),dir);
+  const preview = 'previews/'+name+'-r2.png';
+  assert(gallery.includes('src="'+preview+'"') && existsSync('releases/'+preview),preview);
+  for (const file of readdirSync(dir).filter(f=>f.endsWith('.js'))) {
+    assert(Object.hasOwn(deps,dir+file),dir+file);
+  }
+  for (const [file,hash] of Object.entries(deps)) {
+    assert(!relative('.',file).startsWith('..'),file);
+    if (file.endsWith('.js') && !file.startsWith('releases/')) {
+      const data=read(file).replaceAll('\r\n','\n');
+      assert.equal(createHash('sha256').update(data).digest('hex'),hash,file);
+    } else verify(file,hash);
+  }
+}
 const audited = [...report.matchAll(/\[新版 [^\]]+\]\(\.\.\/(releases\/[^)]+)\) · \[基线 [^\]]+\]\(\.\.\/(releases\/[^)]+)\) · SHA-256 前缀 `([a-f0-9]{12})`/g)];
 assert.equal(new Set(audited.map(m=>m[1])).size, 5);
 for (const [,entry,baseline,prefix] of audited) {
@@ -105,7 +129,7 @@ for (const line of read(tram+'SHA256SUMS.txt').trim().split(/\r?\n/)) {
   const [sha, name] = line.split('  ');
   verify(tram+name, sha);
 }
-for (const file of ['docs/WORKS.md','docs/M5-REVIEW.md','docs/M3-NEXT.md','docs/TRIO.md','docs/MAINTENANCE.md','docs/X-PRIORITY.md',
+for (const file of ['docs/WORKS.md','docs/M5-REVIEW.md','docs/M5-BATCH-1.md','docs/M3-NEXT.md','docs/TRIO.md','docs/MAINTENANCE.md','docs/X-PRIORITY.md',
   'releases/README.md',root+'README.md',fresh+'moonmart/README.md']) {
   for (const [,url] of read(file).matchAll(/\]\(([^)]+)\)/g)) {
     if (/^https?:/.test(url)) continue;

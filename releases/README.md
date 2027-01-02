@@ -1,11 +1,14 @@
 # 网页交付
 
-[M5 独立验收](../docs/M5-REVIEW.md) · [本地展厅](index.html) · [版本指纹](manifest.json) · [证据与验收](../docs/WORKS.md#release-pond)
+[首批三件验收](../docs/M5-BATCH-1.md) · [上轮五件验收](../docs/M5-REVIEW.md) · [本地展厅](index.html) · [版本指纹](manifest.json) · [证据与验收](../docs/WORKS.md#release-pond)
 
-在根目录启动 `./serve.sh` 后访问 `/releases/`。也可用本地浏览器打开 index.html。GitHub 的文件页只显示源码。
+在根目录启动 `./serve.sh` 后访问 `/releases/`。Windows 也可以在仓库根目录用 `python -m http.server 8788 --bind 127.0.0.1`，访问[本地交付](http://127.0.0.1:8788/releases/)。便利店、像素林使用 ES 模块，需从本机服务打开，保留同仓的 demos 和 shared 目录。GitHub 的文件页只显示源码。
 
 | 项目 | 推荐入口 | 基线与范围 |
 |---|---|---|
+| 星印工坊 | [R2](vector-r2/index.html) | [原编辑器](../experiments/README.md#vector)。存工程、编辑曲线，导出透明背景。 |
+| 雨夜便利店 | [R2](rain-r2/index.html) | [原场景](../demos/rain-store/)。共用原场景、字体、音效与 Three.js，改造点单与反馈。 |
+| 风中像素林 | [R2](forest-r2/index.html) | [原场景](../demos/wind-pixel-forest/)。复用像素图、相机与声音，改造风场和渲染预算。 |
 | 夜池 · 循波 | [R3](pond-r3/index.html) · [R2](pond-r2/index.html) | [OpenPixel 的 night-pond](https://github.com/ma1902056219-coder/openpixel/tree/7f2763f2e9f51a5416eede5780249891ef49c0ef/works/night-pond)，MIT。对照喂鱼与引导。 |
 | 本机写生簿 | [R3](looseleaf-r3/index.html) · [R2](looseleaf-r2/index.html) | [Looseleaf Postcard](https://kevintngo.github.io/looseleaf/#/components/sketchpad) 固定版本 4bdb647，保留原笔材及作者字体和 [MIT](looseleaf-r2/LICENSE)。新增本地续画。 |
 | 夜航书会 | [R2](affect-r2/index.html) · [R1a](affect-r1a/index.html) | [affectUI 免费组件](https://github.com/flohoeller/affectui/tree/c4ca5e1f70da04c2f360736ca4cae92480dca983)，MIT。原三项基础上可加排至九项并导出。 |
@@ -15,7 +18,7 @@
 | 一瞥词笺 | [R2a 候选](glance-r2a/index.html) · [R2](glance-r2/index.html) · [R1a](glance-r1a/index.html) | 基于[一瞥识字](../experiments/README.md#glance)。查阅与间隔复答需复验，网页模拟锁屏。 |
 | 栖月屿 | [XXVIII](chestnut-xxviii/index.html) | [源码](chestnut-xxviii/source/)与 [Three.js 许可](chestnut-xxviii/source/vendor/LICENSE)。运行 `node releases/chestnut-xxviii/source/build.cjs` 生成 Isle.html、Room.html，前者可归一换行与交付页比对。 |
 
-表中前五项左侧为最新 M5，右侧为原 M4 对照版。当前版本音效默认关闭。
+前三件原版为 M3，夜池至绒尾的五件原版为 M4。八件新版均默认静音。首批三件均通过两位独立评审的 M4 对照，3 件通过 M5 专项验收。
 
 写生簿在同一浏览器、同一站点保存。原来通过独立启动器留存的画作，需要运行 `node releases/looseleaf-r3/launcher/server.cjs` 后在原浏览器访问 [原本机地址](http://127.0.0.1:48327/postcard/)。更换端口或用户配置会进入不同存储空间。请另存 SVG 备份。未收录启动批处理或任何个人画作。
 

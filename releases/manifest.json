@@ -88,5 +88,57 @@
     "path": "releases/coil-r3/index.html",
     "bytes": 90527,
     "sha256": "3720e36c8e66faf4efab8cc449691bc8a18ba73546cb6315fba0ca8542da83a6"
+  },
+  {
+    "id": "proto-vector",
+    "path": "releases/vector-r2/index.html",
+    "bytes": 5318,
+    "sha256": "39fd2d8f17648e43d397aa282fec45c469045618044218351e9cead8b8c53999",
+    "dependencies": {
+      "releases/vector-r2/editor.js": "c261bf5c713fff7942df76296649c5054087d47f35687c9b9e2c2ac509406ad7"
+    }
+  },
+  {
+    "id": "demo-rain-store",
+    "path": "releases/rain-r2/index.html",
+    "bytes": 7561,
+    "sha256": "89c060881b7434d996a0cbe32a08b76aa3de181e4f8b1703ac4de8c6bb3d30a6",
+    "dependencies": {
+      "demos/rain-store/bloom.js": "1c5443a3f2735862b89ef4118a408710b322435b0aafdbb5f21723fff52268af",
+      "demos/rain-store/folk.js": "4b5d51a11c55c213868100ba4f8eecfa8da857fdc3bf073d105b983dda152782",
+      "demos/rain-store/fonts/book.woff2": "cb393b2afbc12eb65949b1114fc28f85b5c4350f237a124339afec0b02f946a4",
+      "demos/rain-store/food.js": "1ca5343cb20b0e1ac93733309cb8588b6899403f056b2601a2b0121554690761",
+      "demos/rain-store/fx.js": "46ac16dbb8cc211c03c1674cc088cb25a754ff6e6f250feb034c57143e2b5fe1",
+      "demos/rain-store/kit.js": "f18bf774897db345dd0a636e4522bd509e797960117d5561e979307f9cbe8a12",
+      "demos/rain-store/sound.js": "0af423e4ff5c460da40284fe1f29203a2ebeb56ff2295cd54f53603fdc47b2e1",
+      "demos/rain-store/street.js": "8cfcb39dae8a547d31719e3821cab2d97ba716821376d928bad1f0b88663aca3",
+      "demos/rain-store/vendor/three.module.min.js": "635fc01cfdc73255bc3e6a97e4bf5793e05e6e762e49e613131c66ee5aba445f",
+      "releases/rain-r2/counter.js": "887401ea08bbbb0c122314df9487c09f3b1cf1b3739a41f217ab82f73db16739",
+      "releases/rain-r2/main.js": "966bff9ab7dd3869aacf198ea1ec9381dc4ab69d34995d50cf14d1c0f6bace59"
+    }
+  },
+  {
+    "id": "demo-wind-pixel-forest",
+    "path": "releases/forest-r2/index.html",
+    "bytes": 4462,
+    "sha256": "5a980f586a2dc915d9e9cbf20654ee818126ab4fce7bf35ee1537ff0bad5d0ba",
+    "dependencies": {
+      "demos/wind-pixel-forest/assets/center-birch.png": "42f519b7a6f154e1a0919a9e224a36e0b9e72e84ac895512238abd21a64f68a7",
+      "demos/wind-pixel-forest/assets/clearing-ground.png": "ff048b9d142cce534767e19c7a43c5279370b310bc23a74bdda5d932258388b1",
+      "demos/wind-pixel-forest/assets/distant-canopy.png": "2e4c66ffa7f8fa1011725371d05e29065283c2a8f5c24365bdaeb0e4a61288f7",
+      "demos/wind-pixel-forest/assets/east-spruce.png": "0c76190e3a1cb706340a0cadd591cbf67e13811963da3213138cfb0a51e2582e",
+      "demos/wind-pixel-forest/assets/foreground-shrubs.png": "c7e223b7cffa4cef526cbd5bec24c9846188b0b7117422edea168e9fde0acf96",
+      "demos/wind-pixel-forest/assets/leaf-sprites.png": "d14f627b4ffb170dc646df550900d9ef94cd52adb1a1fd3991e1d3f9c86ad282",
+      "demos/wind-pixel-forest/assets/west-oak.png": "03276cf2be251209cf840bb8778255fc5ff04bb19c4f5b0427991e5441b45ae0",
+      "demos/wind-pixel-forest/scene-camera.js": "79e6087352014b842f613e57d18f974068f2c95a7176024efe40624d2107bb3a",
+      "demos/wind-pixel-forest/wind-physics.js": "3828ef9d5b7644aede1ad86fa2da361a09c0b5c8a85ec5ae7995e7ffb5c6240d",
+      "releases/forest-r2/app.js": "421a12d7633a075508317b54d389394fc1a2051b446a0fc4bd483dfaaa521d8c",
+      "releases/forest-r2/breeze.js": "b09414b42d7f57af70644ece13119fc28ee7e95856f120d49217992da8620f4d",
+      "releases/forest-r2/pixel-renderer.js": "2d00a53e054efbbe9773b820744bca624bf0fa8688bc9df4f2377d6a4ec6c4a7",
+      "releases/forest-r2/wind-physics.js": "765e9f5f54dfd331b92c72fc053ccf4e419a6e5aa0da72d2a816c93001aa5be4",
+      "shared/audio-engine.js": "37f43bba924e7d6c6bf4295d55bbd15ace5305cd5eb5d417459739de342184fa",
+      "shared/feel-engine.js": "3c092dfbc91ec34ee78050a10035bd57d7bb59660c638a052fb5a81106edd6ec",
+      "shared/soundscapes/d14-wind-forest.js": "898460aad1ee31b13feea8efa5c60aa30fc6c591620a1b73f386046ac8330443"
+    }
   }
 ]

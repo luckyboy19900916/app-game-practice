@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星印工坊 · 曲线与镂空</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131e;color:#f3f4fc;font:14px/1.55 system-ui,sans-serif;--line:#323644;--mint:#8ff2cf}
+header,nav,section,footer,.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header{padding:14px 3vw;border-bottom:1px solid var(--line);background:#1c202d}
+h1{font-size:19px;margin:0 auto 0 0;letter-spacing:.06em}h1 b{color:var(--mint);font-size:23px}
+button,select{min-height:38px;padding:6px 11px;cursor:pointer;border:1px solid transparent;background:#2a3041;border-radius:9px;font:inherit;color:inherit;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+button:enabled:hover,select:hover,button:focus-visible{border-color:var(--mint)}
+button[aria-pressed=true],.prime{background:var(--mint);color:#0b312c;font-weight:650}
+main{display:grid;max-width:1290px;margin:auto;grid-template-columns:142px 1fr 255px;gap:24px;padding:24px 3vw}
+aside,nav{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+nav,aside{background:#1b1f2b;padding:16px;border-radius:16px;align-self:start}
+small,label,footer,output{font-size:12px;letter-spacing:.04em;color:#aeb7cb}
+label{display:block;margin:9px 0 3px}
+section{gap:6px}section button{flex:auto}
+figure{margin:0;min-width:0}svg{touch-action:none;display:block;width:min(100%,max(320px,100dvh - 210px));margin:0 auto;background-color:#fffaf0;background-image:radial-gradient(#d2cfc9 1px,transparent 1px);background-size:4.16667% 4.16667%;box-shadow:0 14px 38px #0003;border-radius:9px;user-select:none}
+svg[data-tool=pen],svg[data-tool=circle],svg[data-tool=star]{cursor:crosshair}
+[data-role]{cursor:grab}
+figcaption{display:flex;justify-content:space-between;margin:0 auto 12px;align-items:center;gap:6px}
+output{display:block;text-align:center;min-height:43px;padding:12px 0 0;color:var(--mint)}
+#layers{overflow:auto;max-height:235px}
+#layers button{display:flex;align-items:center;width:100%;gap:10px;text-align:left;margin:3px 0}
+#layers i{display:block;width:13px;height:13px;border-radius:3px;border:1px solid #181b2c40}
+#colors{display:flex;gap:8px}#colors button{width:26px;min-height:26px;border-radius:50%;border:2px solid #181b2c}#colors button[aria-pressed=true]{outline:2px solid white}
+footer{justify-content:space-between;padding:0 3vw 22px}#tip{font-size:13px;color:#c7d1e2}#draft{color:var(--mint)}
+@media(max-width:960px){main{gap:12px;padding:16px;grid-template-columns:100px 1fr 226px}aside,nav{padding:10px}button,select{padding:5px 8px}}
+@media(max-width:790px){
+ header{padding:8px 10px;gap:5px}h1{font-size:16px}h1 b{font-size:18px}
+ main{display:flex;flex-direction:column;gap:8px;padding:10px;max-width:560px}nav,aside{width:100%;padding:8px}nav{flex-direction:row;flex-wrap:wrap;gap:4px}nav button{flex:auto}
+ nav label,nav small{display:none}button,select{font-size:13px;padding:4px 7px;min-height:36px}
+ figcaption{margin:0 0 7px}output{padding-top:6px;min-height:25px}#layers{display:flex;gap:4px}#layers button{min-width:max-content;width:auto}label{margin:0}
+ #tip{font-size:12px}#colors button{min-height:29px;width:29px}aside{gap:5px}footer{padding:3px 14px 20px}
+}
+</style>
+<header><h1><b>✦</b> 星印工坊</h1>
+ <button id="audio" aria-pressed="false">音效关</button>
+ <button id="open">打开</button><input type="file" id="file" accept=".json" hidden>
+ <button id="project">存工程</button><button id="svg">SVG</button><button class="prime" id="png">PNG</button>
+</header>
+<main>
+ <nav aria-label="绘图工具">
+  <label>工具</label>
+  <button data-tool="select">选择</button><button data-tool="node">节点</button>
+  <button data-tool="pen">钢笔</button><button data-tool="circle">圆形</button><button data-tool="star">星形</button>
+  <button id="close" hidden>闭合</button><button id="stop" hidden>取消</button>
+  <label>选区</label>
+  <button id="all">全选</button><button id="erase">删除</button>
+  <small>Shift 多选<br>方向键微调<br>Ctrl Z 撤销</small>
+ </nav>
+ <figure>
+  <figcaption><select id="sample" aria-label="载入范例">
+   <option value="">载入范例…</option><option value="orbit">星轨印章</option><option value="star">星形</option><option value="ring">空心圆</option><option value="petal">相交曲线</option><option value="blank">空白画板</option>
+  </select><span class="row"><button id="undo">撤销</button><button id="redo">重做</button></span></figcaption>
+  <svg id="paper" viewBox="0 0 512 512" aria-label="512 像素透明画板"></svg>
+  <output id="notice" role="status"></output>
+ </figure>
+ <aside>
+  <label>填色</label><div id="colors"></div>
+  <section><button id="union">联合</button><button id="cut">减去顶层</button><button id="split">拆分</button></section>
+  <section><button id="center">居中</button><button id="raise">置顶</button><button id="multi" aria-pressed="false">多选</button></section>
+  <label id="count"></label><div id="layers"></div>
+  <div id="tip"></div>
+ </aside>
+</main>
+<footer><span>512 × 512　·　透明画板　/　PNG 2×</span><span id="draft"></span></footer>
+<script src="editor.js"></script>
+</html>

@@ -1,15 +1,27 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>交付与候选 · 实践库</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel=icon href=data:,><title>交付与候选 · 实践库</title><style>
 body{margin:auto;max-width:1020px;padding:36px 6vw 80px;background:#faf9f3;color:#213c34;font:16px/1.65 system-ui,sans-serif}a{color:#126154;text-underline-offset:4px}nav{display:flex;gap:1.4em;flex-wrap:wrap;font-size:14px}h1,b{font-family:Georgia,"Songti SC",serif}h1{font-size:clamp(36px,6vw,64px);margin:50px 0 0;line-height:1.2}h2{font-size:18px;margin:44px 0 14px}.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}.card{display:flex;flex-direction:column;padding:20px;border:1px solid #ccd8ce;border-radius:12px;text-decoration:none;background:white}.card:hover,.card:focus-visible{outline:2px solid #29755c}.card b{font-size:22px;margin-top:12px}.card p{margin:5px 0 24px;color:#36473f}.card span,strong{font-size:13px}strong{margin-top:auto}footer{margin-top:44px;border-top:1px solid #ccd8ce;padding-top:18px;font-size:14px}code{overflow-wrap:anywhere}
 .featured .card{overflow:hidden;padding:0 20px 18px}
 .featured img{width:calc(100% + 40px);margin:0 -20px 15px;aspect-ratio:1.88/1;object-fit:cover;background:#eee}
 .featured .card span{color:#516354}.previous{display:grid;gap:8px;margin:14px 0}
 details{border-bottom:1px solid #ccd8ce;margin-top:16px;padding-bottom:12px}summary{cursor:pointer;color:#126154;padding:9px 0}
-@media(min-width:970px){.featured{grid-template-columns:repeat(6,minmax(0,1fr))}.featured .card{grid-column:span 2}.featured .card:nth-child(-n+2){grid-column:span 3}.featured .card:nth-child(-n+2) img{aspect-ratio:1.78/1}}
+@media(min-width:970px){.featured{grid-template-columns:repeat(6,minmax(0,1fr))}.featured .card{grid-column:span 2}.featured:not(.batch) .card:nth-child(-n+2){grid-column:span 3}.featured:not(.batch) .card:nth-child(-n+2) img{aspect-ratio:1.78/1}}
 @media(max-width:560px){body{padding:24px 5vw}h1{margin-top:32px}h2{margin-top:24px}nav{gap:12px}}
 </style></head><body>
-<nav><a href="../index.html">← 作品展厅</a><a href="../docs/WORKS.md">成熟度与证据</a><a href="../docs/X-PRIORITY.md">优先任务</a><a href="../docs/M5-REVIEW.md">独立验收</a><a href="../docs/M3-NEXT.md">下一批十件</a></nav>
-<main><h1>交付与候选</h1><p>八个项目，十五个版本。五件新作支持可选音效，默认静音。</p>
-<h2>通过独立验收 · M5</h2><div class="items featured">
+<nav><a href="../index.html">← 作品展厅</a><a href="../docs/WORKS.md">成熟度与证据</a><a href="../docs/X-PRIORITY.md">优先任务</a><a href="../docs/M5-REVIEW.md">首轮验收</a><a href="../docs/M5-BATCH-1.md">三件复审</a><a href="../docs/M3-NEXT.md">提升计划</a></nav>
+<main><h1>交付与候选</h1><p>十一个项目，十八个版本。下列八件作品默认静音，均可开启声音。</p>
+<p id="local" hidden>便利店与像素林需要本机服务。在仓库根目录执行 <code>./serve.sh</code>，按终端提示进入 <code>/releases/</code>。Windows 可运行 <code>python -m http.server 8788 --bind 127.0.0.1</code> 并打开 <a href="http://127.0.0.1:8788/releases/">本机展厅</a>。</p>
+<script>document.getElementById('local').hidden=location.protocol!=='file:'</script>
+<h2>首批三件 · M3 升至 M5</h2><div class="items featured batch">
+<a class="card" href="./vector-r2/index.html"><img alt="" src="previews/vector-r2.png"><span>M5　/　R2　·　曲线与镂空</span><b>星印工坊</b><p>拖出曲线，给图层打孔。保存工程，重开后还能拆分修改。</p><strong>打开 ↗</strong></a>
+<a class="card" href="./rain-r2/index.html"><img alt="" src="previews/rain-r2.png"><span>M5　/　R2　·　雨夜值班</span><b>雨夜便利店</b><p>按图递上热食，集齐四颗星，再点亮招牌帮小鸭找妈妈。</p><strong>打开 ↗</strong></a>
+<a class="card" href="./forest-r2/index.html"><img alt="" src="previews/forest-r2.png"><span>M5　/　R2　·　追风</span><b>风中像素林</b><p>轻扫树梢改变方向。打开连风，看上一阵风慢慢消退。</p><strong>打开 ↗</strong></a>
+</div>
+<details><summary>对照旧版 · M3</summary><div class="previous">
+<a href="../experiments/index.html?solo#vector">星印工坊 · M3</a>
+<a href="../demos/rain-store/index.html">雨夜便利店 · M3</a>
+<a href="../demos/wind-pixel-forest/index.html">风中像素林 · M3</a>
+</div></details>
+<h2>上轮五件 · M5</h2><div class="items featured">
 <a class="card" href="./pond-r3/index.html"><img alt="" src="previews/pond-r3.png"><span>M5　/　R3　·　水路与花灯</span><b>夜池 · 循波</b><p>喂鱼后，沿水面划一条路。也可以选一朵花，等锦鲤游到花旁。</p><strong>打开 ↗</strong></a>
 <a class="card" href="./looseleaf-r3/index.html"><img alt="" src="previews/looseleaf-r3.png"><span>M5　/　R3　·　本地续画</span><b>本机写生簿</b><p>保存一张画，再续上一笔。对照旧稿，或者把两种画法都留下。</p><strong>打开 ↗</strong></a>
 <a class="card" href="./affect-r2/index.html"><img alt="" src="previews/affect-r2.png"><span>M5　/　R2　·　书会安排</span><b>夜航书会 · 决定台</b><p>从三件事开始，选海报、布置桌椅。加排六项，再导出整晚的安排。</p><strong>打开 ↗</strong></a>

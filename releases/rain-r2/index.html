@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>雨夜便利店</title>
+<meta name="theme-color" content="#1b1930">
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#231b3a;--card:min(20.5vw,104px)}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1930;overscroll-behavior:none;font-family:Book,"Kaiti SC",KaiTi,serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+@font-face{font-family:Book;src:url(../../demos/rain-store/fonts/book.woff2) format('woff2');font-display:block}
+#title{position:fixed;left:0;right:0;top:max(6.5vh,calc(env(safe-area-inset-top) + 34px));margin:0;text-align:center;font-weight:400;font-size:clamp(44px,9.4vmin,92px);line-height:1.2;letter-spacing:.1em;text-indent:.1em;color:#fff3dc;-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;pointer-events:none;transition:opacity .9s}
+#title small{display:block;margin-top:.35em;font-size:.4em;letter-spacing:.06em;text-indent:.06em;color:#ffe2a6}
+@media (orientation:landscape){#title{right:auto;left:6vw;top:7vh;text-align:left}}
+#title.gone{opacity:0}
+#say{position:fixed;left:5vw;right:5vw;bottom:calc(var(--card) + 38px + env(safe-area-inset-bottom));margin:0;text-align:center;font-size:clamp(23px,3.5vmin,38px);line-height:1.4;letter-spacing:.04em;color:#fff3dc;-webkit-text-stroke:.2em var(--ink);paint-order:stroke fill;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s}
+#say.high{bottom:auto;top:13vh}
+@media (orientation:landscape){#say.high{top:6vh}}
+#say.on{opacity:1;transform:none}
+button{border:0;color:#fff3dc;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit}
+#note{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:44px;height:44px;padding:0;border-radius:50%;font:20px/44px serif;background:#2c2648c0}
+#note.off{opacity:.45;text-decoration:line-through}
+#tray{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:min(2.6vw,18px);transform:translate(-50%,190%);visibility:hidden;transition:transform .5s cubic-bezier(.3,1.35,.5,1),visibility .5s}
+#tray.on{transform:translate(-50%,0);visibility:visible}
+#tray button{width:var(--card);height:var(--card);padding:0;border:3px solid var(--ink);border-radius:24px;background:#fdf1d6;box-shadow:inset 0 -6px 0 #efd6a8,0 5px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+#tray button:active{transform:translateY(4px);box-shadow:inset 0 -6px 0 #efd6a8,0 1px 0 var(--ink)}
+#tray canvas,#want canvas{display:block;width:86%;height:86%;margin:auto}
+#tray .hint{animation:nudge .75s infinite}
+@keyframes nudge{0%,100%{transform:none}30%{transform:translateY(-9px) rotate(-4deg)}60%{transform:translateY(-3px) rotate(4deg)}}
+#want{position:fixed;left:0;top:0;width:calc(var(--card)*.98);height:calc(var(--card)*.98);margin:calc(var(--card)*-.98) 0 0 calc(var(--card)*-.49);pointer-events:none}
+#want i{position:absolute;inset:0;display:flex;background:#fffaf0;border:3px solid var(--ink);border-radius:50%;transform:scale(0);transform-origin:50% 112%;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#want i::after{content:"";position:absolute;left:50%;bottom:-11px;width:16px;height:16px;margin-left:-11px;background:#fffaf0;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg) skew(8deg,8deg)}
+#want.on i{transform:none}
+#ring{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .4s}
+#ring.on{opacity:1}
+#ring::before,#ring::after{content:"";position:absolute;left:-44px;top:-44px;width:82px;height:82px;border:3px solid #fff3dc;border-radius:50%;animation:ring 1.5s infinite ease-out}
+#ring::after{animation-delay:.75s}
+@keyframes ring{from{transform:scale(.3);opacity:1}to{transform:scale(1.25);opacity:0}}
+#again{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);height:56px;padding:0 30px;border:3px solid var(--ink);border-radius:28px;background:#fdf1d6;box-shadow:inset 0 -5px 0 #efd6a8,0 5px 0 var(--ink);color:#5a3c1c;font-size:24px;letter-spacing:.08em;transition:opacity .8s}
+#again[hidden]{display:none}
+@media (orientation:landscape){#again{bottom:16vh}}
+
+#start,#shine{position:fixed;bottom:max(7vh,24px);left:50%;transform:translateX(-50%);padding:10px 28px;font-size:21px;letter-spacing:.08em;background:#ffe7ae;color:var(--ink);border:3px solid var(--ink);border-radius:30px;box-shadow:0 4px #b77559;white-space:nowrap}
+@media (orientation:portrait){#start{bottom:max(13vh,50px)}}
+#receipt{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));padding:6px 12px;border:1px solid #f9cd9138;border-radius:24px;background:#231b3ae0;color:#aea3ba;font:19px/26px system-ui;pointer-events:none}
+#receipt span+span{margin-left:7px}
+#receipt .done{color:#ffd776;text-shadow:0 0 12px #fbb865}
+#note.off{opacity:.85}
+#note{font:18px/44px system-ui}
+#tray button{position:relative;touch-action:manipulation}
+#tray button canvas{pointer-events:none}
+#tray .miss{border-color:#f69388;box-shadow:0 0 0 3px var(--ink);background:#ffd5c1}
+#tray .miss::after,#tray .match::after{position:absolute;top:-9px;right:-8px;border-radius:50%;width:25px;height:25px;content:"×";background:#922b46;color:white;font:bold 20px/24px system-ui}
+#tray .match::after{content:"✓";background:#166445}
+#tray button::before{content:attr(data-title);position:absolute;bottom:4px;left:0;right:0;color:#492e37;font:600 12px/1.1 system-ui}
+#tray button canvas{margin:0 auto 13px;width:78%;height:78%}
+#tray button:focus-visible,#start:focus-visible,#shine:focus-visible{outline:3px solid #ffd259;outline-offset:3px}
+#say{font-size:clamp(19px,3.5vmin,32px)}
+#again{white-space:nowrap}
+@media (orientation:landscape){
+  :root{--card:min(15vh,13vw,100px)}
+  #say{bottom:calc(var(--card) + 28px + env(safe-area-inset-bottom))}
+  #say.high{top:14vh}
+  #again{bottom:6vh}
+}
+@media (max-height:480px) and (orientation:landscape){
+  :root{--card:clamp(52px,15vh,68px)}
+  #say{top:10px;bottom:auto;left:22%;right:18%;font-size:17px}
+  #say.high{top:12px}
+  #receipt{left:6px;top:8px;font-size:15px;padding:4px 6px}
+  #receipt span+span{margin-left:3px}
+  #tray button{border-radius:14px}
+  #tray button::before{font-size:10px}
+  #note{top:5px}
+}
+@media (prefers-reduced-motion:reduce){#tray,#say,#want i{transition:none}#tray .hint,#ring::before,#ring::after{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"../../demos/rain-store/vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="下雨的夜里，街角的星星便利店亮着灯，小动物们一个个来躲雨"></canvas>
+<h1 id="title">雨夜便利店<small>帮猫店员招待客人吧</small></h1>
+<div id="want" aria-hidden="true"><i><canvas></canvas></i></div>
+<div id="ring" aria-hidden="true"></div>
+<p id="say" role="status"></p>
+<div id="tray" role="group" aria-label="选一份餐点"></div>
+<div id="receipt" role="img" hidden></div>
+<button id="start">开门迎客</button>
+<button id="shine" hidden>点亮招牌</button>
+<button id="again" hidden>再开一夜</button>
+<button id="note" aria-label="声音" class="off" aria-pressed="false">♪</button>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
