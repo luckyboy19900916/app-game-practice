@@ -238,9 +238,9 @@ const prototypes = {
   },
   grid:{
     heading:'熄灯入弯',
-    post:'https://x.com/nitzanwilnai/status/2134471794023391685',
+    post:'https://x.com/nitzangames/status/2134471794023391685',
     site:'https://nitzan.games/play/formula-start',
-    credit:'@nitzanwilnai  ·  Formula Start 起跑与首弯',
+    credit:'@nitzangames  ·  Formula Start 起跑与首弯',
     category:'游戏开发   /   核心玩法',
     skills:['game-mechanics-balance-opt','game-release-playtest'],
     use:'等五列红灯熄灭后发车，从车阵中找空隙，切换镜头，判断入弯制动点。',

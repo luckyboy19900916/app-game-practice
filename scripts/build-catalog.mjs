@@ -1,6 +1,6 @@
 // node scripts/build-catalog.mjs [--check] [本机视频根目录]
 import { readFileSync, writeFileSync, readdirSync, existsSync, realpathSync } from 'node:fs';
-import { resolve, join, relative } from 'node:path';
+import { resolve, join, relative as relativePath, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -20,6 +20,7 @@ const local = roots.length ? realpathSync(roots[0]) : null;
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 
 // 先完成引用、文件和校验值检查。失败时保留上一次可用的目录。
+const relative = (from, to) => relativePath(from, to).split(sep).join('/');
 const generated = new Map();
 const write = (file, content) => generated.set(resolve(file), content);
 const read = file => generated.get(resolve(file)) ?? readFileSync(file, 'utf8');
@@ -243,7 +244,7 @@ const pending = sections.filter(([, t]) => !t[6]);
 const remaining = ['P0', 'P1', 'P2'].map(p => p + ' ' + pending.filter(([, t]) => t[3] === p).length + ' 项').join('、');
 const latest = '[本轮实测与补录](X-AI-CASES.md#2026-12-26-在线实测与补录)';
 const index = [
-  '# 按开发任务查 Demo、X 案例和视频', '',
+  '# 按开发任务查 Demo、X 案例和视频', '', '[575 条 X 链接与 34 个 GitHub 仓库 · 2027-01-02 核对](X-INDEX.md)', '',
   '[App 开发](#app-开发) · [游戏开发](#游戏开发) · [本仓实践与评估](PRACTICE.md) · [X 站外待补](GAPS.md) · [原帖说明与许可](X-AI-CASES.md) · [视频校验表](REFERENCE-VIDEOS.md)', '',
   `${slugs.length} 个 Demo 目录，${listed.length} 件上架。共 ${cases.length} 条 X 帖、${clips.length} 段去重 X 原片。本仓实操录屏与合辑另计。每帖按主要用途列一次，文件名可在本机播放页搜索。多帖可能共用视频，横线表示没有直接记录。`, '',
   `${latest} · ${cases.filter(([, p]) => p[5]).length} 条附站外入口，其中 ${cases.filter(([, p]) => p[6]).length} 条有操作记录。X 站外实测仅覆盖注明的动作。各方向单列本仓复评，二者独立统计。`, '',
@@ -437,7 +438,8 @@ if (local) {
     .replace('/*CATALOG*/', () => data));
 }
 
-const changed = [...generated].filter(([file, contents]) => !existsSync(file) || readFileSync(file, 'utf8') !== contents);
+const lf = text => text.replaceAll('\r\n', '\n');
+const changed = [...generated].filter(([file, contents]) => !existsSync(file) || lf(readFileSync(file, 'utf8')) !== lf(contents));
 if (check) {
   if (changed.length) {
     for (const [file] of changed) console.error('缺失或待更新　' + relative('.', file));

@@ -82,7 +82,7 @@ export const works = {
 
 // 帖子 ID → 账号、标题、主要方向、共用能力、关联作品（含灵感和技术参考）、可选的站外入口、可选的操作实测日期与结果
 export const posts = {
-  "2136626986797940823": ["FxLegi57679", "Megacity 都市侦探 · Opus 5.6", "book", ["美术资产", "技术实现", "AI 制作流程"], [], "https://synagy.org/megacity"],
+  "2136626986797940823": ["Legi_AI", "Megacity 都市侦探 · Opus 5.6", "book", ["美术资产", "技术实现", "AI 制作流程"], [], "https://synagy.org/megacity"],
   "2136607225519157538": ["AndresA_Dev", "Bonsai Island 三维盆景 · Opus 5.6", "world", ["美术资产", "技术实现", "AI 制作流程"], [], "https://andres-aguilar-dev.github.io/bonsai-island/"],
   "2136568950242803768": ["DhyanRajesh23", "Detour 陆路与水上跟拍 · Opus 5.6", "camera", ["技术实现", "动画制作", "AI 制作流程"], [], "https://detour-game.pages.dev"],
   "2136566013315747911": ["mindblown_ai", "Mud Wheels 越野天气 · Opus 5.6", "fx", ["技术实现", "动画制作", "AI 制作流程"], [], "https://mud-wheels.mindblown.ai"],
@@ -205,9 +205,9 @@ export const posts = {
   "2132991409074704815": ["SamGCoder", "TreeGen Studio 场景编辑器 · Astra 6.3 与 Fable 5.2", "creative", ["美术资产", "AI 制作流程", "技术实现"], [], "https://samg-coder.github.io/ProcThreeTree/?view=scene", "2026-12-21 桌面创建、撤销、重做、导出 ZIP"],
   "2133066072471351784": ["philfreo", "三维住宅平面图接入 HomeKit · Opus 5.5", "device", ["美术资产", "AI 制作流程", "技术实现"], []],
   "2130003840040898798": ["liuliangsir", "Bone2D 访客编辑与保存入口 · 未注明模型", "flow", ["技术实现", "工程质量"], [], "https://bone2d.cloud/demo"],
-  "2134471794023391685": ["nitzanwilnai", "Formula Start 起跑与首弯 · Astra 6.3", "play", ["AI 制作流程", "技术实现", "工程质量"], [], "https://nitzan.games/play/formula-start", "2026-12-21 抢跑、重试、起步、未完赛"],
+  "2134471794023391685": ["nitzangames", "Formula Start 起跑与首弯 · Astra 6.3", "play", ["AI 制作流程", "技术实现", "工程质量"], [], "https://nitzan.games/play/formula-start", "2026-12-21 抢跑、重试、起步、未完赛"],
   "2134398098067640321": ["thejsnode", "Trestle & Timber 季节与时段 · Astra 6.3", "world", ["美术资产", "AI 制作流程", "动画制作"], [], "https://trestle-and-timber.angelrod.workers.dev/"],
-  "2134344278264758654": ["NitinNotNeutral", "Flappy Modiji 暂停与换难度重开 · Gemini Helium", "hud", ["AI 制作流程", "技术实现", "工程质量"], [], "https://flappy-modiji-v2.vercel.app", "2026-12-26 限速启动，暂停后断网，恢复、结算与重开"],
+  "2134344278264758654": ["codesbynitin", "Flappy Modiji 暂停与换难度重开 · Gemini Helium", "hud", ["AI 制作流程", "技术实现", "工程质量"], [], "https://flappy-modiji-v2.vercel.app", "2026-12-26 限速启动，暂停后断网，恢复、结算与重开"],
   "2134667656225784302": ["lycaFenrir", "Mechanized Wonder 菜单与设置 · 未注明模型", "hud", ["美术资产", "技术实现"], []],
   "2133212898059301289": ["ctnicholasdev", "多人地图部署与在线对局 · Astra 6.3", "engine", ["AI 制作流程", "技术实现"], [], "https://lblcks.io/FdRosUC"],
   "2133952219859070995": ["itsfazley", "Sundown 航行天气与昼夜变化 · Astra 6.3", "fx", ["美术资产", "动画制作", "AI 制作流程"], []],

@@ -1,5 +1,7 @@
 # App 与游戏开发实践库
 
+[575 条 X 链接与 34 个 GitHub 仓库 · 2027-01-02 核对](docs/X-INDEX.md)
+
 [早期作品机制速览](OVERVIEW.md) · [共享接口](shared/API.md)
 
 [app-game-practice](https://github.com/luckyboy19900916/app-game-practice) 收录 App 和游戏开发中的具体做法。选一个开发任务，运行 Demo，按记录做一次操作，再对照源码、验证结果和改进方向，判断哪些做法值得复用。

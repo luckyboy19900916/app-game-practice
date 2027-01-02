@@ -1,5 +1,7 @@
 # 按开发任务查 Demo、X 案例和视频
 
+[575 条 X 链接与 34 个 GitHub 仓库 · 2027-01-02 核对](X-INDEX.md)
+
 [App 开发](#app-开发) · [游戏开发](#游戏开发) · [本仓实践与评估](PRACTICE.md) · [X 站外待补](GAPS.md) · [原帖说明与许可](X-AI-CASES.md) · [视频校验表](REFERENCE-VIDEOS.md)
 
 54 个 Demo 目录，43 件上架。共 344 条 X 帖、218 段去重 X 原片。本仓实操录屏与合辑另计。每帖按主要用途列一次，文件名可在本机播放页搜索。多帖可能共用视频，横线表示没有直接记录。
@@ -340,7 +342,7 @@
 | [经营模拟中的天气与昼夜经济 · @alexcooldev](https://x.com/alexcooldev/status/2110352122575274388) | — | 技术实现 · 美术资产 | — |
 | [浏览器 3D RPG 制作案例 · @BeyondTheBoxCN](https://x.com/BeyondTheBoxCN/status/2121906060575297979) | — | 技术实现 · 美术资产 · AI 制作流程 | — |
 | [Cozy Fishing Game 钓鱼游戏 · @HelloVyom](https://x.com/HelloVyom/status/2109532406663479712) | — | 美术资产 · 技术实现 · AI 制作流程 | — |
-| [Formula Start 起跑与首弯 · Astra 6.3 · @nitzanwilnai](https://x.com/nitzanwilnai/status/2134471794023391685) | [本仓试验 · 熄灯入弯](../experiments/README.md#grid) · [站外操作实测](https://nitzan.games/play/formula-start) · 2026-12-21 抢跑、重试、起步、未完赛 | AI 制作流程 · 技术实现 · 工程质量 | `P0-review-play-nitzanwilnai-2134471794023391685-2134471271878623233.mp4` |
+| [Formula Start 起跑与首弯 · Astra 6.3 · @nitzangames](https://x.com/nitzangames/status/2134471794023391685) | [本仓试验 · 熄灯入弯](../experiments/README.md#grid) · [站外操作实测](https://nitzan.games/play/formula-start) · 2026-12-21 抢跑、重试、起步、未完赛 | AI 制作流程 · 技术实现 · 工程质量 | `P0-review-play-nitzanwilnai-2134471794023391685-2134471271878623233.mp4` |
 | [街机射击从失败到重开 · @KT_9_10](https://x.com/KT_9_10/status/2047225445624787067) | — | 技术实现 · 动画制作 | `P0-play-KT_9_10-2047225445624787067-2047225259364114432.mp4` |
 | [机关关卡多次试错与过关结算 · @mimosan02](https://x.com/mimosan02/status/2059295776141177211) | — | 技术实现 | `P0-play-mimosan02-2059295776141177211-2059294777540329474.mp4` |
 | [Rhell 同一机关的多种解法 · @SlugGlove](https://x.com/SlugGlove/status/1936876164334678282) | — | 技术实现 · 美术资产 | `P0-play-SlugGlove-1936876164334678282-1936876079274217472.mp4` |
@@ -641,7 +643,7 @@
 | X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
 | [SUNEATER 护盾与激光 · Opus 5.6 · @MichaelH1203](https://x.com/MichaelH1203/status/2136326684886643017) | [站外入口待验证](https://suneater.huutran.dev) | 技术实现 · 动画制作 · AI 制作流程 | `P2-week-hud-MichaelH1203-2136326684886643017-2136326081540165632.mp4` |
-| [Flappy Modiji 暂停与换难度重开 · Gemini Helium · @NitinNotNeutral](https://x.com/NitinNotNeutral/status/2134344278264758654) | [站外操作实测](https://flappy-modiji-v2.vercel.app) · 2026-12-26 限速启动，暂停后断网，恢复、结算与重开 | AI 制作流程 · 技术实现 · 工程质量 | `P2-review-hud-NitinNotNeutral-2134344278264758654-2134343984088793088.mp4` |
+| [Flappy Modiji 暂停与换难度重开 · Gemini Helium · @codesbynitin](https://x.com/codesbynitin/status/2134344278264758654) | [站外操作实测](https://flappy-modiji-v2.vercel.app) · 2026-12-26 限速启动，暂停后断网，恢复、结算与重开 | AI 制作流程 · 技术实现 · 工程质量 | `P2-review-hud-NitinNotNeutral-2134344278264758654-2134343984088793088.mp4` |
 | [Mechanized Wonder 菜单与设置 · 未注明模型 · @lycaFenrir](https://x.com/lycaFenrir/status/2134667656225784302) | — | 美术资产 · 技术实现 | `P2-review-hud-lycaFenrir-2134667656225784302-2134666047420801024.mp4` |
 | [塔防建造、升级与结算 · Opus 5.5 · @artificialgent](https://x.com/artificialgent/status/2131159677245517849) | [本仓试验 · 赤砂守望](../experiments/README.md#dune) | 美术资产 · AI 制作流程 · 技术实现 | `P2-hud-artificialgent-2131159677245517849-2131159518243336192.mp4` |
 | [四款 Claude 塔防布局对照 · 含 Opus 5.5 和 Fable 5.2 · @Web3Sadiia](https://x.com/Web3Sadiia/status/2134270157358825792) | — | 美术资产 · AI 制作流程 | `P2-hud-Web3Sadiia-2134270157358825792-2134270134873374720.mp4` |
@@ -664,7 +666,7 @@
 
 | X 参考 | 相关作品 | 共用标签 | 本机原片 |
 | --- | --- | --- | --- |
-| [Megacity 都市侦探 · Opus 5.6 · @FxLegi57679](https://x.com/FxLegi57679/status/2136626986797940823) | [站外入口待验证](https://synagy.org/megacity) | 美术资产 · 技术实现 · AI 制作流程 | `P1-week-book-FxLegi57679-2136626986797940823-2136626681699790849.mp4` |
+| [Megacity 都市侦探 · Opus 5.6 · @Legi_AI](https://x.com/Legi_AI/status/2136626986797940823) | [站外入口待验证](https://synagy.org/megacity) | 美术资产 · 技术实现 · AI 制作流程 | `P1-week-book-FxLegi57679-2136626986797940823-2136626681699790849.mp4` |
 | [意境短片制作尝试 · @fadeaway2024](https://x.com/fadeaway2024/status/2134981804453245141) | — | 美术资产 · 动画制作 · AI 制作流程 | `P1-week-book-fadeaway2024-2134981804453245141-2134980952279646208.mp4` |
 | [星辰坠落之夜 · @FromUltraViolet](https://x.com/FromUltraViolet/status/2134910731464393186) | — | 美术资产 · 动画制作 | `P1-week-book-FromUltraViolet-2134910731464393186-2134910097696698368.mp4` |
 | [平常的星期一 · @FromUltraViolet](https://x.com/FromUltraViolet/status/2134817987773481125) | — | 美术资产 · 动画制作 | `P1-week-book-FromUltraViolet-2134817987773481125-2134817226612232192.mp4` |

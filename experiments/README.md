@@ -917,7 +917,7 @@ node --test experiments/test.mjs
 
 ## 熄灯入弯 · 在车阵中换镜头，制动时机还看得清吗
 
-[直接操作](index.html?solo#grid) · [38.3 秒接手](index.html?mark=38.3#grid) · [原帖 · @nitzanwilnai](https://x.com/nitzanwilnai/status/2134471794023391685) · [源码](grid.js) · [原型画面](preview/grid.webp) · [game-mechanics-balance-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-mechanics-balance-opt/SKILL.md) · [game-release-playtest](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-release-playtest/SKILL.md)
+[直接操作](index.html?solo#grid) · [38.3 秒接手](index.html?mark=38.3#grid) · [原帖 · @nitzangames](https://x.com/nitzangames/status/2134471794023391685) · [源码](grid.js) · [原型画面](preview/grid.webp) · [game-mechanics-balance-opt](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-mechanics-balance-opt/SKILL.md) · [game-release-playtest](https://github.com/luckyboy19900916/agent-skills/blob/main/skills/game-release-playtest/SKILL.md)
 
 **适合验证切换镜头时能否延续驾驶判断。** 本次只对照原片 30–47 秒的白天发车和首弯。等五列红灯熄灭再点，横拖到两列车之间。按 2 进座舱，按 1 回到车尾，距弯道约 80 米按住 S，约 120 km/h 时松开。按 3 看车群再切回。另从同一位置试一次不刹车。
 
