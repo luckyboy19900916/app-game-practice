@@ -1,20 +1,22 @@
 # 网页交付
 
-[本地展厅](index.html) · [版本指纹](manifest.json) · [证据与验收](../docs/WORKS.md#release-pond)
+[M5 独立验收](../docs/M5-REVIEW.md) · [本地展厅](index.html) · [版本指纹](manifest.json) · [证据与验收](../docs/WORKS.md#release-pond)
 
 在根目录启动 `./serve.sh` 后访问 `/releases/`。也可用本地浏览器打开 index.html。GitHub 的文件页只显示源码。
 
 | 项目 | 推荐入口 | 基线与范围 |
 |---|---|---|
-| 夜池 · 循波 | [R2](pond-r2/index.html) | [OpenPixel 的 night-pond](https://github.com/ma1902056219-coder/openpixel/tree/7f2763f2e9f51a5416eede5780249891ef49c0ef/works/night-pond)，MIT。对照喂鱼与引导。 |
-| 本机写生簿 | [R2](looseleaf-r2/index.html) | [Looseleaf Postcard](https://kevintngo.github.io/looseleaf/#/components/sketchpad) 固定版本 4bdb647，保留原笔材及作者字体和 [MIT](looseleaf-r2/LICENSE)。新增本地续画。 |
-| 夜航书会 | [R1a](affect-r1a/index.html) | [affectUI 免费组件](https://github.com/flohoeller/affectui/tree/c4ca5e1f70da04c2f360736ca4cae92480dca983)，MIT。仅比较三项决策及修改。 |
-| 晚风到岸 | [R3](ticket-r3/index.html) | [原票面](../experiments/README.md#ticket) → 手拨船程，MIT。 |
-| 绒尾攀架 | [R2b](coil-r2b/index.html) | [原回窝路线](../experiments/README.md#coil) → 新增修书路线，MIT。 |
+| 夜池 · 循波 | [R3](pond-r3/index.html) · [R2](pond-r2/index.html) | [OpenPixel 的 night-pond](https://github.com/ma1902056219-coder/openpixel/tree/7f2763f2e9f51a5416eede5780249891ef49c0ef/works/night-pond)，MIT。对照喂鱼与引导。 |
+| 本机写生簿 | [R3](looseleaf-r3/index.html) · [R2](looseleaf-r2/index.html) | [Looseleaf Postcard](https://kevintngo.github.io/looseleaf/#/components/sketchpad) 固定版本 4bdb647，保留原笔材及作者字体和 [MIT](looseleaf-r2/LICENSE)。新增本地续画。 |
+| 夜航书会 | [R2](affect-r2/index.html) · [R1a](affect-r1a/index.html) | [affectUI 免费组件](https://github.com/flohoeller/affectui/tree/c4ca5e1f70da04c2f360736ca4cae92480dca983)，MIT。原三项基础上可加排至九项并导出。 |
+| 晚风到岸 | [R4](ticket-r4/index.html) · [R3](ticket-r3/index.html) | [原票面](../experiments/README.md#ticket) → 手拨船程，MIT。 |
+| 绒尾攀架 | [R3](coil-r3/index.html) · [R2b](coil-r2b/index.html) | [原回窝路线](../experiments/README.md#coil) → 新增修书路线，MIT。 |
 | 雨后暗房 | [R4a](sonner-r4a/index.html) | Sonner v2.0.8 的状态核心与 React，保留页内 MIT 声明。界面自制，完整 Toaster 未纳入。 |
 | 一瞥词笺 | [R2a 候选](glance-r2a/index.html) · [R2](glance-r2/index.html) · [R1a](glance-r1a/index.html) | 基于[一瞥识字](../experiments/README.md#glance)。查阅与间隔复答需复验，网页模拟锁屏。 |
 | 栖月屿 | [XXVIII](chestnut-xxviii/index.html) | [源码](chestnut-xxviii/source/)与 [Three.js 许可](chestnut-xxviii/source/vendor/LICENSE)。运行 `node releases/chestnut-xxviii/source/build.cjs` 生成 Isle.html、Room.html，前者可归一换行与交付页比对。 |
 
-写生簿在同一浏览器、同一站点保存。原来通过独立启动器留存的画作，需要运行 `node releases/looseleaf-r2/launcher/server.cjs` 后在原浏览器访问 [原本机地址](http://127.0.0.1:48327/postcard/)。更换端口或用户配置会进入不同存储空间。请另存 SVG 备份。未收录启动批处理或任何个人画作。
+表中前五项左侧为最新 M5，右侧为原 M4 对照版。当前版本音效默认关闭。
+
+写生簿在同一浏览器、同一站点保存。原来通过独立启动器留存的画作，需要运行 `node releases/looseleaf-r3/launcher/server.cjs` 后在原浏览器访问 [原本机地址](http://127.0.0.1:48327/postcard/)。更换端口或用户配置会进入不同存储空间。请另存 SVG 备份。未收录启动批处理或任何个人画作。
 
 页面附带的声明按对应作品适用。目录内版本按交付字节固定，升级时新增版本目录，更新指纹及评估，旧版用作回归对照。

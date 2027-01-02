@@ -35,6 +35,40 @@ for (const r of releases) {
   verify(r.path, r.sha256, r.bytes);
 }
 
+// This is a fixed review cohort. Keep evidence tied to the tested bytes
+// even after a later iteration becomes the recommended entry.
+const report = read('docs/M5-REVIEW.md');
+const gallery = read('releases/index.html');
+const audited = [...report.matchAll(/\[新版 [^\]]+\]\(\.\.\/(releases\/[^)]+)\) · \[基线 [^\]]+\]\(\.\.\/(releases\/[^)]+)\) · SHA-256 前缀 `([a-f0-9]{12})`/g)];
+assert.equal(new Set(audited.map(m=>m[1])).size, 5);
+for (const [,entry,baseline,prefix] of audited) {
+  const fixed = releases.find(r => r.path === entry);
+  assert(fixed?.sha256.startsWith(prefix),entry);
+  assert(releases.some(r => r.path === baseline),baseline);
+  const preview = 'previews/'+entry.split('/')[1]+'.png';
+  assert(gallery.includes('src="'+preview+'"') && existsSync('releases/'+preview),preview);
+}
+for (const folder of ['looseleaf-r2','looseleaf-r3']) {
+  const digest = releases.find(r=>r.path==='releases/'+folder+'/index.html').sha256;
+  assert(read('releases/'+folder+'/launcher/server.cjs').includes(digest),folder);
+}
+const plan = read('docs/M3-NEXT.md');
+const table = plan.split('\n').filter(line=>/^\| \d+ \|/.test(line)).map(line=>line.split(' | '));
+const selected = [...plan.matchAll(/^#### \d+\. \[.+?\]\(WORKS\.md#([\w-]+)\)/gm)].map(m=>m[1]);
+assert.equal(table.length,77);
+assert.equal(selected.length,10);
+const ids = table.map((row,i)=>{
+  assert.equal(row[0],'| '+(i+1));
+  const scores = row.slice(2,6).map(Number);
+  assert(scores.every(n=>Number.isInteger(n)&&n>=1&&n<=5));
+  assert.equal(scores.reduce((a,b)=>a+b), Number(row[6]));
+  if(i) assert(Number(table[i-1][6])>=Number(row[6]));
+  const id = row[1].match(/WORKS\.md#([\w-]+)/)[1];
+  assert(registered.some(w=>w.id===id),id);
+  return id;
+});
+assert.equal(new Set(ids).size,77);
+assert.deepEqual(ids.slice(0,10),selected);
 const root = 'native-engine-checkpoints/';
 const old = root+'2026-12-28/';
 const fresh = root+'2027-01-02/';
@@ -71,7 +105,7 @@ for (const line of read(tram+'SHA256SUMS.txt').trim().split(/\r?\n/)) {
   const [sha, name] = line.split('  ');
   verify(tram+name, sha);
 }
-for (const file of ['docs/WORKS.md','docs/TRIO.md','docs/MAINTENANCE.md','docs/X-PRIORITY.md',
+for (const file of ['docs/WORKS.md','docs/M5-REVIEW.md','docs/M3-NEXT.md','docs/TRIO.md','docs/MAINTENANCE.md','docs/X-PRIORITY.md',
   'releases/README.md',root+'README.md',fresh+'moonmart/README.md']) {
   for (const [,url] of read(file).matchAll(/\]\(([^)]+)\)/g)) {
     if (/^https?:/.test(url)) continue;
